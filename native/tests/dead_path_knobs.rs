@@ -116,7 +116,6 @@ const REFUSED_BY: &[(&str, &[&str], &[&str])] = &[
     ("GATE_SDK_TOOL_LEXICONS", &["check-tree-terms"], &[]),
     ("GATE_SDK_TREE_TERMS_PATTERN_FILES", &["check-tree-terms"], &[]),
     ("GUARD_KIT_CONSUMER_CASES", GUARD_TABLES, &[]),
-    ("GUARD_KIT_CONSUMER_VARIANT_LIMITS", GUARD_TABLES, &[]),
     ("GUARD_KIT_TOOL_CASES", GUARD_TABLES, &[]),
     ("LIFECYCLE_KIT_FINDING_LEDGER_FILE", &["check-finding-classes"], &[]),
     ("LIFECYCLE_KIT_LESSON_EVIDENCE_FILE", &["check-merge-attrs"], &[]),
@@ -132,11 +131,10 @@ const REFUSED_BY: &[(&str, &[&str], &[&str])] = &[
     ("SITE_KIT_RELEASE_NOTES_DIR", &["check-docs-since"], &[]),
 ];
 
-// spec: guard-kit/SPEC.md §Testing — the kit's own eight tables cut to one row, so the consumer's are
+// spec: guard-kit/SPEC.md §Testing — the kit's own table cut to one row, so the consumer's are
 // reached at once
-const GUARD_TABLES: &[&str] = &["--run-guard-tests", ONE_ROW, NO_ROW, NO_ROW, NO_ROW, NO_ROW, NO_ROW, NO_ROW, NO_ROW];
+const GUARD_TABLES: &[&str] = &["--run-guard-tests", ONE_ROW];
 const ONE_ROW: &str = "@one-row@";
-const NO_ROW: &str = "@no-row@";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Word {
@@ -542,8 +540,7 @@ fn every_row_whose_reader_refuses_names_an_argv_that_does() {
     let prefixes: BTreeSet<String> = shapes.keys().map(|n| prefix(n)).collect();
     let scratch = Scratch::new("reader");
     scratch.write("empty.knobs", "");
-    scratch.write("no-row.tsv", "# none\n");
-    scratch.write("one-row.tsv", "fallthrough\tgit status\n");
+    scratch.write("one-row.tsv", "fallthrough\tclean\tgit status\n");
     let at = |rel: &str| scratch.0.join(rel).display().to_string();
     let wrong: Vec<String> = spread(REFUSED_BY, |(knob, argv, beside)| {
         let overlay = format!("{}.knobs", knob);
@@ -553,7 +550,6 @@ fn every_row_whose_reader_refuses_names_an_argv_that_does() {
         for a in argv.iter() {
             match *a {
                 ONE_ROW => c.arg(at("one-row.tsv")),
-                NO_ROW => c.arg(at("no-row.tsv")),
                 other => c.arg(other),
             };
         }
@@ -578,7 +574,7 @@ fn a_dead_input_blocks_no_command() {
     let rows = worded();
     let scratch = Scratch::new("guard");
     let answers = || {
-        ["git status", "cd a && git status"].map(|command| {
+        ["git status", "git push --force"].map(|command| {
             let payload = format!(
                 r#"{{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{{"command":"{}"}}}}"#,
                 command

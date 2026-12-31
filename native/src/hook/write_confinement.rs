@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The declared confinement root — write-confinement-guard, the before-tool-call
 // member holding the file-writing tools to rule `worktree_confinement`'s predicate.
 use crate::guard::confinement::{self, Declaration};
-use crate::guard::host::{self, Confinement, Held, Landing, Source};
+use crate::guard::host::{self, Confinement, Held, Landing, Source, UNREAD_KNOB};
 use crate::hook::binding::{EDIT_TOOLS, TOOL_INPUT, TOOL_NAME, WORKING_DIR};
 use crate::hook::{self, Payload};
 use crate::walk;
@@ -9,7 +9,6 @@ use serde_json::Value;
 
 pub const NAME: &str = "write-confinement-guard";
 const KNOB: &str = "GUARD_KIT_SCRATCH_DIRS";
-const UNREAD_KNOB: &str = "GUARD_KIT_UNREAD_ROOT";
 const REACH_KNOB: &str = "GUARD_KIT_CONFINEMENT_REACH";
 
 fn knob_fault(knob: &str, e: &str) -> String {
@@ -164,19 +163,7 @@ fn judged(conf: &Confinement, homes: &[String], own_root: bool, cwd: &str, path:
         Landing::At(l) if *l != t => format!("{}, which lands on disk at {}", t, l),
         _ => t.clone(),
     };
-    let whence = match &conf.source {
-        Source::Declared => format!("Your own root is {}, the confinement-root: line of this session's dispatch", conf.own),
-        Source::Malformed(m) => format!(
-            "This session's dispatch declares its confinement root malformed: {}, so it has no own root and every write {} is refused. Have your dispatcher re-dispatch with one 'confinement-root: <absolute path>' line",
-            m,
-            if own_root { "outside the scratch dirs" } else { "into the main checkout outside its scratch dir" }
-        ),
-        Source::Unread(at) => format!(
-            "This call carries a child id, but its dispatch prompt could not be read at {}, and this project refuses an unread declaration ({}=refuse), so it has no own root and every write into the main checkout outside its scratch dir is refused. Have your dispatcher re-dispatch, so the harness writes a transcript the read reaches, or isolate you in a linked worktree; or the consumer sets {} to advise",
-            at, UNREAD_KNOB, UNREAD_KNOB
-        ),
-        _ => format!("Your own root is {}, the linked worktree this session runs in", conf.own),
-    };
+    let whence = conf.whence(if own_root { "outside the scratch dirs" } else { "into the main checkout outside its scratch dir" });
     Some(match refused {
         Refused::Main { at, main } => {
             let instead = twin(conf, &held, own_root, &at).map_or(String::new(), |s| format!("the same file under your own root, {}, or ", s));

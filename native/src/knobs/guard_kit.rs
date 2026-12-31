@@ -1,6 +1,6 @@
 // spec: guard-kit/SPEC.md §Layout and configuration — guard-kit's static knob table and validator
-use super::{indexed, keyed, scalar, Kit, Resolve, Row, Shape, Value, Values, ABSENCE_MEANT, COMPARED, NO_PATH, WRITTEN};
-use crate::guard::engine::Posture;
+use super::{indexed, keyed, removed_held, scalar, Kit, Resolve, Row, Shape, Value, Values, ABSENCE_MEANT, COMPARED, NO_PATH, WRITTEN};
+use crate::guard::list::RULES;
 
 fn under(resolve: Resolve, input: &str, base: &str) -> Result<Value, String> {
     resolve(input).map(|(d, _)| Value::Scalar(format!("{}/{}", d.wire(), base)))
@@ -18,11 +18,6 @@ fn prior_art_log(resolve: Resolve) -> Result<Value, String> {
     under(resolve, "GATE_SDK_WORKFLOW_DIR", "prior-art-hits.log")
 }
 
-fn unread_log(resolve: Resolve) -> Result<Value, String> {
-    under(resolve, "GATE_SDK_WORKFLOW_DIR", "unread-calls.log")
-}
-
-const CHILD_ONLY: &str = "GUARD_KIT_CHILD_ONLY_RULES";
 const OFF: &str = "GUARD_KIT_OFF_RULES";
 
 pub const KIT: Kit = Kit {
@@ -39,8 +34,6 @@ pub const KIT: Kit = Kit {
         Row::indexed("GUARD_KIT_PRIOR_ART_ROOTS", &[]).silent(ABSENCE_MEANT),
         Row::keyed("GUARD_KIT_PRIOR_ART_MAP", &[]),
         Row::derived("GUARD_KIT_PRIOR_ART_LOG", Shape::Scalar, prior_art_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
-        Row::scalar("GUARD_KIT_GREP_BINARY_NOTE", "on").empty_takes_default(),
-        Row::indexed("GUARD_KIT_RO_SCRIPTS", &["check-*.sh"]).silent(COMPARED),
         Row::indexed("GUARD_KIT_SCRATCH_DIRS", &[".tmp"]).silent(WRITTEN),
         Row::indexed(
             "GUARD_KIT_RO_BINS",
@@ -50,27 +43,12 @@ pub const KIT: Kit = Kit {
             ],
         ),
         Row::keyed("GUARD_KIT_RO_FORMS", &[]),
-        Row::keyed("GUARD_KIT_NONPATH_ARGS", &[]),
-        Row::indexed("GUARD_KIT_APPEND_BINS", &["cat", "printf", "echo"]),
-        Row::indexed("GUARD_KIT_WRITE_BINS", &["mkdir", "touch", "rm", "rmdir", "mv", "cp", "tee", "find"]),
-        Row::indexed("GUARD_KIT_SEARCH_TOOLS", &["Glob", "Grep"]),
-        Row::indexed(
-            "GUARD_KIT_SCRIPT_INTERPRETERS",
-            &["python", "python3", "node", "deno", "ruby", "perl", "php", "zsh"],
-        ),
-        Row::scalar("GUARD_KIT_WORKTREE_READS", "read-only"),
         Row::scalar("GUARD_KIT_SCRATCH_POWERSHELL", ""),
-        Row::scalar("GUARD_KIT_EXEC_OVERWRITE", "block").empty_takes_default(),
-        Row::scalar("GUARD_KIT_INLINE_EVAL", "block").empty_takes_default(),
         Row::scalar("GUARD_KIT_UNREAD_POSTURE", "off").empty_takes_default(),
         Row::scalar("GUARD_KIT_UNREAD_ROOT", "advise").empty_takes_default().silent(NO_PATH),
         Row::scalar("GUARD_KIT_CONFINEMENT_REACH", "main-checkout").empty_takes_default().silent(NO_PATH),
-        Row::indexed(CHILD_ONLY, &[]),
         Row::indexed(OFF, &[]),
-        Row::scalar("GUARD_KIT_MONITOR", "foreground").empty_takes_default(),
-        Row::scalar("GUARD_KIT_RECORD_TREE", "optional").empty_takes_default(),
-        Row::derived("GUARD_KIT_UNREAD_LOG", Shape::Scalar, unread_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
-        Row::indexed("GUARD_KIT_UNTRUSTED_ROOTS", &["~/Downloads"]).silent(COMPARED),
+        Row::indexed("GUARD_KIT_UNTRUSTED_ROOTS", &[]).silent(COMPARED),
         Row::scalar("GUARD_KIT_UNTRUSTED_PREFIXES", "").words(),
         Row::scalar(
             "GUARD_KIT_UNTRUSTED_HANDLERS",
@@ -79,7 +57,6 @@ pub const KIT: Kit = Kit {
         .words(),
         Row::indexed("GUARD_KIT_CONSUMER_RULES_CMD", &[]).command(),
         Row::scalar("GUARD_KIT_CONSUMER_CASES", "").reader_refuses(),
-        Row::scalar("GUARD_KIT_CONSUMER_VARIANT_LIMITS", "").reader_refuses(),
         Row::indexed("GUARD_KIT_TOOL_RULES_CMD", &[]).command(),
         Row::scalar("GUARD_KIT_TOOL_CASES", "").reader_refuses(),
     ],
@@ -87,21 +64,61 @@ pub const KIT: Kit = Kit {
     open_family: false,
     families: &[],
     retired: &[],
+    removed: REMOVED,
     env_only: &[],
 };
+
+// spec: guard-kit/SPEC.md §Layout and configuration — each removed knob with the notice a configuration
+// that still holds it is given
+const REMOVED: &[(&str, &str)] = &[
+    ("GUARD_KIT_GREP_BINARY_NOTE", "the note on a binary file's match count is gone"),
+    ("GUARD_KIT_RO_SCRIPTS", "no script is granted by its name; an allow entry in the harness's settings grants one"),
+    ("GUARD_KIT_NONPATH_ARGS", "no rule refuses a path for its spelling"),
+    ("GUARD_KIT_APPEND_BINS", "the guard grants no program that writes, only a read-only pipeline, its output into the scratch directory among them"),
+    ("GUARD_KIT_WRITE_BINS", "the guard grants no program that writes, only a read-only pipeline, its output into the scratch directory among them"),
+    ("GUARD_KIT_SEARCH_TOOLS", "no rule refuses a search for its spelling"),
+    ("GUARD_KIT_SCRIPT_INTERPRETERS", "no rule refuses an interpreter's script or inline program"),
+    ("GUARD_KIT_WORKTREE_READS", "a confined session's reads are never judged, only its writes"),
+    ("GUARD_KIT_EXEC_OVERWRITE", "no rule refuses a program that writes a file in place"),
+    ("GUARD_KIT_INLINE_EVAL", "no rule refuses an inline program; GUARD_KIT_UNREAD_POSTURE = refuse takes one the guard cannot read"),
+    ("GUARD_KIT_CHILD_ONLY_RULES", "no rule is held to children alone; every rule the list could name is gone"),
+    ("GUARD_KIT_MONITOR", "a Monitor call's command meets the same list as any other"),
+    ("GUARD_KIT_RECORD_TREE", "a launch with no record is not refused; a recorded one is held as before"),
+    ("GUARD_KIT_UNREAD_LOG", "no unread call is logged"),
+    ("GUARD_KIT_CONSUMER_VARIANT_LIMITS", "the guard's test runner derives no respelling of a consumer's rows"),
+];
+
+// spec: guard-kit/SPEC.md §Layout and configuration — the removed rules, which GUARD_KIT_OFF_RULES may
+// still name
+const GONE: &[&str] = &[
+    "cd_compound", "git_c_root", "scratch_redirect", "abs_script", "abs_prefix", "expansion", "brace_glyph",
+    "sed_file", "inline_eval", "find_glob", "find_exec", "cat_file", "git_grep", "pgrep_self_match", "bare_sleep",
+    "background_no_record", "wait_no_producer", "git_stash", "exec_in_place_write", "watch_interval",
+    "truncate_scratch", "append_scratch", "bounded_wait", "bounded_write", "allowlist_chain", "git_rewrite",
+    "script_interpreter", "grant_path_slot", "emitter_write", "shell_wrapper",
+];
+
+// spec: guard-kit/SPEC.md §Layout and configuration — the notice: one line for each removed knob, each
+// removed rule turned off, and the posture value that reads as another
+pub fn notice() -> Result<String, String> {
+    let mut lines: Vec<String> =
+        removed_held(&KIT)?.into_iter().map(|(name, what)| format!("{} is removed and its line is skipped: {}", name, what)).collect();
+    let crate::knobs::Value::Indexed(off) = super::resolve(OFF)?.0 else { return Err(format!("{} is not a list", OFF)) };
+    lines.extend(off.iter().filter(|r| GONE.contains(&r.as_str())).map(|r| format!("{} names '{}', a removed rule: the guard refuses no call for it", OFF, r)));
+    if super::resolve(POSTURE)?.0.wire() == "advise" {
+        lines.push(format!("{} = advise reads as off: an unread call passes with nothing said", POSTURE));
+    }
+    Ok(lines.iter().map(|l| format!("guard-kit: {}. Take it out of the configuration.\n", l)).collect())
+}
+
+const POSTURE: &str = "GUARD_KIT_UNREAD_POSTURE";
 
 // spec: guard-kit/SPEC.md §Layout and configuration — each selector and switch with the words it takes,
 // an empty value passing where its row takes the default for one
 const SELECTORS: &[(&str, &[&str])] = &[
-    ("GUARD_KIT_WORKTREE_READS", &["read-only", "off"]),
-    ("GUARD_KIT_EXEC_OVERWRITE", &["block", "advise", "off"]),
-    ("GUARD_KIT_INLINE_EVAL", &["block", "advise", "off"]),
-    ("GUARD_KIT_UNREAD_POSTURE", &["off", "advise", "refuse"]),
+    (POSTURE, &["off", "refuse", "advise"]),
     ("GUARD_KIT_UNREAD_ROOT", &["off", "advise", "refuse"]),
     ("GUARD_KIT_CONFINEMENT_REACH", &["main-checkout", "own-root"]),
-    ("GUARD_KIT_MONITOR", &["off", "foreground", "background"]),
-    ("GUARD_KIT_RECORD_TREE", &["optional", "required"]),
-    ("GUARD_KIT_GREP_BINARY_NOTE", &["on", "off"]),
 ];
 
 // spec: guard-kit/SPEC.md §Layout and configuration — a selector or switch takes its own values only,
@@ -124,29 +141,12 @@ fn validate(v: &Values) -> Vec<String> {
     for (key, value) in keyed(v, "GUARD_KIT_PRIOR_ART_MAP").unwrap_or_default().iter() {
         errs.extend(map_refusal(key, value));
     }
-    let (scoped, off) = (indexed(v, CHILD_ONLY).unwrap_or_default(), indexed(v, OFF).unwrap_or_default());
-    for (knob, list) in [(CHILD_ONLY, &scoped), (OFF, &off)] {
-        errs.extend(list.iter().filter(|r| !r.is_empty()).filter_map(|r| steer_refusal(knob, r)));
-    }
-    let both = off.iter().filter(|r| !r.is_empty() && scoped.contains(r));
-    errs.extend(both.map(|r| format!("{} and {} both name '{}', and disagree about a child's call — keep one", OFF, CHILD_ONLY, r)));
+    let off = indexed(v, OFF).unwrap_or_default().iter().filter(|r| !r.is_empty());
+    errs.extend(off.filter(|r| !RULES.iter().any(|l| l.name == **r) && !GONE.contains(&r.as_str())).map(|r| {
+        let names: Vec<&str> = RULES.iter().map(|l| l.name).collect();
+        format!("{} members are the guard's rules, {} (got '{}')", OFF, names.join(", "), r)
+    }));
     errs
-}
-
-// spec: guard-kit/SPEC.md §The session scope — only a rule whose posture row reads `advise` is
-// listed on either knob, since a `deny` rule is its act's one gate in every session
-fn steer_refusal(knob: &str, name: &str) -> Option<String> {
-    let why = match crate::guard::rule_table().iter().find(|r| r.name == name).map(|r| r.posture) {
-        Some(Posture::Advise) => return None,
-        Some(Posture::Deny) => "its row reads deny, so the guard is the only gate on that act in every session".to_string(),
-        Some(Posture::Selector(s)) => format!("{} calibrates it", s.knob()),
-        Some(Posture::None) => "it grants or rewrites, and steers nothing".to_string(),
-        None => "no generic rule has that name".to_string(),
-    };
-    Some(format!(
-        "{} members are generic rules whose row in the unread posture table reads advise (got '{}': {})",
-        knob, name, why
-    ))
 }
 
 // spec: guard-kit/SPEC.md §Layout and configuration — a prior-art map value names a file and a
@@ -174,21 +174,6 @@ mod tests {
         }
     }
 
-    // spec: guard-kit/SPEC.md §Layout and configuration — the Monitor selector takes its three values
-    // and an empty one, and refuses any other
-    #[test]
-    fn the_monitor_selector_takes_its_own_values_only() {
-        let errs = |s: &str| {
-            let mut v = Values::new();
-            v.insert("GUARD_KIT_MONITOR", (Value::Scalar(s.to_string()), crate::knobs::Origin::Tracked));
-            validate(&v)
-        };
-        for ok in ["off", "foreground", "background", ""] {
-            assert!(errs(ok).is_empty(), "{:?}", ok);
-        }
-        assert!(errs("bg").iter().any(|e| e.contains("GUARD_KIT_MONITOR") && e.contains("'bg'")));
-    }
-
     // spec: guard-kit/SPEC.md §Layout and configuration — each selector is a scalar row whose default
     // it takes, and refuses an unlisted word naming the knob and the listed words; an empty value
     // passes exactly where the row takes the default for one
@@ -210,37 +195,50 @@ mod tests {
         }
     }
 
-    fn listed(lists: &[(&'static str, &[&str])]) -> Vec<String> {
-        let mut v = Values::new();
-        for (knob, names) in lists {
-            let members = names.iter().map(|s| s.to_string()).collect();
-            v.insert(*knob, (Value::Indexed(members), crate::knobs::Origin::Tracked));
-        }
-        validate(&v)
-    }
-
-    // spec: guard-kit/SPEC.md §The session scope — over the whole rule table, either list takes every
-    // `advise` rule and no other, and an unknown name refuses, naming the knob and the member
+    // spec: guard-kit/SPEC.md §The generic ruleset — the off list takes every listed rule and every
+    // removed one, and a name that was never a rule refuses
     #[test]
-    fn a_listed_member_is_a_rule_with_an_advise_row() {
-        for knob in [CHILD_ONLY, OFF] {
-            assert!(listed(&[(knob, &[])]).is_empty());
-            let table = crate::guard::rule_table().iter().map(|r| (r.name, matches!(r.posture, Posture::Advise)));
-            for (name, ok) in table.chain([("no_such_rule", false), ("Expansion", false), (" expansion", false)]) {
-                let e = listed(&[(knob, &["expansion", name])]);
-                assert_eq!(e.len(), usize::from(!ok), "{} {}: {:?}", knob, name, e);
-                assert!(ok || e[0].starts_with(knob) && e[0].contains(&format!("'{}'", name)), "{:?}", e);
-            }
+    fn an_off_member_is_a_listed_or_a_removed_rule() {
+        let listed = |name: &str| {
+            let mut v = Values::new();
+            v.insert(OFF, (Value::Indexed(vec![name.to_string()]), crate::knobs::Origin::Tracked));
+            validate(&v)
+        };
+        for ok in RULES.iter().map(|r| r.name).chain(GONE.iter().copied()) {
+            assert!(listed(ok).is_empty(), "{}", ok);
+        }
+        assert!(GONE.iter().all(|g| !RULES.iter().any(|r| r.name == *g)));
+        for bad in ["no_such_rule", "Expansion", " expansion"] {
+            let e = listed(bad);
+            assert!(e.len() == 1 && e[0].starts_with(OFF) && e[0].contains(&format!("'{}'", bad)), "{:?}", e);
         }
     }
 
-    // spec: guard-kit/SPEC.md §The session scope — a rule named on both lists refuses, naming both knobs
-    // and the member, and two lists sharing none load
+    // spec: guard-kit/SPEC.md §Layout and configuration — a removed knob loads from a file in any form and
+    // from the environment, and the notice says so once for each thing the configuration still holds
     #[test]
-    fn a_rule_is_named_on_one_list_only() {
-        assert!(listed(&[(CHILD_ONLY, &["expansion"]), (OFF, &["cd_compound", "find_glob"])]).is_empty());
-        let e = listed(&[(CHILD_ONLY, &["expansion", "cd_compound"]), (OFF, &["find_glob", "cd_compound"])]);
-        assert_eq!(e.len(), 1, "{:?}", e);
-        assert!([CHILD_ONLY, OFF, "'cd_compound'"].iter().all(|t| e[0].contains(t)), "{:?}", e);
+    fn the_notice_names_what_the_configuration_still_holds() {
+        let env = crate::knobenv::lock();
+        let d = crate::scratch::temp(format!("checkwright-guard-notice-{}", std::process::id()));
+        std::fs::create_dir_all(&d).expect("scratch");
+        let file = crate::walk::child(&d, "guard-config.knobs").display().to_string();
+        let ask = |body: &str| {
+            std::fs::write(&file, body).expect("write");
+            crate::knobs::reset(&env);
+            notice()
+        };
+        env.set("GUARD_KIT_KNOB_FILE", &file);
+        assert_eq!(ask("GUARD_KIT_OFF_RULES[] = delete_root\n").as_deref(), Ok(""));
+        let held = ask("GUARD_KIT_MONITOR = background\nGUARD_KIT_RO_SCRIPTS[] = a\nGUARD_KIT_RO_SCRIPTS[] = b\nGUARD_KIT_NONPATH_ARGS[x] = y\nGUARD_KIT_OFF_RULES[] = expansion\nGUARD_KIT_UNREAD_POSTURE = advise\n").expect("it loads");
+        env.set("GUARD_KIT_CHILD_ONLY_RULES", "x");
+        let exported = ask("");
+        env.remove("GUARD_KIT_CHILD_ONLY_RULES");
+        env.remove("GUARD_KIT_KNOB_FILE");
+        crate::knobs::reset(&env);
+        assert_eq!(held.lines().count(), 5, "{}", held);
+        for part in ["GUARD_KIT_MONITOR is removed", "GUARD_KIT_RO_SCRIPTS", "GUARD_KIT_NONPATH_ARGS", "'expansion'", "reads as off"] {
+            assert!(held.contains(part), "{} in {}", part, held);
+        }
+        assert!(exported.is_ok_and(|n| n.contains("GUARD_KIT_CHILD_ONLY_RULES")));
     }
 }

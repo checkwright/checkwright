@@ -282,9 +282,6 @@ fn lexicon_paths() -> Result<Option<Paths>, Fault> {
     Ok(Some(Paths { named }))
 }
 
-// spec: gate-sdk/SPEC.md §check-commit-msg — a tree entry's mode for a symbolic link
-const LINK_MODE: &str = "120000";
-
 // spec: gate-sdk/SPEC.md §check-commit-msg — the refusal of a lexicon path a revision holds as no
 // regular file; a range run may also start past the revision, the narrower range
 fn held_as(rev: &str, named: &str, what: &str, in_range: bool) -> Fault {
@@ -336,7 +333,7 @@ fn blobs_listed(paths: &Paths, records: &[String], rev: &str, in_range: bool) ->
         let Some(rel) = rel else { continue };
         let Some(&(mode, kind, oid, _)) = entries.iter().find(|e| e.3 == rel) else { continue };
         match kind {
-            _ if mode == LINK_MODE => return Err(held_as(rev, named, "a symbolic link", in_range)),
+            _ if mode == crate::since_base::LINK => return Err(held_as(rev, named, "a symbolic link", in_range)),
             "tree" => return Err(held_as(rev, named, "a directory", in_range)),
             "blob" => blobs.push((named.clone(), oid.to_string())),
             _ => return Err(held_as(rev, named, "a submodule", in_range)),

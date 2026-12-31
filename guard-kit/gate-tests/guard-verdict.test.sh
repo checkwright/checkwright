@@ -22,12 +22,17 @@ verdict() {  # $1=case  $2.. = the arm's argv; stdin passes through
     rc=$?
 }
 
-verdict sandbox-block --sandbox -- 'cd deploy && ls'
+verdict sandbox-block --sandbox -- 'git push --force'
 assert_rc sandbox-block "$rc" 0
 assert_first sandbox-block block "$out"
-assert_has sandbox-block "don't use 'cd' in a compound command" "$out"
+assert_has sandbox-block "[force_push]" "$out"
 
-verdict sandbox-allow --sandbox -- 'touch .tmp/a.txt'
+verdict monitor-block --sandbox --monitor -- 'git push --force'
+assert_rc monitor-block "$rc" 0
+assert_first monitor-block block "$out"
+assert_has monitor-block "[force_push]" "$out"
+
+verdict sandbox-allow --sandbox -- 'grep foo a.md | head -n 5'
 assert_rc sandbox-allow "$rc" 0
 assert_first sandbox-allow allow "$out"
 assert_has sandbox-allow '"permissionDecision":"allow"' "$out"
@@ -36,15 +41,15 @@ verdict sandbox-fallthrough --sandbox -- 'git status'
 assert_rc sandbox-fallthrough "$rc" 0
 [[ "$out" == fallthrough ]] || { echo "FAIL [sandbox-fallthrough]: expected 'fallthrough' alone, got: $out"; fails=$((fails + 1)); }
 
-verdict stdin --sandbox --stdin <<<'cd deploy && ls'
+verdict stdin --sandbox --stdin <<<'git push --force'
 assert_rc stdin "$rc" 0
 assert_first stdin block "$out"
 
-verdict substitution --sandbox -- 'bash @ROOT@/scripts/check-foo.sh'
+verdict substitution --sandbox -- 'rm -rf @ROOT@'
 assert_rc substitution "$rc" 0
-assert_first substitution rewrite "$out"
+assert_first substitution block "$out"
 
-verdict bin --sandbox --bin "$GATE_SDK_NATIVE_BIN" -- 'cd deploy && ls'
+verdict bin --sandbox --bin "$GATE_SDK_NATIVE_BIN" -- 'git push --force'
 assert_rc bin "$rc" 0
 assert_first bin block "$out"
 printf 'not a binary\n' >"$SB/plain"
@@ -59,22 +64,12 @@ left="$(find "$SB/.tmp" -mindepth 1 ! -name .gitignore 2>/dev/null)"
 [[ -z "$left" ]] || { echo "FAIL [in-tree-no-friction]: the arm left a file beside the scratch dir's own ignore file: $left"; fails=$((fails + 1)); }
 
 scoped="$(mktemp -d)"; sandboxes+=("$scoped")
-printf 'GUARD_KIT_CHILD_ONLY_RULES[] = cd_compound\n' >"$scoped/scope.knobs"
-export GUARD_KIT_KNOB_FILE="$scoped/scope.knobs"
-verdict scoped-main -- 'cd deploy && ls'
-assert_rc scoped-main "$rc" 0
-assert_first scoped-main fallthrough "$out"
-verdict scoped-child --child -- 'cd deploy && ls'
-assert_rc scoped-child "$rc" 0
-assert_first scoped-child block "$out"
-unset GUARD_KIT_KNOB_FILE
-
-printf 'GUARD_KIT_OFF_RULES[] = cd_compound\n' >"$scoped/off.knobs"
+printf 'GUARD_KIT_OFF_RULES[] = force_push\n' >"$scoped/off.knobs"
 export GUARD_KIT_KNOB_FILE="$scoped/off.knobs"
-verdict off-in-tree -- 'cd deploy && ls'
+verdict off-in-tree -- 'git push --force'
 assert_rc off-in-tree "$rc" 0
 assert_first off-in-tree fallthrough "$out"
-verdict off-sandboxed --sandbox -- 'cd deploy && ls'
+verdict off-sandboxed --sandbox -- 'git push --force'
 assert_rc off-sandboxed "$rc" 0
 assert_first off-sandboxed block "$out"
 unset GUARD_KIT_KNOB_FILE
@@ -82,21 +77,13 @@ unset GUARD_KIT_KNOB_FILE
 outer="$(mktemp -d)"; sandboxes+=("$outer")
 git -C "$outer" init -q
 export GIT_DIR="$outer/.git" GIT_WORK_TREE="$outer"
-verdict locators-sandboxed --sandbox -- 'cd deploy && ls'
+verdict locators-sandboxed --sandbox -- 'git push --force'
 unset GIT_DIR GIT_WORK_TREE
 assert_rc locators-sandboxed "$rc" 0
 assert_first locators-sandboxed block "$out"
 
-poll='while true; do gh api repos/o/r/issues/1/comments --jq .[].body; sleep 30; done'
-verdict monitor-foreground --sandbox --monitor -- "$poll"
-assert_first monitor-foreground fallthrough "$out"
-export GUARD_KIT_MONITOR=background
-verdict monitor-background --sandbox --monitor -- "$poll"
-unset GUARD_KIT_MONITOR
-assert_first monitor-background block "$out"
-
 export GATE_SDK_RUN_SCRATCH_DIR="$outer/ram"
-verdict run-scratch-apart --sandbox -- 'touch .tmp/a.txt'
+verdict run-scratch-apart --sandbox -- 'grep foo a.md | head -n 5'
 unset GATE_SDK_RUN_SCRATCH_DIR
 assert_rc run-scratch-apart "$rc" 0
 assert_first run-scratch-apart allow "$out"
@@ -120,13 +107,19 @@ passes() { [[ "$(head -n 1 <<<"$2")" != block ]] || { echo "FAIL [$1]: blocked: 
 as_child 'echo x > cache/new.md'
 assert_rc undeclared-into-main "$rc" 0
 passes undeclared-into-main "$out"
+# the child declared nothing in a prompt that can be read, so the refusing selector leaves it alone
+printf 'GUARD_KIT_UNREAD_ROOT = refuse\n' >"$rooted/.tmp/refuse.knobs"
+out="$(cd "$rooted" && gate_env GATE_SDK_TMP_DIR="$rooted/.tmp" GUARD_KIT_LOG="$rooted/.tmp/friction.log" GUARD_KIT_KNOB_FILE="$rooted/.tmp/refuse.knobs" && gate_arm_run --guard-verdict --child -- 'echo x > cache/new.md' 2>&1)"
+rc=$?
+assert_rc undeclared-under-refuse "$rc" 0
+passes undeclared-under-refuse "$out"
 as_child 'echo x > cache/new.md' --confinement-root "$rooted/wt"
 assert_rc declared-into-main "$rc" 0
 assert_first declared-into-main block "$out"
-assert_has declared-into-main "outside the root this session's dispatch declared ($rooted/wt)" "$out"
+assert_has declared-into-main "Your own root is $rooted/wt, the confinement-root: line of this session's dispatch" "$out"
 as_child 'echo x > cache/new.md' --confinement-root "@ROOT@/wt"
 assert_first declared-substituted block "$out"
-assert_has declared-substituted "outside the root this session's dispatch declared ($rooted/wt)" "$out"
+assert_has declared-substituted "Your own root is $rooted/wt, the confinement-root: line of this session's dispatch" "$out"
 as_child 'echo x > wt/cache/new.md' --confinement-root "$rooted/wt"
 assert_rc declared-under-root "$rc" 0
 passes declared-under-root "$out"
@@ -139,6 +132,9 @@ left="$(find "$rooted/.tmp" -name '*.jsonl')"
 verdict root-without-child --confinement-root /w -- 'git status'
 assert_rc root-without-child "$rc" 2
 assert_has root-without-child "--confinement-root without --child" "$out"
+verdict root-takes-a-flag --child --confinement-root --sandbox -- 'git status'
+assert_rc root-takes-a-flag "$rc" 2
+assert_has root-takes-a-flag "--confinement-root needs the path the child declares" "$out"
 
 for refused in none surplus dash stdin-operand; do
     case "$refused" in
@@ -152,5 +148,5 @@ for refused in none surplus dash stdin-operand; do
 done
 
 [[ "$fails" -eq 0 ]] || { echo "guard-verdict.test: $fails assertion(s) failed"; exit 1; }
-echo "guard-verdict.test: clean (block, allow, fall-through and rewrite answered in the sandbox, from an operand and from stdin; --bin asks the named binary and refuses a non-executable; an in-tree fall-through leaves the friction log untouched and nothing in the scratch dir but its ignore file; a child-only rule falls through as the main session and blocks under --child; a knob file the caller exports configures the in-tree ask and never the sandboxed one, and exported git locators reach neither the sandbox nor its ask, while an exported Monitor selector still reaches the sandboxed ask; the tmp dir ignores itself with the run scratch named apart; a child under --confinement-root blocks on a redirect into the main checkout and not on one under its root, the value takes @ROOT@, a relative one is malformed, no transcript stays behind, and the flag without --child exits 2; four grammar refusals print the usage at exit 2)"
+echo "guard-verdict.test: clean (block, allow and fall-through answered in the sandbox, from an operand and from stdin; --bin asks the named binary and refuses a non-executable; an in-tree fall-through leaves the friction log untouched and nothing in the scratch dir but its ignore file; a knob file the caller exports configures the in-tree ask and never the sandboxed one, and exported git locators reach neither the sandbox nor its ask; the tmp dir ignores itself with the run scratch named apart; a child under --confinement-root blocks on a redirect into the main checkout and not on one under its root, the value takes @ROOT@, a relative one is malformed, no transcript stays behind, and the flag without --child exits 2; four grammar refusals print the usage at exit 2)"
 exit 0

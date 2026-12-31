@@ -36,16 +36,11 @@ GUARD_KIT_CONSUMER_RULES_CMD[] = scripts/guard-rules.sh
 # spec: guard-kit/SPEC.md §Testing — this repo's rows for that command, a firing and a non-firing case per rule
 GUARD_KIT_CONSUMER_CASES = scripts/guard-rules-cases.tsv
 
-# spec: guard-kit/SPEC.md §Testing — derive those rows' bash re-spellings, each one these rules decline declared in this table
-GUARD_KIT_CONSUMER_VARIANT_LIMITS = scripts/guard-rules-variant-limits.tsv
+# spec: guard-kit/SPEC.md §The unread posture — an unread call passes here
+GUARD_KIT_UNREAD_POSTURE = off
 
-# spec: guard-kit/SPEC.md §Layout and configuration — this harness build carries no dedicated Glob or Grep tool in either session class, probed with a ToolSearch selecting both in a main and in a dispatched session, so guard-kit rules `find_glob` and `git_grep` stay inert and bare find and grep stay the working forms
-GUARD_KIT_SEARCH_TOOLS =
-
-# spec: guard-kit/SPEC.md §The unread posture — this repo takes the refusal as the kit's first adopter.
-# Revert to advise, by a recorded decision at a close, when its triage finds two false refusals in one
-# iteration, or a refused line whose named simple form the same rule then refused on its read.
-GUARD_KIT_UNREAD_POSTURE = refuse
+# spec: guard-kit/SPEC.md §The rule roster — a downloaded bundle is read by an isolated reader, not a session
+GUARD_KIT_UNTRUSTED_ROOTS[] = ~/Downloads
 
 # spec: guard-kit/SPEC.md §The declared confinement root — this tree wants a child's unread declaration
 # loud, since with the shared reader reaching every depth it is drift in the harness's transcript layout
@@ -77,14 +72,3 @@ GUARD_KIT_RO_BINS[] = ls
 GUARD_KIT_RO_BINS[] = xargs
 GUARD_KIT_RO_BINS[] = sed
 GUARD_KIT_RO_BINS[] = awk
-GUARD_KIT_APPEND_BINS[] = cat
-GUARD_KIT_APPEND_BINS[] = printf
-GUARD_KIT_APPEND_BINS[] = echo
-GUARD_KIT_SCRIPT_INTERPRETERS[] = python
-GUARD_KIT_SCRIPT_INTERPRETERS[] = python3
-GUARD_KIT_SCRIPT_INTERPRETERS[] = node
-GUARD_KIT_SCRIPT_INTERPRETERS[] = deno
-GUARD_KIT_SCRIPT_INTERPRETERS[] = ruby
-GUARD_KIT_SCRIPT_INTERPRETERS[] = perl
-GUARD_KIT_SCRIPT_INTERPRETERS[] = php
-GUARD_KIT_SCRIPT_INTERPRETERS[] = zsh

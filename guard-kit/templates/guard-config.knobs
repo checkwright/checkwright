@@ -15,31 +15,19 @@
 # spec: guard-kit/SPEC.md §check-door-binding — your own surfaces assertion C sweeps for undeclared doors, each a tracked file or a directory; the kit ships none, and with none set the assertion is inert
 # GUARD_KIT_DOOR_ROOTS[] = README.md
 
-# spec: guard-kit/SPEC.md §Layout and configuration — the dedicated search tools your harness build carries (default Glob and Grep); an empty line drops both, so rules `find_glob` and `git_grep` never steer at a tool the build lacks
-# GUARD_KIT_SEARCH_TOOLS =
-
-# spec: guard-kit/SPEC.md §The generic ruleset — declare the write and execute forms of each read-only roster member you add (rule `ro_pipeline`'s grammar, 'none' when it has none); an undeclared member is withheld, and an entry for a default member replaces the kit's declaration
+# spec: guard-kit/SPEC.md §The generic ruleset — declare the write and execute forms of each read-only roster member you add (the grant `ro_pipeline`, 'none' when it has none, which alone admits its options); an undeclared member is withheld, and an entry for a default member only withholds more
 # GUARD_KIT_RO_FORMS[md5sum] = none
 
 # spec: guard-kit/SPEC.md §Layout and configuration — a read-only tool named by its absolute path, with the declaration it needs; any GUARD_KIT_RO_BINS line replaces the whole default roster (grep, head, cat, find, jq and the rest), so list beside it each default you keep
 # GUARD_KIT_RO_BINS[] = /opt/mytool/bin/mytool
 # GUARD_KIT_RO_FORMS[/opt/mytool/bin/mytool] = --output --exec
 
-# spec: guard-kit/SPEC.md §The generic ruleset — a program's arguments that name no file, such as a repository slug (rule `worktree_confinement`'s tokens: --long, -x, -word, pos:N); a declared child's slashed word there is not read as a path (default empty); never key it on git, whose object reads have their own forms
-# GUARD_KIT_NONPATH_ARGS[mytool] = --repo pos:2
-
-# spec: guard-kit/SPEC.md §Layout and configuration — the write utilities rule `bounded_write` admits inside a scratch dir (default mkdir touch rm rmdir mv cp tee find); an empty line turns the utility grants off and keeps the bounded redirect
-# GUARD_KIT_WRITE_BINS[] = mkdir
-
 # spec: guard-kit/SPEC.md §Consumer rules — your own rules, as a command the guard runs before its generic ruleset: one argv element per line, spawned without a shell; the kit ships none
 # GUARD_KIT_CONSUMER_RULES_CMD[] = bash
 # GUARD_KIT_CONSUMER_RULES_CMD[] = scripts/guard-rules.sh
 
-# spec: guard-kit/SPEC.md §Testing — your own decision table for that command, in cases.tsv's grammar; --run-guard-tests runs its rows against the command
+# spec: guard-kit/SPEC.md §Testing — your own decision table for that command, one <decision><TAB><command> row each; --run-guard-tests runs its rows against the command
 # GUARD_KIT_CONSUMER_CASES = scripts/guard-rules-cases.tsv
-
-# spec: guard-kit/SPEC.md §Testing — your own limits table, in variant-limits.tsv's grammar; naming it has --run-guard-tests derive your rows' re-spellings and hold them to it (default empty, which derives none)
-# GUARD_KIT_CONSUMER_VARIANT_LIMITS = scripts/guard-rules-variant-limits.tsv
 
 # spec: guard-kit/SPEC.md §The tool guard — your own rules on the non-shell tools, as a command the tool-guard member runs once you wire it (guard-kit/README.md); same argv grammar, the kit ships none
 # GUARD_KIT_TOOL_RULES_CMD[] = bash
@@ -48,20 +36,11 @@
 # spec: guard-kit/SPEC.md §Testing — your own decision table for that command, the tool lane's grammar; --run-guard-tests runs its rows against it
 # GUARD_KIT_TOOL_CASES = scripts/tool-rules-cases.tsv
 
-# spec: guard-kit/SPEC.md §The generic ruleset — rule `worktree_confinement`'s admitted read from a linked worktree (default read-only); off admits none, leaving the harness's read tool the one route to a main-checkout file, and closes the git object reads a session with a declared root in another repository has
-# GUARD_KIT_WORKTREE_READS = off
-
 # spec: guard-kit/SPEC.md §Layout and configuration — the PowerShell host the scratch runner hands a .ps1 body to (default empty, which is off); name pwsh or powershell, bare or as a path
 # GUARD_KIT_SCRATCH_POWERSHELL = pwsh
 
-# spec: guard-kit/SPEC.md §The rule roster — rule `exec_in_place_write`'s selector (default block); advise notes the in-place write over an executable and lets it run, off declines
-# GUARD_KIT_EXEC_OVERWRITE = advise
-
-# spec: guard-kit/SPEC.md §The rule roster — rule `inline_eval`'s selector (default block); advise notes an inline code argument evaluating what it reads at run time and lets it run, off declines
-# GUARD_KIT_INLINE_EVAL = advise
-
-# spec: guard-kit/SPEC.md §The unread posture — what a rule tripped by a call it cannot read does (default off); advise notes and logs it, refuse blocks it under a deny row
-# GUARD_KIT_UNREAD_POSTURE = advise
+# spec: guard-kit/SPEC.md §The unread posture — whether a listed act in a form the guard cannot read is refused (default off, under which it passes)
+# GUARD_KIT_UNREAD_POSTURE = refuse
 
 # spec: guard-kit/SPEC.md §The declared confinement root — what a child's confinement declaration the hook could not read does outside a linked worktree (default advise); off is silent, refuse confines it rootless
 # GUARD_KIT_UNREAD_ROOT = advise
@@ -69,25 +48,11 @@
 # spec: guard-kit/SPEC.md §The declared confinement root — how far the file tools hold a child that declares a root (default main-checkout); own-root refuses every write outside that root and the scratch dirs
 # GUARD_KIT_CONFINEMENT_REACH = own-root
 
-# spec: guard-kit/SPEC.md §The session scope — the steers that judge a dispatched session alone (default empty, under which every rule judges every session)
-# GUARD_KIT_CHILD_ONLY_RULES[] = expansion
-# GUARD_KIT_CHILD_ONLY_RULES[] = cd_compound
+# spec: guard-kit/SPEC.md §The rule roster — the rules that judge no call (default empty); any listed rule may be named, and a name that never existed is refused
+# GUARD_KIT_OFF_RULES[] = commit_only_paths
 
-# spec: guard-kit/SPEC.md §The session scope — the steers that judge no session (default empty); a rule is named here or on the child-only list, never on both
-# GUARD_KIT_OFF_RULES[] = find_glob
-
-# spec: guard-kit/SPEC.md §The shell guard — how the shell guard reads a Monitor call (default foreground); background reads it as a backgrounded call, off leaves it unread
-# GUARD_KIT_MONITOR = foreground
-
-# spec: guard-kit/SPEC.md §Layout and configuration — what a recorded launch states (default optional); required asks one from inside a work tree to state its tree
-# GUARD_KIT_RECORD_TREE = optional
-
-# spec: guard-kit/SPEC.md §The unread posture — the unread log the close-stage triage drains; per-iteration scratch, gitignore it
-# GUARD_KIT_UNREAD_LOG = .workflow/unread-calls.log
-
-# spec: guard-kit/SPEC.md §Untrusted downloads — the roots whose contents a host-side reader may not take (default ~/Downloads); an added private directory belongs in the .local overlay, and this and the prefixes both empty turn the rule and the member off
+# spec: guard-kit/SPEC.md §Untrusted downloads — the roots whose contents a host-side reader may not take (default empty); one member turns the rule and the read tools' member on, and a private directory belongs in the .local overlay
 # GUARD_KIT_UNTRUSTED_ROOTS[] = ~/Downloads
-# GUARD_KIT_UNTRUSTED_ROOTS[] = ~/inbox
 
 # spec: guard-kit/SPEC.md §Untrusted downloads — component prefixes whose directories hold unpacked bundles (default empty); a member holds no '/'
 # GUARD_KIT_UNTRUSTED_PREFIXES = bundle-

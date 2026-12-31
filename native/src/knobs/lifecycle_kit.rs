@@ -196,6 +196,7 @@ pub const KIT: Kit = Kit {
     // spec: gate-sdk/SPEC.md §The knob file — LIFECYCLE_KIT_SESSIONS_DIR resolves from the process
     // environment only (`--emit session-id`); a knob file must never set a session identity, and
     // `smoke/` is withheld from the payload, so this is its one definition site.
+    removed: &[],
     env_only: &["LIFECYCLE_KIT_SESSIONS_DIR"],
 };
 

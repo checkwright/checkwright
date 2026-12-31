@@ -19,7 +19,7 @@ fails=0
 out="$(bash gate-sdk/bin/run-gates.sh --emit guard-primer 2>&1)"
 rc=$?
 [[ "$rc" -eq 0 ]] || { echo "FAIL [exit]: expected 0, got $rc: $out"; fails=$((fails + 1)); }
-[[ "$(head -n 1 <<<"$out")" == 'Shell guard — refused form → allowed form:' ]] \
+[[ "$(head -n 1 <<<"$out")" == 'Shell guard — refused act → its exit:' ]] \
     || { echo "FAIL [header]: got: $(head -n 1 <<<"$out")"; fails=$((fails + 1)); }
 rows="$(grep -c '^  • .* → ' <<<"$out")"
 lines="$(wc -l <<<"$out")"

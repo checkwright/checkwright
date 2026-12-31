@@ -97,12 +97,12 @@ fi
 } >> .gitignore
 
 set +e
-msg="$(printf '%s' '{"tool_name":"Bash","tool_input":{"command":"cd deploy && ls"}}' | "$door" --hook shell-guard 2>&1 >/dev/null)"
+msg="$(printf '%s' '{"tool_name":"Bash","tool_input":{"command":"git push --force origin main"}}' | "$door" --hook shell-guard 2>&1 >/dev/null)"
 rc=$?
 set -e
-# spec: guard-kit/SPEC.md §Testing — the block must be rule `cd_compound`'s, since a knob load the binary refuses also exits 2
-if [[ "$rc" -ne 2 || "$msg" != *"'cd'"* ]]; then
-    echo "guard-kit/smoke/install.sh: the wired member did not block a compound-cd payload with rule \`cd_compound\`'s steer (exit $rc, want 2): $msg" >&2
+# spec: guard-kit/SPEC.md §Testing — the block must be rule `force_push`'s, since a knob load the binary refuses also exits 2
+if [[ "$rc" -ne 2 || "$msg" != *"force_push"* ]]; then
+    echo "guard-kit/smoke/install.sh: the wired member did not block a forced push by rule \`force_push\` (exit $rc, want 2): $msg" >&2
     exit 1
 fi
 # spec: guard-kit/SPEC.md §Testing — the merged wiring hands the PowerShell tool to the member, and
@@ -126,11 +126,11 @@ wired_run() {  # $1=payload
     (cd smoke-subdir/deeper && printf '%s' "$1" | CLAUDE_PROJECT_DIR="$consumer_root" "$wired" "${wired_args[@]}")
 }
 set +e
-msg="$(wired_run '{"tool_name":"Bash","tool_input":{"command":"cd deploy && ls"}}' 2>&1 >/dev/null)"
+msg="$(wired_run '{"tool_name":"Bash","tool_input":{"command":"git push --force origin main"}}' 2>&1 >/dev/null)"
 rc=$?
 set -e
-if [[ "$rc" -ne 2 || "$msg" != *"'cd'"* ]]; then
-    echo "guard-kit/smoke/install.sh: the wired command '$wired ${wired_args[*]}', spawned from a subdirectory, did not block a compound-cd payload with rule \`cd_compound\`'s steer (exit $rc, want 2): $msg" >&2
+if [[ "$rc" -ne 2 || "$msg" != *"force_push"* ]]; then
+    echo "guard-kit/smoke/install.sh: the wired command '$wired ${wired_args[*]}', spawned from a subdirectory, did not block a forced push by rule \`force_push\` (exit $rc, want 2): $msg" >&2
     exit 1
 fi
 # spec: guard-kit/SPEC.md §Testing — the tree's own knob file is read from the subdirectory: a
@@ -149,11 +149,11 @@ if [[ "$rc" -ne 2 || "$msg" != *"could not read its knobs"* ]]; then
     exit 1
 fi
 set +e
-msg="$(printf '%s' '{"tool_name":"PowerShell","tool_input":{"command":"Set-Location deploy; Get-ChildItem"}}' | "$door" --hook shell-guard 2>&1 >/dev/null)"
+msg="$(printf '%s' '{"tool_name":"PowerShell","tool_input":{"command":"git push --force origin main"}}' | "$door" --hook shell-guard 2>&1 >/dev/null)"
 rc=$?
 set -e
-if [[ "$rc" -ne 2 || "$msg" != *"'Set-Location'"* ]]; then
-    echo "guard-kit/smoke/install.sh: the wired member did not block a PowerShell compound Set-Location payload with rule \`cd_compound\`'s steer (exit $rc, want 2): $msg" >&2
+if [[ "$rc" -ne 2 || "$msg" != *"force_push"* ]]; then
+    echo "guard-kit/smoke/install.sh: the wired member did not block a PowerShell forced push by rule \`force_push\` (exit $rc, want 2): $msg" >&2
     exit 1
 fi
 

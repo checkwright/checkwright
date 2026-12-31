@@ -19,55 +19,51 @@ msg_bypass="a hook bypass (--no-verify/-n) is a one-off with cause, never auto-a
 msg_scratchpad="the harness per-session scratchpad (/tmp/claude-...) is not this repo's scratch home — use repo-local .tmp/ instead (CLAUDE.md §Housekeeping): it survives crashes in-tree and is wiped at the scope boundary. If you genuinely need the harness path, run it yourself with !<command>."
 # spec: CLAUDE.md §Housekeeping — .metric/ is gitignored persistent measurement trends and .tmp/ crash-recovery scratch; git clean -x/-X wipes both, so steer to the !<command> escape rather than let the destructive form auto-run
 msg_clean="git clean -x/-X wipes gitignored state — the irreplaceable measurement trends under .metric/ and crash-recovery resume journals under .tmp/. If you mean to discard them, run it yourself with !<command> so the intent is on record."
+# spec: CLAUDE.md §This repo is governed by its own kits — sessions share the main checkout, so a stash there takes a concurrent session's uncommitted edits with its own
+msg_stash="a stash on the main checkout takes every uncommitted edit in the tree, a concurrent session's among them. Commit your own paths ('git commit -o <path>… -m <msg>'), or read another revision from 'git worktree add .tmp/<name> <rev>'. The forms 'list', 'show', 'create', 'store' and 'drop' are untouched, and so is a stash in a linked worktree."
 
-# spec: guard-kit/SPEC.md §Consumer rules — every rule compares the command's word values per segment, as the shell passes them; where no word read answers (a quoted span carrying a newline, say), it matches the 'sq dq hd' view, which none of the rules tests an expansion in and which keeps a heredoc body inert
+# spec: guard-kit/SPEC.md §Consumer rules — the calling session's tree; a payload naming no directory counts as the main checkout
+shared_tree() {
+    local at
+    at="$(printf '%s' "$payload" | "$bin" --guard-json field-or-empty .cwd)"
+    [[ -z "$at" || "$(git -C "$at" rev-parse --absolute-git-dir 2>/dev/null)" != */worktrees/* ]]
+}
+
+# spec: guard-kit/SPEC.md §Consumer rules — every rule compares the command's word values, a segment to a line; a call the plain read does not read whole is split at its separators over the masked view, where no quoted text stands
 payload="$(cat)"
 words="$(printf '%s' "$payload" | "$bin" --guard-json words)" || {
     printf 'guard-rules: cannot read the command words through %s\n' "$bin" >&2
     exit 1
 }
-
 if [[ -z "$words" ]]; then
-    cmd="$(printf '%s' "$payload" | "$bin" --guard-json view sq dq hd)" || {
+    words="$(printf '%s' "$payload" | "$bin" --guard-json view masked)" || {
         printf 'guard-rules: cannot read the command view through %s\n' "$bin" >&2
         exit 1
     }
-    # spec: guard-kit/SPEC.md §Consumer rules — a group's marks and the separators part words here as they do in the word read
-    cmd="${cmd//[()\;&|$'\n\t']/ }"
-    case " $cmd " in
-        *" git commit "*"--no-verify"*|*" git commit -n "*) block "$msg_bypass" ;;
-    esac
-    [[ "$cmd" == *"/tmp/claude-"* ]] && block "$msg_scratchpad"
-    if [[ " $cmd " == *" git clean "* && " $cmd " =~ [[:space:]]-[A-Za-z]*[xX] ]]; then
-        block "$msg_clean"
-    fi
-    exit 0
+    words="${words//[()\;&|]/$'\n'}"
+    words="${words// /$'\t'}"
 fi
 
 [[ "$words" == *"/tmp/claude-"* ]] && leaks=1 || leaks=0
-wipes=0
-edges='^[(!]*(.*[^)])[)]*$'
+wipes=0 stashes=0
 
-# spec: guard-kit/SPEC.md §Consumer rules — one pass over the call's words, a segment to a line, each word read once; the word read leaves a group's parenthesis on the word it is glued to, so each comes off before a word is compared
 while IFS=$'\x1f' read -r -a w; do
-    prev="" commit=-1 clean=-1 i=-1
+    prev="" verb=""
     for x in "${w[@]+"${w[@]}"}"; do
-        i=$((i + 1))
-        [[ "$x" == [\(!]* || "$x" == *\) ]] && [[ "$x" =~ $edges ]] && x="${BASH_REMATCH[1]}"
-        if ((commit >= 0)); then
-            [[ "$x" == "--no-verify" || ("$x" == "-n" && $i == "$commit") ]] && block "$msg_bypass"
-        elif [[ "$prev" == "git" && "$x" == "commit" ]]; then
-            commit=$((i + 1))
-        fi
-        if ((clean >= 0)); then
-            [[ "$x" =~ ^-[A-Za-z]*[xX] ]] && wipes=1
-        elif [[ "$prev" == "git" && "$x" == "clean" ]]; then
-            clean=$((i + 1))
-        fi
+        case "$verb" in
+            commit) [[ "$x" == "--no-verify" || ("$x" == "-n" && "$prev" == "commit") ]] && block "$msg_bypass" ;;
+            clean) [[ "$x" =~ ^-[A-Za-z]*[xX] ]] && wipes=1 ;;
+            stash) [[ "$prev" == "stash" && "$x" =~ ^(list|show|create|store|drop|clear)$ ]] && stashes=$((stashes - 1)) ;;
+            *) if [[ "$prev" == "git" && "$x" =~ ^(commit|clean|stash)$ ]]; then
+                verb="$x"
+                [[ "$x" == "stash" ]] && stashes=$((stashes + 1))
+            fi ;;
+        esac
         prev="$x"
     done
 done <<<"${words//$'\t'/$'\x1f'}"
 
 ((leaks)) && block "$msg_scratchpad"
 ((wipes)) && block "$msg_clean"
+((stashes > 0)) && shared_tree && block "$msg_stash"
 exit 0

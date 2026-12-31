@@ -122,7 +122,6 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--emit-usage-trend", "footprint evolution from the usage-history log, per account"),
     ("--emit-agent-tiers", "generates every agent-definition key the tier and context bindings determine"),
     ("--emit-feature-roster", "this roster: every shipped gate, hook member, arm and skill with its state"),
-    ("--emit-guard-ps-variants", "the decision-table runner over the PowerShell guard variants"),
     ("--run", "the battery runner over the registry"),
     ("--audit-file", "files one findings record's findings through the consumer's command or the gap inbox"),
     ("--run-annotations", "one CI run's check-run annotations across its jobs"),

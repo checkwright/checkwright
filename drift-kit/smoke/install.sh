@@ -1268,13 +1268,13 @@ set -e
 mowant="  2 2 1 edit zeta.md [build,spec]
   2 1 1 shell git status [build]
   1 1 1 edit (outside) [build]
-  1 1 1 shell echo > [build]
+  1 1 1 shell echo [build]
   1 1 1 shell ls [build]"
 [[ "$(grep -E '^  [0-9]+ ' <<<"$moout")" == "$mowant" ]] \
     || fail "manual-ops ranking lines or order wrong (calls, then sessions, then key): $moout"
 grep -q '^manual-ops: smoke — 7 call(s) in 2 transcript(s)$' <<<"$moout" \
     || fail "manual-ops counted a repeated block id, an unparseable line or another tool: $moout"
-[[ "$(cat "$molog")" == "$(printf 'smoke edit zeta.md\nsmoke shell git status\nsmoke edit (outside)\nsmoke shell echo >\nsmoke shell ls')" ]] \
+[[ "$(cat "$molog")" == "$(printf 'smoke edit zeta.md\nsmoke shell git status\nsmoke edit (outside)\nsmoke shell echo\nsmoke shell ls')" ]] \
     || fail "the manual-ops log does not hold <iteration> <kind> <key> per printed key: $(cat "$molog")"
 if grep -q 'SECRET-COMMAND-TEXT\|/elsewhere' "$molog" || grep -q 'SECRET-COMMAND-TEXT\|/elsewhere' <<<"$moout"; then
     fail "manual-ops printed or logged command text or an off-repository path"

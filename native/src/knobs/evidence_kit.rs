@@ -138,6 +138,7 @@ pub const KIT: Kit = Kit {
         Family { prefix: REACH_PREFIX, derive: None, inputs: &[] },
     ],
     retired: &[],
+    removed: &[],
     env_only: &[],
 };
 

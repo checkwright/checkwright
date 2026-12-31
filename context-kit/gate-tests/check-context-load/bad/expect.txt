@@ -21,4 +21,4 @@ CONTEXT-LOAD: 13 finding(s):
   help: set CONTEXT_KIT_BRIEF_BUDGET to 10000 or less, so the brief folds or names its largest piece before the harness cuts it
   help: drop the matcher of the session-context group, or name both restart sources in it, so the brief comes back after a compaction and a clear
   help: drop the skill from the definition's `skills:`, or the `disable-model-invocation` key from the skill
-  help: add `--emit guard-primer` to CONTEXT_KIT_BRIEF_COMMANDS, so a cleared or compacted session holds the guard's spellings
+  help: add `--emit guard-primer` to CONTEXT_KIT_BRIEF_COMMANDS, so a cleared or compacted session holds the acts the guard refuses

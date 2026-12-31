@@ -296,16 +296,6 @@ pub fn allow_envelope(reason: &str, rewrite: Option<&str>, context: Option<&str>
     allow_envelope_input(reason, input.as_deref(), context)
 }
 
-// spec: gate-sdk/SPEC.md §The hook contract — a rewrite carrying the whole tool input, its command
-// replaced, for a tool whose input carries fields beside the command
-pub fn rewrite_input_envelope(reason: &str, input: &Value, command: &str, context: Option<&str>) -> String {
-    let mut whole = input.clone();
-    if let Some(o) = whole.as_object_mut() {
-        o.insert(COMMAND.to_string(), Value::String(command.to_string()));
-    }
-    allow_envelope_input(reason, Some(&whole.to_string()), context)
-}
-
 fn allow_envelope_input(reason: &str, input: Option<&str>, context: Option<&str>) -> String {
     let rewrite = input.map_or(String::new(), |i| format!(r#","{}":{}"#, UPDATED_INPUT, i));
     let context = context.map_or(String::new(), |c| {
@@ -478,17 +468,6 @@ mod tests {
             r#"{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":"r","updatedInput":{"command":"c"},"additionalContext":"f"}}"#
         );
         assert_eq!(notice_envelope("n"), r#"{"systemMessage":"n"}"#);
-    }
-
-    // spec: gate-sdk/SPEC.md §The hook contract — a whole-input rewrite keeps every field beside the
-    // command it replaces
-    #[test]
-    fn a_whole_input_rewrite_keeps_the_fields_beside_the_command() {
-        let input: Value = serde_json::from_str(r#"{"command":"a","description":"d","timeout_ms":5}"#).expect("parses");
-        let out = rewrite_input_envelope("r", &input, "b", None);
-        let v: Value = serde_json::from_str(&out).expect("the envelope parses");
-        assert_eq!(v[HOOK_SPECIFIC_OUTPUT][UPDATED_INPUT], serde_json::json!({"command":"b","description":"d","timeout_ms":5}));
-        assert_eq!(v[HOOK_SPECIFIC_OUTPUT][PERMISSION_DECISION], DECISION_ALLOW);
     }
 
     // spec: gate-sdk/SPEC.md §The hook contract — the registration fragment is JSON the harness's

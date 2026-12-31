@@ -348,7 +348,7 @@ fn write_form(rule: &str, forms: &[(String, String)]) -> Option<String> {
     let body = inner.strip_suffix(binding::PREFIX_IDIOM).unwrap_or(inner);
     let tokens: Vec<&str> = body.split_ascii_whitespace().collect();
     let word = tokens[hook::command_index(&tokens)?];
-    guard::write_forms(forms, word.split('*').next().unwrap_or(word))
+    guard::grant::write_forms(forms, word.split('*').next().unwrap_or(word))
 }
 
 fn user_write_forms(rules: &[String], forms: &[(String, String)], declared: &[(String, String)], r: &mut UserReport) {

@@ -33,5 +33,6 @@ pub const KIT: Kit = Kit {
     open_family: false,
     families: &[],
     retired: &[],
+    removed: &[],
     env_only: &[],
 };

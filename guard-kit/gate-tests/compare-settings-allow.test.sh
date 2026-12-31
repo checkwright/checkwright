@@ -156,7 +156,7 @@ assert_has    user-write-sed        'Bash(sed -n *) — also grants: -i, --in-pl
 assert_has    user-write-prefix     'Bash(sort:*) — also grants: ' "$found"
 assert_has    user-write-ps         'PowerShell(RG *) — also grants: --pre' "$found"
 assert_absent user-write-ps-none    'PowerShell(grep *)' "$found"
-assert_absent user-write-find'Bash(find *)' "$found"
+assert_absent user-write-find       'Bash(find *)' "$found"
 assert_absent user-write-none       'Bash(grep *)' "$found"
 assert_absent user-write-exact      'Bash(sort a.txt)' "$found"
 assert_has    user-lost             'autoMode.allow — holds no $defaults' "$found"

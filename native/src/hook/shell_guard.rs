@@ -1,12 +1,10 @@
 // spec: guard-kit/SPEC.md §The shell guard — the `PreToolUse` shell guard: the consumer's rule
-// command runs first, the payload's tool selects a reader, the rule table decides with the notes and
-// any consumer fault carried on its verdict, and a call nothing decided is logged.
+// command runs first, the list decides with the notes and any consumer fault
+// carried on its verdict, and a call nothing decided is logged.
 use crate::exit;
-use crate::guard::engine::{self, Cmd, Verdict};
 use crate::guard::host::{self, Host};
-use crate::guard::confinement;
-use crate::guard::{binary_count, prior_art, reader, NOTE_KEY};
-use crate::hook::binding::{BACKGROUND, TOOL_INPUT, TOOL_MONITOR, TOOL_NAME, WORKING_DIR};
+use crate::guard::{confinement, Verdict, NOTE_KEY};
+use crate::hook::binding::{TOOL_MONITOR, TOOL_NAME, WORKING_DIR};
 use crate::hook::{self, Payload};
 use crate::{proc, programs};
 use serde_json::Value;
@@ -15,9 +13,6 @@ use std::io::Write;
 pub const NAME: &str = "shell-guard";
 
 const KNOB: &str = "GUARD_KIT_CONSUMER_RULES_CMD";
-
-const MONITOR_OFF: &str = "off";
-const MONITOR_BACKGROUND: &str = "background";
 
 // spec: guard-kit/SPEC.md §Consumer rules — what the consumer stage returned: nothing to say, a
 // decision relayed as its bytes, a note that decides nothing, or a fault naming the command and what
@@ -30,57 +25,12 @@ pub(crate) enum Stage {
     Fault(String),
 }
 
-// spec: guard-kit/SPEC.md §The shell guard — what the payload's tool changes past its reader: a
-// Monitor call's backgrounding is its selector's, its `ws` form runs no shell, its rewrite keeps the
-// whole tool input, and it logs no fall-through
-struct Tool {
-    selector_background: Option<bool>,
-}
-
-impl Tool {
-    const SHELL: Tool = Tool { selector_background: None };
-
-    fn is_monitor(&self) -> bool {
-        self.selector_background.is_some()
-    }
-
-    fn silent_without_command(&self) -> bool {
-        self.is_monitor()
-    }
-
-    fn logs_fallthrough(&self) -> bool {
-        !self.is_monitor()
-    }
-
-    fn background(&self, input: Option<&Value>) -> bool {
-        self.selector_background.unwrap_or_else(|| {
-            let flag = input.and_then(|i| i.get(BACKGROUND));
-            matches!(flag, Some(Value::Bool(true))) || flag.and_then(Value::as_str) == Some("true")
-        })
-    }
-
-    fn rewrite(&self, input: Option<&Value>, cmd: &str, reason: &str, fault: Option<&str>) -> String {
-        match input.filter(|_| self.is_monitor()) {
-            Some(input) => crate::hook::binding::rewrite_input_envelope(reason, input, cmd, fault),
-            None => crate::guard::rewrite_envelope_with(cmd, reason, fault),
-        }
-    }
-}
-
 pub fn run(payload: &Payload) -> i32 {
     let Some(p) = payload.value() else {
         return unparsed(payload.bytes());
     };
     let tool = p.get(TOOL_NAME).and_then(Value::as_str);
-    let call = if tool == Some(TOOL_MONITOR) {
-        match host::monitor_selector() {
-            Ok(s) if s == MONITOR_OFF => return 0,
-            Ok(s) => Tool { selector_background: Some(s == MONITOR_BACKGROUND) },
-            Err(e) => return refused(&e),
-        }
-    } else {
-        Tool::SHELL
-    };
+    let monitor = tool == Some(TOOL_MONITOR);
     let argv = match host::consumer_cmd() {
         Ok(a) => a,
         Err(e) => return refused(&e),
@@ -103,11 +53,11 @@ pub fn run(payload: &Payload) -> i32 {
     };
     let consumer = lead.clone().or_else(|| failed.clone());
     let fault = consumer.as_deref();
-    let Some((reader, shell)) = tool.and_then(crate::guard::reader_for) else {
+    let Some(shell) = tool.and_then(crate::guard::shell_of) else {
         return hook::advise(&with_fault(&unserved(p.get(TOOL_NAME)), fault));
     };
     let Some(cmd) = crate::guard::command_of(p) else {
-        if call.silent_without_command() {
+        if monitor {
             return fault.map_or(0, hook::advise);
         }
         return hook::advise(&with_fault(
@@ -115,34 +65,15 @@ pub fn run(payload: &Payload) -> i32 {
             fault,
         ));
     };
-    if let Some(c) = reader::control_byte(cmd) {
-        return control_byte_block(c, fault);
-    }
-    let mut host = match Host::load(call.background(p.get(TOOL_INPUT))) {
+    let mut host = match Host::load() {
         Ok(h) => h,
         Err(e) => return refused(&e),
     };
     host.payload_cwd = p.get(WORKING_DIR).and_then(Value::as_str).map(String::from);
     host.declaration = confinement::read(p);
-    host.session = host::Session::read(p);
     let mut notes: Vec<String> = lead.into_iter().collect();
-    if shell == engine::Shell::Bash {
-        let bare = reader::judged(reader, cmd);
-        let bare = bare.as_deref().unwrap_or(cmd);
-        notes.extend(
-            [prior_art::note(&host, bare, p.get(WORKING_DIR).and_then(Value::as_str)), binary_count::note(&host, bare)]
-                .into_iter()
-                .flatten(),
-        );
-    }
-    let mut unread = Vec::new();
-    let verdict = engine::decide(reader, shell, &host, &Cmd::new(cmd), &mut unread).map(|v| match v {
-        Verdict::Block(m) => Verdict::Block(reader::unmark(&m)),
-        Verdict::Advise(m) => Verdict::Advise(reader::unmark(&m)),
-        Verdict::Allow(r) => Verdict::Allow(reader::unmark(&r)),
-        Verdict::Rewrite(c, r) => Verdict::Rewrite(reader::unmark(&c), reader::unmark(&r)),
-    });
-    notes.extend(unread.iter().map(|m| reader::unmark(m)));
+    let (verdict, advice) = crate::guard::judge(&host, p, shell, cmd);
+    notes.extend(advice);
     let note = (!notes.is_empty()).then(|| notes.join("\n"));
     let carried = match (note, failed.as_deref()) {
         (Some(n), Some(f)) => Some(format!("{}\n{}", n, f)),
@@ -150,24 +81,19 @@ pub fn run(payload: &Payload) -> i32 {
     };
     let fault = carried.as_deref();
     match verdict {
-        Some(Verdict::Block(m)) => {
+        Verdict::Block(m) => {
             let code = hook::block(NAME, &m);
             if let Some(f) = fault {
                 eprintln!("{}: {}", NAME, f);
             }
             code
         }
-        Some(Verdict::Advise(m)) => hook::advise(&fault.map_or(m.clone(), |f| format!("{}\n{}", m, f))),
-        Some(Verdict::Allow(r)) => {
+        Verdict::Allow(r) => {
             println!("{}", crate::guard::allow_envelope_with(&r, fault));
             0
         }
-        Some(Verdict::Rewrite(c, r)) => {
-            println!("{}", call.rewrite(p.get(TOOL_INPUT), &c, &r, fault));
-            0
-        }
-        None => {
-            if call.logs_fallthrough() {
+        Verdict::Pass => {
+            if !monitor {
                 host.log_fallthrough(cmd, shell);
             }
             fault.map_or(0, hook::advise)
@@ -214,19 +140,6 @@ fn refused(e: &str) -> i32 {
         NAME,
         &format!("guard-kit could not read its knobs, so no command runs until the config is repaired — {}. Repair the file with the Edit tool, which this guard does not intercept.", e),
     )
-}
-
-// spec: guard-kit/SPEC.md §The shell guard — a raw control byte could forge one of the reader's own
-// marks, so the command is refused before any rule reads it.
-fn control_byte_block(c: u8, fault: Option<&str>) -> i32 {
-    let code = hook::block(
-        NAME,
-        &format!("this command carries the raw control byte 0x{:02x}, which no shell needs and which could forge the guard's own marks, so no rule reads it — write the byte as an escape the shell expands (printf '\\x{:02x}'), or remove it.", c, c),
-    );
-    if let Some(f) = fault {
-        eprintln!("{}: {}", NAME, f);
-    }
-    code
 }
 
 // spec: guard-kit/SPEC.md §Consumer rules — the harness's own hook protocol, spoken by the consumer's
@@ -297,12 +210,9 @@ mod tests {
         assert!(matches!(consumer_stage(KNOB, &[], b"{}"), Stage::Pass));
     }
 
-    // spec: guard-kit/SPEC.md §The shell guard — a raw control byte and a refused knob read both
-    // block, a consumer fault beside them notwithstanding
+    // spec: guard-kit/SPEC.md §The shell guard — a refused knob read blocks
     #[test]
-    fn a_control_byte_and_a_refused_knob_read_block() {
-        assert_eq!(control_byte_block(0x01, None), 2);
-        assert_eq!(control_byte_block(0x1b, Some("the consumer rule command exited 1")), 2);
+    fn a_refused_knob_read_blocks() {
         assert_eq!(refused("the knob file is unreadable"), 2);
     }
 
@@ -325,55 +235,5 @@ mod tests {
         assert!(unserved(None).contains("no tool name"));
         assert!(unserved(None).contains("Bash, PowerShell and Monitor tools"));
         assert_eq!(with_fault("a", Some("b")), "a\nb");
-    }
-
-    // spec: guard-kit/SPEC.md §The shell guard — a shell call reads its own background flag and
-    // rewrites the command alone; a Monitor call takes its selector's and keeps its whole input
-    #[test]
-    fn the_tool_decides_backgrounding_and_the_rewrite_shape() {
-        let flagged = serde_json::json!({"command": "a", "run_in_background": "true"});
-        let input = serde_json::json!({"command": "a", "description": "d", "timeout_ms": 1000});
-        assert!(Tool::SHELL.background(Some(&flagged)));
-        assert!(!Tool::SHELL.background(Some(&input)));
-        let fg = Tool { selector_background: Some(false) };
-        assert!(!fg.background(Some(&flagged)));
-        assert!(Tool { selector_background: Some(true) }.background(None));
-        assert!(!Tool::SHELL.rewrite(Some(&input), "b", "r", None).contains("timeout_ms"));
-        assert!(fg.rewrite(Some(&input), "b", "r", None).contains(r#""timeout_ms":1000"#));
-        assert!(Tool::SHELL.logs_fallthrough() && !fg.logs_fallthrough());
-        assert!(fg.silent_without_command() && !Tool::SHELL.silent_without_command());
-    }
-
-    // spec: guard-kit/SPEC.md §The shell guard — a Monitor call is silent under `off`, meets the bash
-    // rules as a foreground call under `foreground` and as a backgrounded one under `background`, its
-    // `ws` form runs no shell, and a selector value outside the three refuses
-    #[test]
-    fn a_monitor_call_is_read_under_its_selector() {
-        let knobs = crate::knobenv::lock();
-        let d = crate::scratch::temp(format!("checkwright-monitor-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).expect("scratch");
-        knobs.set("GATE_SDK_GATES_DIR", &d.display().to_string());
-        for log in ["GUARD_KIT_LOG", "GUARD_KIT_PRIOR_ART_LOG", "GUARD_KIT_UNREAD_LOG"] {
-            knobs.set(log, &crate::walk::child(&d, log).display().to_string());
-        }
-        let ask = |input: Value| {
-            let v = serde_json::json!({"tool_name": "Monitor", "tool_input": input});
-            run(&Payload { bytes: v.to_string().into_bytes(), value: Some(v) })
-        };
-        let call = |cmd: &str| ask(serde_json::json!({"command": cmd, "description": "d", "timeout_ms": 1000}));
-        let poll = "while true; do gh api repos/o/r/issues/1/comments --jq .[].body; sleep 30; done";
-        let mut got = Vec::new();
-        for selector in ["off", "foreground", "background", "bg"] {
-            knobs.set("GUARD_KIT_MONITOR", selector);
-            crate::knobs::reset(&knobs);
-            got.push((selector, call("cd x && ls"), call(poll), ask(serde_json::json!({"ws": {"url": "ws://x"}}))));
-        }
-        for name in ["GUARD_KIT_MONITOR", "GATE_SDK_GATES_DIR", "GUARD_KIT_LOG", "GUARD_KIT_PRIOR_ART_LOG", "GUARD_KIT_UNREAD_LOG"] {
-            knobs.remove(name);
-        }
-        crate::knobs::reset(&knobs);
-        let _ = std::fs::remove_dir_all(&d);
-        assert_eq!(got, [("off", 0, 0, 0), ("foreground", 2, 0, 0), ("background", 2, 2, 0), ("bg", 2, 2, 2)]);
     }
 }

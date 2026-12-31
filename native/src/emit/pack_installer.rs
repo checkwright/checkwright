@@ -897,7 +897,7 @@ fn pack_tracked(commit: &str, src: &str, dst: &str, withhold: &[String]) -> Resu
     let listing = crate::listing::names(None, &ls).map_err(|e| fail(e.text_or(|_| format!("git {} failed", ls.join(" ")))))?;
     let links: Vec<&str> = listing
         .iter()
-        .filter(|l| l.starts_with("120000 "))
+        .filter(|l| l.starts_with(crate::since_base::LINK))
         .filter_map(|l| l.split_once('\t'))
         .map(|(_, p)| p)
         .collect();

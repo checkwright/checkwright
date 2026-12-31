@@ -64,6 +64,7 @@ pub const KIT: Kit = Kit {
     open_family: false,
     families: &[],
     retired: &[("QUEUE_KIT_ENTRY_LINE_CAP", "QUEUE_KIT_ENTRY_CAP")],
+    removed: &[],
     env_only: &[],
 };
 

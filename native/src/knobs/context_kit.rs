@@ -138,6 +138,7 @@ pub const KIT: Kit = Kit {
         ("CONTEXT_KIT_BREVITY_SECTION", "CONTEXT_KIT_BREVITY_SECTIONS"),
         ("CONTEXT_KIT_BREVITY_BUDGET", "CONTEXT_KIT_BREVITY_CAP"),
     ],
+    removed: &[],
     env_only: &[],
 };
 

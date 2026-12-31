@@ -35,13 +35,13 @@ The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](
 
 | Knob | Kit | Shape | Default |
 | --- | --- | --- | --- |
-| `GUARD_KIT_UNTRUSTED_ROOTS` | guard-kit | indexed | `~/Downloads` |
+| `GUARD_KIT_UNTRUSTED_ROOTS` | guard-kit | indexed | (empty) |
 | `GUARD_KIT_UNTRUSTED_PREFIXES` | guard-kit | scalar | (empty) |
 | `GUARD_KIT_UNTRUSTED_HANDLERS` | guard-kit | scalar | `ls cp mv rm ln mkdir rmdir touch chmod stat du find xargs cd pushd test [ [[ echo printf realpath readlink basename dirname rsync cksum md5sum b2sum sha1sum sha224sum sha256sum sha384sum sha512sum shasum Get-ChildItem gci dir Copy-Item cpi copy Move-Item mi move Remove-Item ri del erase rd Rename-Item rni ren New-Item ni Get-Item gi Get-FileHash Test-Path Resolve-Path Split-Path Join-Path Set-Location sl chdir Push-Location Write-Output Write-Host Set-Content Add-Content Out-File Out-Null Out-String Select-Object Sort-Object Where-Object Measure-Object Format-Table Format-List` |
 
 <!-- hook-knobs:end -->
 
-Outside a repository every root must resolve absolute, and `~/Downloads` does. Add a root for each directory your download tools write to. Setting both path knobs empty turns the block off; removing the settings entry does too.
+With both path knobs empty, the default, the hook refuses nothing. The user install below lists `~/Downloads` for you. Add a root for each directory your download tools write to, and outside a repository spell it absolute. To turn the block off, empty both knobs or remove the settings entry.
 
 ## Installing it alone
 
@@ -57,7 +57,7 @@ On Windows, in PowerShell:
 & ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --user untrusted-read-guard
 ```
 
-It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding:
+It needs no repository and writes into none. It places the binary in your per-user data directory, beside a knob file that lists `~/Downloads` as a root, and prints a `settings:` block holding:
 
 - the agent and version the entry needs, and the settings file to merge it into;
 - one JSON line, the entry for the file's `hooks` object, which runs the placed binary on `PreToolUse` for the file tools with `--hook untrusted-read-guard --knobs <the knob file>`;
@@ -67,7 +67,7 @@ The install never writes your settings: merging the entry is yours to do. `--dry
 
 **Try it before it enforces.** Put `--observe` after `untrusted-read-guard` in the entry's `args`. The hook then allows every call and logs the decision it would have taken to the observe log. Once the log shows the blocks you want, take `--observe` out.
 
-**Its shell half needs a repository.** The same subject has a shell guard rule, which reads a project's checkout. Outside a repository this hook blocks a file-tool read of a download and a shell read of it is not checked.
+**Its shell half needs a repository.** The same subject has a shell guard rule, which reads a project's checkout. Outside a repository this hook blocks a file-tool read of a download, and a shell read of it is not checked. In a project the two share its knobs, so list the root in the project's configuration too.
 
 ## Removing it
 

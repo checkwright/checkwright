@@ -213,7 +213,7 @@ fn no_file_at_head(top: &str, rel: &str) -> Result<Option<&'static str>, Fault> 
     let row = String::from_utf8_lossy(out.stdout().unwrap_or_default()).into_owned();
     let mut fields = row.split_whitespace();
     Ok(match (fields.next(), fields.next()) {
-        (Some("120000"), _) => Some("a symbolic link"),
+        (Some(crate::since_base::LINK), _) => Some("a symbolic link"),
         (_, Some("tree")) => Some("a directory"),
         (_, Some("commit")) => Some("a submodule"),
         _ => None,

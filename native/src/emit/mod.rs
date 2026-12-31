@@ -128,9 +128,7 @@ pub mod run_annotations;
 pub mod run_config_variant;
 pub mod run_consumer_smoke;
 pub mod guard_primer;
-pub mod guard_ps_variants;
 pub mod guard_verdict;
-pub mod guard_variants;
 pub mod run_gate_tests;
 pub mod run_guard_tests;
 pub mod run_index_tests;
@@ -1434,12 +1432,6 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         Arm::Run(guard_verdict::run),
         guard_verdict::KNOBS,
     ),
-    // spec: guard-kit/SPEC.md §Testing — the PowerShell re-spellings the Windows leg's host parses
-    (
-        "--emit-guard-ps-variants",
-        Arm::Emit(run_guard_tests::emit_ps_variants, Grammar::Flags(&[])),
-        &["GATE_SDK_KIT_DIRS"],
-    ),
     // spec: context-kit/SPEC.md §Testing — an `Arm::Run` because the contract is the four-valued
     // exit the `index_tests` validate suite reads, and a table member because it reaches two kit
     // roots, a read a hardcoded flag would hide from the knob-file derivation
@@ -1515,9 +1507,6 @@ pub const FAIL_OPEN_ARMS: &[&str] = &["--hook", "--statusline"];
 // spec: gate-sdk/SPEC.md §The non-gate arm — the fence-safe arm set; the `--emit-` family and every
 // registered gate join by derivation in `fence_safe`, so only the rest are spelled here
 pub const FENCE_SAFE_ARMS: &[&str] = &["--help", "--list", "--run", "--run-gate-tests"];
-
-// spec: gate-sdk/SPEC.md §The non-gate arm — the read-only arm set, a subset of the fence-safe set.
-pub const READ_ONLY_ARMS: &[&str] = &["--emit-md-section"];
 
 pub fn fence_safe(arm: &str) -> bool {
     FENCE_SAFE_ARMS.contains(&arm)
@@ -1682,43 +1671,6 @@ mod tests {
         }
         assert!(fence_safe("--emit-knob-roster"));
         assert!(!fence_safe("--emit"));
-    }
-
-    // spec: gate-sdk/SPEC.md §The non-gate arm — each read-only member names an arm-table row, is
-    // fence-safe, and its module's rule text carries no write, removal, rename, copy, permission or
-    // link call and no program spawn
-    #[test]
-    fn every_read_only_arm_is_a_fence_safe_read() {
-        const SOURCES: &[(&str, &str)] = &[("--emit-md-section", include_str!("md_section.rs"))];
-        const WRITES: &[&str] = &[
-            "fs::write",
-            "File::create",
-            "OpenOptions",
-            "create_dir",
-            "remove_file",
-            "remove_dir",
-            "fs::rename",
-            "fs::copy",
-            "set_permissions",
-            "hard_link",
-            "symlink",
-            "Command::new",
-            "proc::",
-            ".spawn(",
-            "make_scratch",
-        ];
-        for arm in READ_ONLY_ARMS {
-            assert!(lookup(arm).is_some(), "{} names no arm-table row", arm);
-            assert!(fence_safe(arm), "{} is read-only and not fence-safe", arm);
-            let src = SOURCES.iter().find(|(a, _)| a == arm).map(|(_, s)| *s);
-            let src = src.unwrap_or_else(|| panic!("{} has no module source to scan", arm));
-            let rule = src.split("#[cfg(test)]").next().unwrap_or(src);
-            for line in rule.lines().filter(|l| !l.trim_start().starts_with("//")) {
-                for w in WRITES {
-                    assert!(!line.contains(w), "{} reaches '{}': {}", arm, w, line.trim());
-                }
-            }
-        }
     }
 
     fn never_runs(_: &[String]) -> Result<String, crate::exit::Fault> {

@@ -3,12 +3,8 @@
 // unreadable input or a tool error — which `Arm::Emit` collapses to 0, 2 or 3.
 // spec: gate-sdk/SPEC.md §The non-gate arm — an arm table member rather than a hardcoded
 // top-level flag, because the member is configured: it needs the vendored guard-kit root.
-use super::guard_ps_variants;
-use super::guard_variants::{self, Admit, Held, Ledger, Listing, Variant};
 use crate::exit::{self, Fault};
-use crate::guard::binary_count;
-use crate::guard::host::Session;
-use crate::hook::binding::{TOOL_BASH, TOOL_MONITOR, TOOL_POWERSHELL};
+use crate::hook::binding::{PROJECT_DIR_VAR, TOOL_BASH, TOOL_POWERSHELL};
 use crate::proc;
 use crate::programs;
 use crate::walk;
@@ -20,7 +16,6 @@ pub const KNOBS: &[&str] = &[
     "GATE_SDK_RUN_SCRATCH_DIR",
     "GUARD_KIT_CONSUMER_RULES_CMD",
     "GUARD_KIT_CONSUMER_CASES",
-    LIMITS_KNOB,
     TOOL_CMD_KNOB,
     TOOL_CASES_KNOB,
 ];
@@ -28,38 +23,38 @@ pub const KNOBS: &[&str] = &[
 const CASES_KNOB: &str = "GUARD_KIT_CONSUMER_CASES";
 const TOOL_CMD_KNOB: &str = "GUARD_KIT_TOOL_RULES_CMD";
 const TOOL_CASES_KNOB: &str = "GUARD_KIT_TOOL_CASES";
-const LIMITS_KNOB: &str = "GUARD_KIT_CONSUMER_VARIANT_LIMITS";
 
-// spec: guard-kit/SPEC.md §Testing — set on a Monitor row from its selector column, never read here
-const MONITOR_KNOB: &str = "GUARD_KIT_MONITOR";
-
-// spec: guard-kit/SPEC.md §Testing — the seventh table's knob file, written into the sandbox since an
-// indexed knob takes no value from the environment
-const SESSION_KNOB_FILE: &str = "GUARD_KIT_KNOB_FILE";
-const SESSION_KNOBS: &str = concat!(
-    "GUARD_KIT_CHILD_ONLY_RULES[] = cd_compound\n",
-    "GUARD_KIT_CHILD_ONLY_RULES[] = expansion\n",
-    "GUARD_KIT_CHILD_ONLY_RULES[] = cat_file\n",
-    "GUARD_KIT_OFF_RULES[] = find_glob\n",
+// spec: guard-kit/SPEC.md §Testing — the knob file every row of the kit's table runs under, and the line
+// `strict` adds
+const KNOB_FILE: &str = "GUARD_KIT_KNOB_FILE";
+const ROW_KNOBS: &str = concat!(
+    "GUARD_KIT_UNTRUSTED_ROOTS[] = @BASE@/downloads\n",
+    "GUARD_KIT_RO_BINS[] = cat\n",
+    "GUARD_KIT_RO_BINS[] = find\n",
+    "GUARD_KIT_RO_BINS[] = grep\n",
+    "GUARD_KIT_RO_BINS[] = head\n",
+    "GUARD_KIT_RO_BINS[] = sed\n",
+    "GUARD_KIT_RO_BINS[] = awk\n",
+    "GUARD_KIT_RO_BINS[] = sort\n",
+    "GUARD_KIT_RO_BINS[] = rg\n",
+    "GUARD_KIT_RO_BINS[] = uniq\n",
+    "GUARD_KIT_RO_BINS[] = jq\n",
+    "GUARD_KIT_RO_BINS[] = diff\n",
 );
-
-// spec: guard-kit/SPEC.md §Testing — the brace groups' lane: rule `brace_glyph` refuses every one, so it is
-// off and the other rules answer
-const BRACE_KNOBS: &str = "GUARD_KIT_OFF_RULES[] = brace_glyph\n";
+const STRICT_KNOB: &str = "GUARD_KIT_UNREAD_POSTURE = refuse\n";
 
 const NAME: &str = "run-guard-tests";
-
-const SHRINK: &str = "--shrink-statement-limits";
 
 // spec: guard-kit/SPEC.md §Testing — `Drop` is the shell form's `trap 'rm -rf' EXIT`, armed the
 // moment the directory exists so no later refusal can leak it.
 pub(crate) struct Sandbox {
+    base: String,
     pub(crate) root: String,
 }
 
 impl Drop for Sandbox {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.root);
+        let _ = std::fs::remove_dir_all(&self.base);
     }
 }
 
@@ -73,526 +68,146 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
-// spec: guard-kit/SPEC.md §Testing — the PowerShell re-spellings a PowerShell host parses on the
-// x64 Windows leg: every derived row of the two PowerShell tables as `<transform>\t<base>\t<variant>`.
-pub fn emit_ps_variants(_: &[String]) -> Result<String, Fault> {
-    ps_variant_lines(&kit_root()?)
-}
-
-fn ps_variant_lines(kit: &str) -> Result<String, Fault> {
-    let mut out = String::new();
-    for (table, width) in [("powershell-cases.tsv", 2), ("powershell-background-cases.tsv", 3)] {
-        let path = format!("{}/guard-tests/{}", kit, table);
-        for row in rows(&path, width)? {
-            let base = &row[width - 1];
-            for v in guard_ps_variants::derive(base) {
-                out.push_str(&format!("{}\t{}\t{}\n", v.transform, base, v.cell));
-            }
-        }
-    }
-    Ok(out)
-}
-
-fn execute(given: &[String]) -> Result<i32, Fault> {
-    let args: Vec<String> = given.iter().filter(|a| *a != SHRINK).cloned().collect();
-    let args = args.as_slice();
-    let kit = kit_root()?;
-    let cases = positional(args, 0, &format!("{}/guard-tests/cases.tsv", kit));
-    let bg_cases = positional(args, 1, &format!("{}/guard-tests/background-cases.tsv", kit));
-    let ps_cases = positional(args, 2, &format!("{}/guard-tests/powershell-cases.tsv", kit));
-    let ps_bg_cases = positional(args, 3, &format!("{}/guard-tests/powershell-background-cases.tsv", kit));
-    let limits = positional(args, 4, &format!("{}/guard-tests/variant-limits.tsv", kit));
-    let monitor_cases = positional(args, 5, &format!("{}/guard-tests/monitor-cases.tsv", kit));
-    let session_cases = positional(args, 6, &format!("{}/guard-tests/session-cases.tsv", kit));
-    let statements = positional(args, 7, &format!("{}/guard-tests/statement-limits.tsv", kit));
-    for f in [&cases, &bg_cases, &ps_cases, &ps_bg_cases, &limits, &monitor_cases, &session_cases, &statements] {
-        if !Path::new(f).is_file() {
-            return Err(Fault::refused(format!("{}: missing {}", NAME, f)));
-        }
+fn execute(args: &[String]) -> Result<i32, Fault> {
+    let cases = match args.first().filter(|a| !a.is_empty()) {
+        Some(a) => a.clone(),
+        None => format!("{}/guard-tests/cases.tsv", kit_root()?),
+    };
+    if !Path::new(&cases).is_file() {
+        return Err(Fault::refused(format!("{}: missing {}", NAME, cases)));
     }
     let (consumer, tool) = (consumer_ask()?, tool_ask()?);
-    let held = crate::runner::run_scratch()?;
-    let sandbox = build_sandbox(&held)?;
-    let log = format!("{}/friction.log", sandbox.root);
-    let tables = [(cases.as_str(), false, TOOL_BASH), (bg_cases.as_str(), true, TOOL_BASH), (ps_cases.as_str(), false, TOOL_POWERSHELL), (ps_bg_cases.as_str(), true, TOOL_POWERSHELL)];
-    if given.iter().any(|a| a == SHRINK) {
-        return shrink_statements(&Lane::open(&sandbox.root, &held)?, &tables, &statements);
-    }
-
     let mut tally = Tally::default();
-    for (want, cmd) in rows(&cases, 2)?
-        .into_iter()
-        .map(|r| (r[0].clone(), r[1].clone()))
-    {
-        let cmd = substitute(&cmd, &sandbox.root);
-        let got = decide(&sandbox.root, &log, &cmd, None, TOOL_BASH, &[])?;
-        tally.check(&want, &got, &format!("[--hook shell-guard] {}", cmd));
-    }
-    for row in rows(&bg_cases, 3)? {
-        let (want, rib, cmd) = (row[0].clone(), row[1].clone(), row[2].clone());
-        let cmd = substitute(&cmd, &sandbox.root);
-        let got = decide(&sandbox.root, &log, &cmd, Some(&rib), TOOL_BASH, &[])?;
-        tally.check(&want, &got, &format!("[--hook shell-guard] [run_in_background={}] {}", rib, cmd));
-    }
-    for (want, cmd) in rows(&ps_cases, 2)?
-        .into_iter()
-        .map(|r| (r[0].clone(), r[1].clone()))
-    {
-        let cmd = substitute(&cmd, &sandbox.root);
-        let got = decide(&sandbox.root, &log, &cmd, None, TOOL_POWERSHELL, &[])?;
-        tally.check(&want, &got, &format!("[--hook shell-guard] [PowerShell] {}", cmd));
-    }
-    for row in rows(&ps_bg_cases, 3)? {
-        let (want, rib, cmd) = (row[0].clone(), row[1].clone(), row[2].clone());
-        let cmd = substitute(&cmd, &sandbox.root);
-        let got = decide(&sandbox.root, &log, &cmd, Some(&rib), TOOL_POWERSHELL, &[])?;
-        tally.check(&want, &got, &format!("[--hook shell-guard] [PowerShell] [run_in_background={}] {}", rib, cmd));
-    }
-    for row in rows(&monitor_cases, 3)? {
-        let (want, selector, cmd) = (row[0].clone(), row[1].clone(), row[2].clone());
-        let cmd = substitute(&cmd, &sandbox.root);
-        let got = decide(&sandbox.root, &log, &cmd, None, TOOL_MONITOR, &[(MONITOR_KNOB, selector.as_str())])?;
-        tally.check(&want, &got, &format!("[--hook shell-guard] [Monitor {}={}] {}", MONITOR_KNOB, selector, cmd));
-    }
-    session_lane(&mut tally, &sandbox.root, &log, &session_cases)?;
-
+    kit_lane(&mut tally, &cases)?;
     if tally.ran == 0 {
-        return Err(Fault::input(format!(
-            "{}: no cases parsed from {} / {} / {} / {} / {} / {}",
-            NAME, cases, bg_cases, ps_cases, ps_bg_cases, monitor_cases, session_cases
-        )));
+        return Err(Fault::input(format!("{}: no cases parsed from {}", NAME, cases)));
     }
     let kit_ran = tally.ran;
-    let lane = Lane::open(&sandbox.root, &held)?;
-    let (derived, limit_rows, listed) = variant_lane(&mut tally, &lane, &tables, &limits, &statements)?;
     let consumer = consumer.map(|ask| consumer_lane(&mut tally, ask)).transpose()?;
     let tool = tool.map(|ask| tool_lane(&mut tally, ask)).transpose()?;
     if tally.fails > 0 {
-        println!(
-            "{}: {}/{} case(s) failed",
-            NAME, tally.fails, tally.ran
-        );
+        println!("{}: {}/{} case(s) failed", NAME, tally.fails, tally.ran);
         return Ok(1);
     }
-    let consumer_note = consumer.map_or(String::new(), |c| {
-        let derived_note = c.derived.map_or(String::new(), |(n, limit_rows, limits)| {
-            format!(" with {} derived re-spelling(s) under {} limit row(s) from {}", n, limit_rows, limits)
-        });
-        format!(", and {} consumer case(s) from {}{}", c.rows, c.table, derived_note)
-    });
-    let tool_note = tool.map_or(String::new(), |(n, table)| format!(", and {} tool case(s) from {}", n, table));
-    println!(
-        "{}: ok ({} cases across the generic ruleset, the backgrounding arm, the PowerShell reader and its backgrounding arm, the Monitor tool, the session scope, and {} derived row(s) of the four tables under {} limit row(s) and {} statement line(s){}{})",
-        NAME, kit_ran, derived, limit_rows, listed, consumer_note, tool_note
-    );
+    let note = |kind: &str, lane: Option<(usize, String)>| lane.map_or(String::new(), |(n, table)| format!(", and {} {} case(s) from {}", n, kind, table));
+    println!("{}: ok ({} cases of the guard's own table{}{})", NAME, kit_ran, note("consumer", consumer), note("tool", tool));
     Ok(0)
 }
 
-// spec: guard-kit/SPEC.md §Testing — the seventh table: each row fed as its session class under a
-// child-only list and an off list, a class off its set an input the lane cannot parse
-fn session_lane(tally: &mut Tally, root: &str, log: &str, table: &str) -> Result<(), Fault> {
-    let knobs = format!("{}/session-cases.knobs", root);
-    write(&knobs, SESSION_KNOBS)?;
-    for row in rows(table, 3)? {
-        let Some(session) = session_class(&row[1]) else {
-            return Err(Fault::input(format!(
-                "{}: {}: a row's class is child, main or unreadable (got '{}')",
-                NAME, table, row[1]
-            )));
+// spec: guard-kit/SPEC.md §Testing — a state a row names: the fixture, and whether the row is a PowerShell
+// one or runs under the stricter set
+#[derive(Debug, PartialEq)]
+struct State {
+    fixture: &'static str,
+    powershell: bool,
+    strict: bool,
+    project: &'static str,
+}
+
+// spec: guard-kit/SPEC.md §Testing — the words that move the session's project off the checkout: to the
+// second repository, or to the linked work tree
+const PROJECTS: &[(&str, &str)] = &[("foreign", "other"), ("sibling", "linked")];
+
+pub(crate) const FIXTURES: &[&str] = &["clean", "dirty", "untracked", "staged", "stashed", "job", "child"];
+
+fn state(cell: &str) -> Option<State> {
+    let mut words: Vec<&str> = cell.split(' ').collect();
+    let last = words.pop()?;
+    let fixture = FIXTURES.iter().find(|f| **f == last)?;
+    let moved = PROJECTS.iter().find(|(w, _)| words.contains(w));
+    let known = words.iter().all(|w| matches!(*w, "ps" | "strict") || moved.is_some_and(|(m, _)| m == w));
+    known.then(|| State { fixture, powershell: words.contains(&"ps"), strict: words.contains(&"strict"), project: moved.map_or("repo", |(_, to)| to) })
+}
+
+// spec: guard-kit/SPEC.md §Testing — the kit's table: each row asked over its state's fixture, a refusal
+// owed by the rule whose section the row sits in, and a passing row granted or not but in the grant's own
+fn kit_lane(tally: &mut Tally, table: &str) -> Result<(), Fault> {
+    let rows = sectioned(table, 3)?;
+    let mut asks = Vec::new();
+    for (section, row) in &rows {
+        let state = state(&row[1]).ok_or_else(|| {
+            Fault::input(format!("{}: {}: '{}' names no state ({}, after ps, strict, foreign or sibling)", NAME, table, row[1], FIXTURES.join(", ")))
+        })?;
+        let want = match (row[0].as_str(), section) {
+            ("block", Some(rule)) => format!("block [{}]", rule),
+            (d, _) => d.to_string(),
         };
-        let cmd = substitute(&row[2], root);
-        let got = decide_payload(root, log, &payload(&cmd, None, TOOL_BASH, session, None), &[(SESSION_KNOB_FILE, &knobs)])?;
-        tally.check(&row[0], &got, &format!("[--hook shell-guard] [session {}] {}", row[1], cmd));
+        asks.push((want, state, row[2].as_str()));
+    }
+    let held = crate::runner::run_scratch()?;
+    let needed: Vec<&str> = FIXTURES.iter().copied().filter(|f| asks.iter().any(|(_, s, _)| s.fixture == *f)).collect();
+    let workers = crate::runner::host_workers();
+    let built = crate::pool::pooled(workers, needed.len(), |_, i, _| build(&held, needed[i]).map(|b| (needed[i], b)));
+    let built: std::collections::HashMap<&str, Sandbox> = built.into_iter().collect::<Result<_, Fault>>()?;
+    let mut knobs = std::collections::HashMap::new();
+    for (name, b) in &built {
+        for strict in [false, true] {
+            let path = format!("{}/{}.knobs", b.base, if strict { "strict" } else { "row" });
+            let body = ROW_KNOBS.replace("@BASE@", &b.base);
+            write(&path, &format!("{}{}", body, if strict { STRICT_KNOB } else { "" }))?;
+            knobs.insert((*name, strict), path);
+        }
+    }
+    let declared = match built.get("child") {
+        Some(b) => Some(Declared::write(format!("{}/child.jsonl", b.base), Some(&format!("{}/linked", b.base)))?),
+        None => None,
+    };
+    let bin = running_binary()?;
+    let said = crate::pool::pooled(workers, asks.len(), |worker, i, _| -> Result<String, Fault> {
+        let (_, state, cmd) = &asks[i];
+        let b = &built[state.fixture];
+        let child = declared.as_ref().filter(|_| state.fixture == "child");
+        let tool = if state.powershell { TOOL_POWERSHELL } else { TOOL_BASH };
+        let body = payload(&substitute(cmd, &b.root), None, tool, child.is_some(), child);
+        let tmp = format!("{}/tmp", b.base);
+        let project = format!("{}/{}", b.base, state.project);
+        let knobs = knobs[&(state.fixture, state.strict)].as_str();
+        let lane = [(KNOB_FILE, knobs), (PROJECT_DIR_VAR, &project), ("TMPDIR", &tmp), ("TMP", &tmp)];
+        let logs = [&*format!("{}/friction.{}", b.base, worker), &*format!("{}/hits.{}", b.base, worker)];
+        let (code, out, err) = ask_with(&bin, &b.root, logs, &body, &lane, true)?;
+        let class = classify(code, out.trim_end_matches('\n'));
+        // spec: guard-kit/SPEC.md §Testing — a refusal carries the rule that made it
+        let rule = err.trim_end().rsplit_once('[').filter(|(_, r)| class == "block" && r.ends_with(']'));
+        Ok(rule.map_or(class.clone(), |(_, r)| format!("{} [{}", class, r)))
+    });
+    for (((want, _, cmd), got), (section, row)) in asks.iter().zip(said).zip(&rows) {
+        let granting = section.as_deref() == Some(crate::guard::grant::NAME);
+        let got = got.map(|g| if g == "fallthrough" || g == "allow" && want == "pass" && !granting { "pass".to_string() } else { g });
+        tally.check(want, &got?, &format!("[{}] {}", row[1], cmd));
     }
     Ok(())
 }
 
-fn session_class(spelled: &str) -> Option<Session> {
-    match spelled {
-        "child" => Some(Session::Child),
-        "main" => Some(Session::Main),
-        "unreadable" => Some(Session::Unreadable),
-        _ => None,
-    }
-}
-
-// spec: guard-kit/SPEC.md §Testing — the variant lane's config: the binary-count note off, since it is
-// no rule; a row the note fires on is held to the verdict this config gives it.
-const VARIANT_LANE: &[(&str, &str)] = &[("GUARD_KIT_GREP_BINARY_NOTE", "off")];
-
-// spec: guard-kit/SPEC.md §Testing — one derived row: its ask, and what its answer is judged against
-struct Derived<'a> {
-    section: Option<&'a str>,
-    row: String,
-    want: String,
-    flag: Option<&'a str>,
-    tool: &'static str,
-    variant: Variant,
-    relation: Relation,
-    cmd: String,
-    frame: Option<String>,
-}
-
-#[derive(Clone, Copy)]
-enum Relation {
-    Respelled,
-    Added,
-    Decorated,
-    Grouped,
-    Braced,
-    Headed,
-    Stated,
-}
-
-impl Derived<'_> {
-    fn held(&self, got: &str, frame: Option<&str>) -> Held {
-        match self.relation {
-            Relation::Respelled => guard_variants::relation(&self.want, got, &self.variant.transform),
-            Relation::Added => guard_variants::added_relation(got),
-            Relation::Decorated => guard_variants::decorated_relation(&self.want, got),
-            Relation::Grouped | Relation::Braced => guard_variants::grouped_relation(&self.want, got, frame),
-            Relation::Headed => guard_variants::headed_relation(&self.want, got, frame),
-            Relation::Stated => guard_variants::stated_relation(got, frame),
-        }
-    }
-
-    fn report(&self, got: &str, why: &str) {
-        let tool_note = if self.tool == TOOL_BASH { "" } else { " [PowerShell]" };
-        let flag_note = self.flag.map_or(String::new(), |f| format!(" [run_in_background={}]", f));
-        println!(
-            "  FAIL: want '{}', got '{}' -- [--hook shell-guard]{} [variant {} of {}{}{} {}",
-            self.want, got, tool_note, self.variant.transform, rule_label(self.section), why, flag_note, self.cmd
-        );
-    }
-}
-
-type Table<'a> = (&'a str, bool, &'static str);
-
-// spec: guard-kit/SPEC.md §Testing — what the variant lane asks with: the sandbox, each worker's own logs,
-// and the brace groups' knob file
-struct Lane<'a> {
-    root: &'a str,
-    workers: usize,
-    logs: Vec<String>,
-    braces: String,
-}
-
-impl Lane<'_> {
-    fn open<'a>(root: &'a str, scratch: &Path) -> Result<Lane<'a>, Fault> {
-        let workers = crate::runner::host_workers();
-        let logs = worker_logs(scratch, workers)?;
-        let braces = walk::normalize_abs(&walk::child(scratch, "brace-lane.knobs").to_string_lossy());
-        write(&braces, BRACE_KNOBS)?;
-        Ok(Lane { root, workers, logs, braces })
-    }
-
-    // spec: guard-kit/SPEC.md §Testing — each row's verdict, with its plain frame's where the row fails, a
-    // frame that is itself a row beside the plain statement answered by that row
-    fn answers(&self, asks: &[Derived]) -> Vec<Result<(String, Option<String>), Fault>> {
-        let brace_lane = [VARIANT_LANE, &[(SESSION_KNOB_FILE, self.braces.as_str())]].concat();
-        let said = |worker: usize, row: &Derived, cmd: &str| {
-            let lane = if matches!(row.relation, Relation::Braced) { brace_lane.as_slice() } else { VARIANT_LANE };
-            decide(self.root, &self.logs[worker], cmd, row.flag, row.tool, lane)
-        };
-        let got = crate::pool::pooled(self.workers, asks.len(), |worker, i, _| said(worker, &asks[i], &asks[i].cmd));
-        let stated: std::collections::HashMap<(&str, Option<&str>), &str> = asks
-            .iter()
-            .zip(&got)
-            .filter(|(row, _)| matches!(row.relation, Relation::Stated))
-            .filter_map(|(row, got)| Some(((row.cmd.as_str(), row.flag), got.as_ref().ok()?.as_str())))
-            .collect();
-        let frames = crate::pool::pooled(self.workers, got.len(), |worker, i, _| {
-            let (row, Ok(got)) = (&asks[i], &got[i]) else { return Ok(None) };
-            let judged = matches!(got.as_str(), "fallthrough" | "allow") || matches!(row.relation, Relation::Headed | Relation::Stated);
-            if !judged || matches!(row.held(got, None), Held::Holds) {
-                return Ok(None);
-            }
-            let Some(frame) = row.frame.as_deref() else { return Ok(None) };
-            match stated.get(&(frame, row.flag)).filter(|_| !matches!(row.relation, Relation::Braced)) {
-                Some(known) => Ok(Some(known.to_string())),
-                None => said(worker, row, frame).map(Some),
-            }
-        });
-        got.into_iter().zip(frames).map(|(got, frame)| Ok((got?, frame?))).collect()
-    }
-
-    // spec: guard-kit/SPEC.md §Testing — a statement the guard decides by itself would hold every row beside
-    // it for the wrong reason
-    fn statements_alone(&self) -> Result<(), Fault> {
-        for tool in [TOOL_BASH, TOOL_POWERSHELL] {
-            for (name, _, text) in guard_variants::statements(tool == TOOL_BASH) {
-                let cmd = substitute(text, self.root);
-                let got = decide(self.root, &self.logs[0], &cmd, None, tool, VARIANT_LANE)?;
-                if got != "fallthrough" {
-                    return Err(Fault::tool(format!(
-                        "{}: the guard decides the statement of {} by itself ('{}'), so a row beside it proves nothing: {}",
-                        NAME, name, got, cmd
-                    )));
-                }
-            }
-        }
-        Ok(())
-    }
-}
-
-// spec: guard-kit/SPEC.md §Testing — the variant lane: each row's re-spellings, added writes and
-// comments, and each refused row beside a statement, asked on the pool and judged in table order, each
-// against its own relation, a failure green only under a limit row held from both sides.
-fn variant_lane(
-    tally: &mut Tally,
-    lane: &Lane,
-    tables: &[Table],
-    limits: &str,
-    statements: &str,
-) -> Result<(usize, usize, usize), Fault> {
-    let mut ledger =
-        Ledger::parse(&rows(limits, 3)?, limits).map_err(|e| Fault::input(format!("{}: {}", NAME, e)))?;
-    let (_, mut listing) = listing(statements)?;
-    lane.statements_alone()?;
-    let mut derived = 0;
-    for &(table, flagged, tool) in tables {
-        let base = sectioned(table, if flagged { 3 } else { 2 })?;
-        hold_rows(&mut listing, &base);
-        let asks = derived_rows(&base, flagged, tool, lane.root, &lane.logs[0])?;
-        for (row, answer) in asks.iter().zip(lane.answers(&asks)) {
-            let (got, frame) = answer?;
-            derived += 1;
-            tally.ran += 1;
-            let held = row.held(&got, frame.as_deref());
-            let why = if matches!(row.relation, Relation::Stated) {
-                unlisted(&mut listing, held, row).map(str::to_string)
-            } else {
-                unadmitted(&mut ledger, held, row.section, &row.variant, &got).map(|why| format!(", {}]", why))
-            };
-            if let Some(why) = why {
-                row.report(&got, &why);
-                tally.fails += 1;
-            }
-        }
-    }
-    for finding in ledger.stale() {
-        println!("  FAIL: {} -- {}", finding, limits);
-        tally.fails += 1;
-    }
-    let (closed, opened) = (listing.closed(), listing.unlisted().len());
-    for finding in &closed {
-        println!("  FAIL: {}: {} [closed]", file_name(statements), finding);
-        tally.fails += 1;
-    }
-    if closed.len() + opened > 0 {
-        println!(
-            "  {}: {} row(s) opened, {} line(s) closed. --run-guard-tests {} takes out what closed and prints the line of each opened row, which it never adds",
-            file_name(statements), opened, closed.len(), SHRINK
-        );
-    }
-    tally.ran += ledger.len() + listing.len();
-    Ok((derived, ledger.len(), listing.len()))
-}
-
-// spec: guard-kit/SPEC.md §Testing — the statement table made smaller: the statements alone are asked, what
-// closed is taken out, and an opened row is printed as the line to add by hand, never added
-fn shrink_statements(lane: &Lane, tables: &[Table], statements: &str) -> Result<i32, Fault> {
-    let (body, mut listing) = listing(statements)?;
-    lane.statements_alone()?;
-    let (mut asked, mut fails) = (0, 0);
-    for &(table, flagged, tool) in tables {
-        let base = sectioned(table, if flagged { 3 } else { 2 })?;
-        hold_rows(&mut listing, &base);
-        let mut asks = derived_rows(&base, flagged, tool, lane.root, &lane.logs[0])?;
-        asks.retain(|row| matches!(row.relation, Relation::Stated));
-        for (row, answer) in asks.iter().zip(lane.answers(&asks)) {
-            let (got, frame) = answer?;
-            asked += 1;
-            if let Some(why) = unlisted(&mut listing, row.held(&got, frame.as_deref()), row) {
-                row.report(&got, why);
-                fails += 1;
-            }
-        }
-    }
-    let (closed, opened) = (listing.closed(), listing.unlisted());
-    if !closed.is_empty() {
-        super::rewrite::write_over(statements, listing.shrunk(&body).as_bytes())
-            .map_err(|e| Fault::tool(format!("{}: cannot write {}: {}", NAME, statements, e)))?;
-    }
-    for finding in &closed {
-        println!("  closed: {}", finding);
-    }
-    if !opened.is_empty() {
-        println!("  OPENED: {} row(s) lost their refusal and NO line was added. Mend the reader, or give each refusal up by hand, its line under a comment with the reason:", opened.len());
-        for line in &opened {
-            println!("{}", line);
-        }
-    }
-    println!(
-        "{}: {}: {} of {} line(s) closed or shortened, {} row(s) opened, over {} derived row(s)",
-        NAME, file_name(statements), closed.len(), listing.len(), opened.len(), asked
-    );
-    Ok(i32::from(fails > 0))
-}
-
-fn file_name(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or(path)
-}
-
-fn listing(path: &str) -> Result<(String, Listing), Fault> {
-    let body = table_text(path)?;
-    let rows = body.lines().enumerate().filter_map(|(at, line)| Some((at, row_of(line, 3)?))).collect();
-    let parsed = Listing::parse(rows, path).map_err(|e| Fault::input(format!("{}: {}", NAME, e)))?;
-    Ok((body, parsed))
-}
-
-fn hold_rows(listing: &mut Listing, base: &[Sectioned]) {
-    for (section, row) in base {
-        listing.hold(section.as_deref(), &row[1..].join("\t"));
-    }
-}
-
-fn unlisted(listing: &mut Listing, held: Held, row: &Derived) -> Option<&'static str> {
-    if held == Held::Holds {
-        return None;
-    }
-    let listed = listing.admit(row.section, &row.row, &row.variant.transform);
-    if held == Held::Never {
-        return Some("] [no line admits this verdict]");
-    }
-    if listed {
-        return None;
-    }
-    let Some(section) = row.section else {
-        return Some("] [opened, and no line can name a row of no section]");
-    };
-    listing.open(section, &row.row, &row.variant.transform);
-    Some("] [opened]")
-}
-
-fn derived_rows<'a>(
-    base: &'a [Sectioned],
-    flagged: bool,
-    tool: &'static str,
-    root: &str,
-    log: &str,
-) -> Result<Vec<Derived<'a>>, Fault> {
-    let split = |r: &'a [String]| if flagged { (Some(r[1].as_str()), r[2].as_str()) } else { (None, r[1].as_str()) };
-    let authored: std::collections::HashSet<(Option<&str>, &str)> = base.iter().map(|(_, r)| split(r)).collect();
-    let mut out = Vec::new();
-    for (section, row) in base {
-        let (flag, cell) = split(row);
-        let base_cmd = substitute(cell, root);
-        let want = if tool == TOOL_BASH && binary_count::fires(&base_cmd) {
-            decide(root, log, &base_cmd, flag, tool, VARIANT_LANE)?
-        } else {
-            row[0].clone()
-        };
-        let (respelled, added) = if tool == TOOL_BASH {
-            (guard_variants::derive(cell), guard_variants::added_writes(cell))
-        } else {
-            (guard_ps_variants::derive(cell), Vec::new())
-        };
-        let decorated = guard_variants::decorations(&want, cell);
-        let bash = tool == TOOL_BASH;
-        let grouped = if bash { guard_variants::grouped(&want, cell, guard_variants::GROUPINGS) } else { Vec::new() };
-        let braced = if bash && section.as_deref() != Some("brace_glyph") {
-            guard_variants::grouped(&want, cell, guard_variants::BRACES)
-        } else {
-            Vec::new()
-        };
-        let headed = if bash { guard_variants::headed(&want, cell) } else { Vec::new() };
-        let stated = guard_variants::stated(&want, cell, bash);
-        let families = [
-            (Relation::Respelled, respelled),
-            (Relation::Added, added),
-            (Relation::Decorated, decorated),
-            (Relation::Grouped, grouped),
-            (Relation::Braced, braced),
-            (Relation::Headed, headed),
-            (Relation::Stated, stated),
-        ];
-        for (relation, variant) in families.into_iter().flat_map(|(r, vs)| vs.into_iter().map(move |v| (r, v))) {
-            if authored.contains(&(flag, variant.cell.as_str())) {
-                continue;
-            }
-            let cmd = substitute(&variant.cell, root);
-            let frame = guard_variants::framed(&variant.transform, cell).map(|c| substitute(&c, root));
-            let row = row[1..].join("\t");
-            out.push(Derived { section: section.as_deref(), row, want: want.clone(), flag, tool, variant, relation, cmd, frame });
-        }
-    }
-    Ok(out)
-}
-
-// spec: guard-kit/SPEC.md §Testing — each worker's own friction log, the prior-art and unread logs
-// beside it, in a directory outside the sandbox no row can name
-fn worker_logs(scratch: &Path, workers: usize) -> Result<Vec<String>, Fault> {
-    (0..workers)
-        .map(|w| {
-            let dir = walk::normalize_abs(&walk::child(scratch,&format!("guard-worker-{}", w)).to_string_lossy());
-            mkdir(&dir)?;
-            Ok(format!("{}/friction.log", dir))
-        })
-        .collect()
-}
-
-fn unadmitted(ledger: &mut Ledger, held: Held, section: Option<&str>, variant: &Variant, got: &str) -> Option<&'static str> {
-    match held {
-        Held::Holds => None,
-        Held::Never => Some("no limit admits this class"),
-        Held::Limitable => match ledger.admit(section, &variant.transform, got) {
-            Admit::Admitted => None,
-            Admit::NoLimit => Some("no limit row"),
-            Admit::BelowFloor => Some("below its limit row's floor"),
-        },
-    }
-}
-
-fn rule_label(section: Option<&str>) -> String {
-    section.map_or("no rule section".to_string(), |s| format!("rule {}", s))
-}
-
-struct Consumer {
-    rows: usize,
-    table: String,
-    derived: Option<(usize, usize, String)>,
-}
-
-// spec: guard-kit/SPEC.md §Testing — a consumer lane's table and command, read before any lane runs;
-// the limits table is empty where the consumer names none
+// spec: guard-kit/SPEC.md §Testing — a consumer lane's table and command, read before any lane runs
 struct Ask {
     table: String,
-    limits: String,
     argv: Vec<String>,
 }
 
-fn consumer_ask() -> Result<Option<Ask>, Fault> {
-    let table = crate::walk::knob_scalar(CASES_KNOB).map_err(Fault::refused)?;
-    let limits = crate::walk::knob_scalar(LIMITS_KNOB).map_err(Fault::refused)?;
-    if table.is_empty() && !limits.is_empty() {
-        return Err(Fault::refused(format!(
-            "{}: {} names {} but {} is empty, so there are no rows to derive",
-            NAME, LIMITS_KNOB, limits, CASES_KNOB
-        )));
-    }
+fn lane_ask(knob: &'static str, cmd_knob: &str, read: fn() -> Result<Vec<String>, String>) -> Result<Option<Ask>, Fault> {
+    let table = walk::knob_scalar(knob).map_err(Fault::refused)?;
     if table.is_empty() {
         return Ok(None);
     }
-    let argv = crate::guard::host::consumer_cmd().map_err(Fault::refused)?;
+    let argv = read().map_err(Fault::refused)?;
     if argv.is_empty() {
         return Err(Fault::refused(format!(
-            "{}: {} names {} but GUARD_KIT_CONSUMER_RULES_CMD is empty, so there is no command for its rows to drive",
-            NAME, CASES_KNOB, table
+            "{}: {} names {} but {} is empty, so there is no command for its rows to drive",
+            NAME, knob, table, cmd_knob
         )));
     }
-    readable(CASES_KNOB, &table)?;
-    if !limits.is_empty() {
-        readable(LIMITS_KNOB, &limits)?;
-    }
-    Ok(Some(Ask { table, limits, argv }))
-}
-
-fn readable(knob: &str, table: &str) -> Result<(), Fault> {
-    if !Path::new(table).is_file() {
+    if !Path::new(&table).is_file() {
         return Err(Fault::refused(format!("{}: {} names {}, which is not a readable file", NAME, knob, table)));
     }
-    Ok(())
+    Ok(Some(Ask { table, argv }))
+}
+
+fn consumer_ask() -> Result<Option<Ask>, Fault> {
+    lane_ask(CASES_KNOB, "GUARD_KIT_CONSUMER_RULES_CMD", crate::guard::host::consumer_cmd)
+}
+
+fn tool_ask() -> Result<Option<Ask>, Fault> {
+    lane_ask(TOOL_CASES_KNOB, TOOL_CMD_KNOB, crate::guard::host::tool_cmd)
 }
 
 fn spawned<'a>(knob: &'static str, argv: &'a [String]) -> Result<(programs::Program, Vec<&'a str>), Fault> {
@@ -601,84 +216,27 @@ fn spawned<'a>(knob: &'static str, argv: &'a [String]) -> Result<(programs::Prog
 }
 
 // spec: guard-kit/SPEC.md §Testing — the consumer lane: the consumer's rows against its own
-// command, spawned directly from the arm's working directory, the rows' bash re-spellings derived
-// only where the consumer names its limits table.
-fn consumer_lane(tally: &mut Tally, Ask { table, limits, argv }: Ask) -> Result<Consumer, Fault> {
+// command, spawned directly from the arm's working directory
+fn consumer_lane(tally: &mut Tally, Ask { table, argv }: Ask) -> Result<(usize, String), Fault> {
     let root = walk::cwd().map_err(|e| Fault::tool(format!("{}: {}", NAME, e)))?;
-    let bin = running_binary()?;
     let (program, args) = spawned("GUARD_KIT_CONSUMER_RULES_CMD", &argv)?;
-    let set = [("GATE_SDK_NATIVE_BIN".to_string(), bin)];
+    let set = [("GATE_SDK_NATIVE_BIN".to_string(), running_binary()?)];
     let env = proc::ChildEnv { set: &set, unset: &[], cwd: None };
-    let mut ledger = None;
-    if !limits.is_empty() {
-        let parsed = Ledger::parse(&rows(&limits, 3)?, &limits)
-            .map_err(|e| Fault::input(format!("{}: {}: {}", NAME, LIMITS_KNOB, e)))?;
-        ledger = Some(parsed);
-    }
-    let ask = |cmd: &str| -> Result<String, Fault> {
-        let done = proc::run_with_stdin_in(&program, &args, payload(cmd, None, TOOL_BASH, Session::Main, None).as_bytes(), &env)
+    let base = rows(&table, 2)?;
+    for row in &base {
+        let cmd = substitute(&row[1], &root);
+        let done = proc::run_with_stdin_in(&program, &args, payload(&cmd, None, TOOL_BASH, false, None).as_bytes(), &env)
             .map_err(Fault::tool)?;
         let out = String::from_utf8_lossy(done.streams().0).into_owned();
-        Ok(classify(done.reported_code(), out.trim_end_matches('\n')))
-    };
-    let label = format!("[consumer {}]", argv.join(" "));
-    let base = sectioned(&table, 2)?;
-    for (_, row) in &base {
-        let cmd = substitute(&row[1], &root);
-        tally.check(&row[0], &ask(&cmd)?, &format!("{} {}", label, cmd));
+        let got = classify(done.reported_code(), out.trim_end_matches('\n'));
+        tally.check(&row[0], &got, &format!("[consumer {}] {}", argv.join(" "), cmd));
     }
-    let Some(mut ledger) = ledger else {
-        return Ok(Consumer { rows: base.len(), table, derived: None });
-    };
-    let authored: std::collections::HashSet<&str> = base.iter().map(|(_, r)| r[1].as_str()).collect();
-    let mut derived = 0;
-    for (section, row) in &base {
-        for variant in guard_variants::derive(&row[1]) {
-            if authored.contains(variant.cell.as_str()) {
-                continue;
-            }
-            let cmd = substitute(&variant.cell, &root);
-            let got = ask(&cmd)?;
-            derived += 1;
-            tally.ran += 1;
-            let held = guard_variants::relation(&row[0], &got, &variant.transform);
-            let Some(why) = unadmitted(&mut ledger, held, section.as_deref(), &variant, &got) else {
-                continue;
-            };
-            println!(
-                "  FAIL: want '{}', got '{}' -- {} [variant {} of {}, {}] {}",
-                row[0], got, label, variant.transform, rule_label(section.as_deref()), why, cmd
-            );
-            tally.fails += 1;
-        }
-    }
-    for finding in ledger.stale() {
-        println!("  FAIL: {} -- {}", finding, limits);
-        tally.fails += 1;
-    }
-    tally.ran += ledger.len();
-    Ok(Consumer { rows: base.len(), table, derived: Some((derived, ledger.len(), limits)) })
-}
-
-fn tool_ask() -> Result<Option<Ask>, Fault> {
-    let table = crate::walk::knob_scalar(TOOL_CASES_KNOB).map_err(Fault::refused)?;
-    if table.is_empty() {
-        return Ok(None);
-    }
-    let argv = crate::guard::host::tool_cmd().map_err(Fault::refused)?;
-    if argv.is_empty() {
-        return Err(Fault::refused(format!(
-            "{}: {} names {} but {} is empty, so there is no command for its rows to drive",
-            NAME, TOOL_CASES_KNOB, table, TOOL_CMD_KNOB
-        )));
-    }
-    readable(TOOL_CASES_KNOB, &table)?;
-    Ok(Some(Ask { table, limits: String::new(), argv }))
+    Ok((base.len(), table))
 }
 
 // spec: guard-kit/SPEC.md §Testing — the tool lane: each row fed to the tool rule command as a
 // before-tool-call payload of its tool, input and child id.
-fn tool_lane(tally: &mut Tally, Ask { table, argv, .. }: Ask) -> Result<(usize, String), Fault> {
+fn tool_lane(tally: &mut Tally, Ask { table, argv }: Ask) -> Result<(usize, String), Fault> {
     let root = walk::cwd().map_err(|e| Fault::tool(format!("{}: {}", NAME, e)))?;
     let set = [("GATE_SDK_NATIVE_BIN".to_string(), running_binary()?)];
     let env = proc::ChildEnv { set: &set, unset: &[], cwd: None };
@@ -729,13 +287,6 @@ pub(crate) fn running_binary() -> Result<String, Fault> {
     let bin = crate::proc::self_image()
         .map_err(|e| Fault::tool(format!("{}: cannot name the running binary: {}", NAME, e)))?;
     Ok(walk::normalize_abs(&bin.to_string_lossy()))
-}
-
-fn positional(args: &[String], at: usize, default: &str) -> String {
-    match args.get(at) {
-        Some(a) if !a.is_empty() => a.clone(),
-        _ => default.to_string(),
-    }
 }
 
 // spec: guard-kit/SPEC.md §Testing — the arm reaches guard-kit through the transported kit roots
@@ -792,8 +343,8 @@ fn table_text(path: &str) -> Result<String, Fault> {
 }
 
 // spec: guard-kit/SPEC.md §Testing — each row beside the rule section it sits in, a section
-// opening at a comment line beginning `# rule` and a backticked rule name.
-fn sectioned(path: &str, width: usize) -> Result<Vec<Sectioned>, Fault> {
+// opening at a comment line beginning `# rule` or `# grant` and a backticked name.
+pub(crate) fn sectioned(path: &str, width: usize) -> Result<Vec<Sectioned>, Fault> {
     let mut section: Option<String> = None;
     let mut out = Vec::new();
     for line in table_text(path)?.lines() {
@@ -813,10 +364,10 @@ fn row_of(line: &str, width: usize) -> Option<Vec<String>> {
     (!cells[0].trim_matches(' ').is_empty() && !cells[0].starts_with('#')).then_some(cells)
 }
 
-type Sectioned = (Option<String>, Vec<String>);
+pub(crate) type Sectioned = (Option<String>, Vec<String>);
 
-fn section_name(line: &str) -> Option<&str> {
-    let name = line.strip_prefix("# rule `")?.split('`').next()?;
+pub(crate) fn section_name(line: &str) -> Option<&str> {
+    let name = line.strip_prefix("# rule `").or_else(|| line.strip_prefix("# grant `"))?.split('`').next()?;
     (!name.is_empty()).then_some(name)
 }
 
@@ -839,51 +390,19 @@ fn fields(line: &str, width: usize) -> Vec<String> {
     out
 }
 
-// spec: guard-kit/SPEC.md §Testing — one case, spawned from inside the sandbox with the same inputs
-// the harness supplied, driving the `--hook shell-guard` member directly with no front end.
-fn decide(root: &str, log: &str, cmd: &str, background: Option<&str>, tool: &str, lane: &[(&str, &str)]) -> Result<String, Fault> {
-    decide_payload(root, log, &payload(cmd, background, tool, Session::Main, None), lane)
-}
-
-fn decide_payload(root: &str, log: &str, payload: &str, lane: &[(&str, &str)]) -> Result<String, Fault> {
-    let hits = format!("{}.prior-art", log);
-    let (code, out, _) = ask_in(&running_binary()?, root, [log, &hits], payload, lane)?;
-    // spec: guard-kit/SPEC.md §Testing — the shell form captured the guard in `$( … )`, which
-    // strips every trailing newline before the ladder's emptiness arm reads it.
-    Ok(classify(code, out.trim_end_matches('\n')))
-}
-
 // spec: guard-kit/SPEC.md §guard-verdict — one ask of a binary's `--hook shell-guard` from inside
 // `root`, shared with the verdict arm; the friction log, then the prior-art hit log
 pub(crate) fn ask(bin: &str, root: &str, logs: [&str; 2], payload: &str, sandboxed: bool) -> Result<(i32, String, String), Fault> {
-    if !sandboxed {
-        return ask_with(bin, root, logs, payload, &[], false);
-    }
-    // spec: guard-kit/SPEC.md §guard-verdict — a backgrounded Monitor verdict is asked through the
-    // selector the caller exports, the one knob a sandboxed verdict keeps, as the Monitor lane pins it
-    let selector = std::env::var(MONITOR_KNOB).ok();
-    let lane: Vec<(&str, &str)> = selector.iter().map(|s| (MONITOR_KNOB, s.as_str())).collect();
-    ask_with(bin, root, logs, payload, &lane, true)
-}
-
-// spec: guard-kit/SPEC.md §Testing — an ask's unread log rides beside its friction log, never the
-// project's own.
-pub(crate) fn unread_log(friction: &str) -> String {
-    format!("{}.unread", friction)
-}
-
-// spec: guard-kit/SPEC.md §Testing — a sandboxed ask under a lane's own knob values alone
-fn ask_in(bin: &str, root: &str, logs: [&str; 2], payload: &str, lane: &[(&str, &str)]) -> Result<(i32, String, String), Fault> {
-    ask_with(bin, root, logs, payload, lane, true)
+    ask_with(bin, root, logs, payload, &[], sandboxed)
 }
 
 fn ask_with(bin: &str, root: &str, logs: [&str; 2], payload: &str, lane: &[(&str, &str)], sandboxed: bool) -> Result<(i32, String, String), Fault> {
     let mut set = vec![
         ("GUARD_KIT_LOG".to_string(), logs[0].to_string()),
         ("GUARD_KIT_PRIOR_ART_LOG".to_string(), logs[1].to_string()),
-        ("GUARD_KIT_UNREAD_LOG".to_string(), unread_log(logs[0])),
         ("GATE_SDK_NATIVE_BIN".to_string(), bin.to_string()),
         ("PWD".to_string(), root.to_string()),
+        (PROJECT_DIR_VAR.to_string(), root.to_string()),
     ];
     set.extend(lane.iter().map(|(k, v)| (k.to_string(), v.to_string())));
     // spec: guard-kit/SPEC.md §Testing — what a sandboxed ask strips from the caller's environment:
@@ -908,9 +427,9 @@ fn ask_with(bin: &str, root: &str, logs: [&str; 2], payload: &str, lane: &[(&str
 }
 
 // spec: guard-kit/SPEC.md §Testing — the hook payload, `jq -nc`'s construction moved in-crate,
-// carrying the tool name the member selects its reader by, the child id its session class names and
+// carrying the tool name the member selects its reader by, a child's id and
 // the transcript a declared root is read from.
-pub(crate) fn payload(cmd: &str, background: Option<&str>, tool: &str, session: Session, declared: Option<&Declared>) -> String {
+pub(crate) fn payload(cmd: &str, background: Option<&str>, tool: &str, child: bool, declared: Option<&Declared>) -> String {
     use crate::hook::binding::{BACKGROUND, CHILD_ID, CHILD_TRANSCRIPT, COMMAND, TOOL_INPUT, TOOL_NAME};
     use serde_json::Value;
     let mut input = serde_json::Map::new();
@@ -921,14 +440,8 @@ pub(crate) fn payload(cmd: &str, background: Option<&str>, tool: &str, session: 
     let mut doc = serde_json::Map::new();
     doc.insert(TOOL_NAME.to_string(), Value::String(tool.to_string()));
     doc.insert(TOOL_INPUT.to_string(), Value::Object(input));
-    match session {
-        Session::Main => {}
-        Session::Child => {
-            doc.insert(CHILD_ID.to_string(), Value::String("guard-probe".to_string()));
-        }
-        Session::Unreadable => {
-            doc.insert(CHILD_ID.to_string(), Value::Null);
-        }
+    if child {
+        doc.insert(CHILD_ID.to_string(), Value::String("guard-probe".to_string()));
     }
     if let Some(d) = declared {
         doc.insert(CHILD_TRANSCRIPT.to_string(), Value::String(d.transcript.clone()));
@@ -943,10 +456,11 @@ pub(crate) struct Declared {
 }
 
 impl Declared {
-    pub(crate) fn write(transcript: String, root: &str) -> Result<Declared, Fault> {
+    pub(crate) fn write(transcript: String, root: Option<&str>) -> Result<Declared, Fault> {
         use crate::guard::confinement::KEY;
         use crate::hook::binding::{RECORD_CONTENT, RECORD_MESSAGE, RECORD_TYPE, RECORD_USER};
-        let record = serde_json::json!({ RECORD_TYPE: RECORD_USER, RECORD_MESSAGE: { RECORD_CONTENT: format!("{} {}", KEY, root) } });
+        let prompt = root.map(|r| format!("{} {}", KEY, r)).unwrap_or_default();
+        let record = serde_json::json!({ RECORD_TYPE: RECORD_USER, RECORD_MESSAGE: { RECORD_CONTENT: prompt } });
         let held = Declared { transcript };
         std::fs::write(&held.transcript, format!("{}\n", record))
             .map_err(|e| Fault::tool(format!("cannot write the child's transcript {}: {}", held.transcript, e)))?;
@@ -988,47 +502,79 @@ pub(crate) fn classify(rc: i32, out: &str) -> String {
     "unknown".to_string()
 }
 
-// spec: guard-kit/SPEC.md §Testing — the sandbox's five preconditions, each a case's precondition
-// rather than scenery: the section enumerates them and says what turns green for the wrong reason
-// when a harness builds four.
-pub(crate) fn build_sandbox(base: &Path) -> Result<Sandbox, Fault> {
-    let made = walk::child(base, "guard-sandbox");
+// spec: guard-kit/SPEC.md §guard-verdict — the sandbox a typed command is judged in: the clean state
+pub(crate) fn build_sandbox(scratch: &Path) -> Result<Sandbox, Fault> {
+    build(scratch, "clean")
+}
+
+// spec: guard-kit/SPEC.md §Testing — one state's fixture: a checkout, a linked work tree and a second
+// repository beside it whose commits a remote holds, a downloads directory, and what the state adds
+fn build(scratch: &Path, state: &str) -> Result<Sandbox, Fault> {
+    let made = walk::child(scratch, &format!("guard-{}", state));
     let _ = std::fs::remove_dir_all(&made);
     mkdir(&made.display().to_string())?;
-    // spec: gate-sdk/SPEC.md §The crate's crosser — `sandbox.root` is composed into paths by
-    // string concatenation (`at`, below), so it must be stripped, unlike a caller that only
-    // compares this producer's answer against its own.
-    let root = walk::canonicalize(&made)
+    // spec: gate-sdk/SPEC.md §The crate's crosser — `base` is composed into paths by string
+    // concatenation, so it must be stripped, unlike a caller that only compares this producer's answer
+    // against its own.
+    let base = walk::canonicalize(&made)
         .map(|c| walk::normalize_abs(walk::strip_extended_prefix(&c)))
         .ok_or_else(|| Fault::tool(format!("{}: cannot resolve the sandbox {}", NAME, made.display())))?;
-    let sandbox = Sandbox { root };
-    let at = |rel: &str| format!("{}/{}", sandbox.root, rel);
-
-    git(&sandbox.root, &["init", "-q"])?;
-    write(&at(".gitignore"), "scratch.txt\n.tmp/\nfriction.log\n")?;
-    write(&at("tracked.md"), "tracked\n")?;
-    write(&at("two words.md"), "tracked\n")?;
-    write(&at("scratch.txt"), "scratch\n")?;
-    git(&sandbox.root, &["add", "tracked.md", "two words.md"])?;
-
-    mkdir(&at(".tmp"))?;
-    write(&at(".tmp/dead-producer.run"), "pid=2147483646 run=dead-producer\n")?;
-    write(&at(".tmp/notes.txt"), "not a record\n")?;
-    mkdir(&at(".tmp/held"))?;
-
-    mkdir(&at(".claude"))?;
-    write(
-        &at(".claude/settings.json"),
-        concat!(
-            "{ \"permissions\": { \"allow\": [",
-            "\"Bash(git status)\", \"Bash(ls)\", \"Bash(printf:*)\", ",
-            "\"Bash(bash scripts/check-*.sh)\", \"Bash(scripts/check-*.sh *)\", ",
-            "\"Bash(rm -rf .tmp/*)\", \"Bash(bash */checks/check-*.sh)\", ",
-            "\"Bash(find .tmp/* -exec cat {} +)\", \"Bash(git rm -q *)\", \"Bash(gh run watch *)\"",
-            "] } }\n"
-        ),
-    )?;
+    let root = format!("{}/repo", base);
+    let other = format!("{}/other", base);
+    let sandbox = Sandbox { base, root };
+    let (base, root) = (&sandbox.base, &sandbox.root);
+    for d in ["repo/src", "repo/build", "repo/.tmp/notes", "repo/.tmp/kept", "other", "tmp/clone", "downloads/kit"] {
+        mkdir(&format!("{}/{}", base, d))?;
+    }
+    for f in ["repo/a.md", "repo/b.md", "repo/two words.md", "repo/src/x.rs", "repo/src/y.rs", "repo/.tmp/kept/k.md", "other/a.md", "tmp/clone/a.md"] {
+        write(&format!("{}/{}", base, f), "tracked\n")?;
+    }
+    for f in ["repo/build/out.o", "repo/scratch.txt", "repo/.tmp/notes/n.txt", "downloads/kit/run.sh"] {
+        write(&format!("{}/{}", base, f), "ignored\n")?;
+    }
+    write(&format!("{}/.gitignore", root), "scratch.txt\n.tmp/\nbuild/\n")?;
+    for r in [root, &other, &format!("{}/tmp/clone", base)] {
+        git(r, &["init", "-q", "-b", "main"])?;
+        git(r, &["add", "."])?;
+        commit(r)?;
+    }
+    git(root, &["add", "-f", ".tmp/kept/k.md"])?;
+    commit(root)?;
+    git(root, &["branch", "side"])?;
+    git(root, &["worktree", "add", "-q", "-b", "linked", "../linked"])?;
+    git(root, &["worktree", "add", "-q", "-b", "nested", ".tmp/trees/nested"])?;
+    git(&other, &["update-ref", "refs/remotes/origin/main", "HEAD"])?;
+    match state {
+        "dirty" => {
+            for f in ["repo/a.md", "repo/src/x.rs", "linked/a.md", "repo/.tmp/trees/nested/a.md", "other/a.md", "tmp/clone/a.md"] {
+                write(&format!("{}/{}", base, f), "changed\n")?;
+            }
+        }
+        "untracked" => {
+            for f in ["repo/new.txt", "repo/src/new.rs", "linked/new.txt", "other/b.md"] {
+                write(&format!("{}/{}", base, f), "new\n")?;
+            }
+            git(&other, &["add", "b.md"])?;
+            commit(&other)?;
+        }
+        "staged" => {
+            write(&format!("{}/c.md", root), "theirs\n")?;
+            git(root, &["add", "c.md"])?;
+        }
+        "stashed" => {
+            write(&format!("{}/a.md", root), "changed\n")?;
+            git(root, &[IDENTITY, &["stash", "push", "-q"]].concat())?;
+        }
+        "job" => write(&format!("{}/.tmp/build.run", root), &format!("pid={} run=build\n", std::process::id()))?,
+        _ => {}
+    }
     Ok(sandbox)
+}
+
+const IDENTITY: &[&str] = &["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"];
+
+fn commit(at: &str) -> Result<(), Fault> {
+    git(at, &[IDENTITY, &["commit", "-q", "--no-verify", "-m", "c"]].concat())
 }
 
 fn git(root: &str, args: &[&str]) -> Result<(), Fault> {
@@ -1112,9 +658,9 @@ mod tests {
     // spec: guard-kit/SPEC.md §Testing — a section opens at `# rule` and a backticked name.
     #[test]
     fn a_section_opens_at_a_rule_comment_and_nowhere_else() {
-        assert_eq!(section_name("# rule `cd_compound` — cd in a compound command"), Some("cd_compound"));
-        assert_eq!(section_name("# rule `git_c_root`'s arm (d) — an export"), Some("git_c_root"));
-        assert_eq!(section_name("#          rule `append_scratch`'s create grant reaches it"), None);
+        assert_eq!(section_name("# rule `delete_root` — a root"), Some("delete_root"));
+        assert_eq!(section_name("# grant `ro_pipeline`"), Some("ro_pipeline"));
+        assert_eq!(section_name("#          rule `delete_root`'s limit"), None);
         assert_eq!(section_name("# rules `a` and `b`"), None);
         assert_eq!(section_name("block\tcd deploy && ls"), None);
     }
@@ -1122,7 +668,7 @@ mod tests {
     // spec: guard-kit/SPEC.md §Testing — the backgrounding flag rides beside the command.
     #[test]
     fn the_payload_carries_the_backgrounding_flag_only_when_the_row_sets_it() {
-        let main = |background, tool| payload("ls", background, tool, Session::Main, None);
+        let main = |background, tool| payload("ls", background, tool, false, None);
         assert_eq!(main(None, TOOL_BASH), r#"{"tool_input":{"command":"ls"},"tool_name":"Bash"}"#);
         assert_eq!(main(Some("false"), TOOL_BASH), r#"{"tool_input":{"command":"ls"},"tool_name":"Bash"}"#);
         assert_eq!(
@@ -1130,23 +676,7 @@ mod tests {
             r#"{"tool_input":{"command":"ls","run_in_background":true},"tool_name":"Bash"}"#
         );
         assert_eq!(main(None, TOOL_POWERSHELL), r#"{"tool_input":{"command":"ls"},"tool_name":"PowerShell"}"#);
-        assert_eq!(main(None, TOOL_MONITOR), r#"{"tool_input":{"command":"ls"},"tool_name":"Monitor"}"#);
-    }
-
-    // spec: guard-kit/SPEC.md §Testing — a session class builds the payload the guard reads back as
-    // that class, and a class off the set is none
-    #[test]
-    fn a_session_class_builds_the_payload_the_guard_reads_as_it() {
-        for (spelled, class) in [("child", Session::Child), ("main", Session::Main), ("unreadable", Session::Unreadable)] {
-            assert_eq!(session_class(spelled), Some(class));
-            let doc = serde_json::from_str(&payload("ls", None, TOOL_BASH, class, None)).expect("a payload is JSON");
-            assert_eq!(Session::read(&doc), class, "{}", spelled);
-        }
-        assert_eq!(session_class("Main"), None);
-        for odd in ["\"\"", "7", "{}", "false"] {
-            let doc = serde_json::from_str(&format!(r#"{{"agent_id":{}}}"#, odd)).expect("a payload is JSON");
-            assert_eq!(Session::read(&doc), Session::Unreadable, "{}", odd);
-        }
+        assert_eq!(main(None, crate::hook::binding::TOOL_MONITOR), r#"{"tool_input":{"command":"ls"},"tool_name":"Monitor"}"#);
     }
 
     // spec: guard-kit/SPEC.md §guard-verdict — the guard's own reader finds the declared root on the
@@ -1156,8 +686,8 @@ mod tests {
         use crate::guard::confinement::{read, Declaration};
         let scratch = crate::scratch::temp(format!("declared-{}.jsonl", std::process::id()));
         let at = scratch.display().to_string();
-        let held = Declared::write(at.clone(), "/w/t").expect("the scratch is writable");
-        let doc = serde_json::from_str(&payload("ls", None, TOOL_BASH, Session::Child, Some(&held))).expect("a payload is JSON");
+        let held = Declared::write(at.clone(), Some("/w/t")).expect("the scratch is writable");
+        let doc = serde_json::from_str(&payload("ls", None, TOOL_BASH, true, Some(&held))).expect("a payload is JSON");
         assert_eq!(read(&doc), Declaration::Declared("/w/t".into()));
         drop(held);
         assert!(!Path::new(&at).exists());
@@ -1176,22 +706,15 @@ mod tests {
         }
     }
 
-    // spec: guard-kit/SPEC.md §Testing — every line the Windows leg parses is a transform, an
-    // eligible base and a variant the deriver made of it; an unreadable table refuses
+    // spec: guard-kit/SPEC.md §Testing — a state is one fixture, with `ps` or `strict` ahead of it
     #[test]
-    fn each_powershell_variant_line_names_its_transform_base_and_variant() {
-        let kit = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../guard-kit");
-        let lines = ps_variant_lines(&kit.display().to_string()).unwrap();
-        let mut n = 0;
-        for line in lines.lines() {
-            let f: Vec<&str> = line.split('\t').collect();
-            assert_eq!(f.len(), 3, "{}", line);
-            assert!(guard_ps_variants::TRANSFORMS.contains(&f[0]), "{}", line);
-            assert!(guard_ps_variants::derive(f[1]).iter().any(|v| v.transform == f[0] && v.cell == f[2]), "{}", line);
-            n += 1;
+    fn a_state_cell_names_one_fixture() {
+        assert_eq!(state("clean"), Some(State { fixture: "clean", powershell: false, strict: false, project: "repo" }));
+        assert_eq!(state("strict ps dirty"), Some(State { fixture: "dirty", powershell: true, strict: true, project: "repo" }));
+        assert_eq!(state("sibling clean").map(|s| s.project), Some("linked"));
+        assert_eq!(state("foreign sibling clean"), None);
+        for bad in ["", "ps", "dirty ps", "loud clean"] {
+            assert_eq!(state(bad), None, "{}", bad);
         }
-        assert!(n > 0);
-        assert!(lines.lines().any(|l| l.starts_with("ps-alias-lead\t")));
-        assert!(ps_variant_lines("/nonexistent").is_err());
     }
 }

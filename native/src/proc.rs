@@ -4102,6 +4102,7 @@ pub(crate) mod tests {
             ("emit/installer_smoke/roster.rs", 1),
             ("emit/installer_smoke/masked.rs", 1),
             ("installer/demo.rs", 1),
+            ("guard/list.rs", 1),
         ];
         let spelling = concat!("env::", "temp_dir");
         let mut found: Vec<(String, usize)> = Vec::new();
@@ -4324,8 +4325,8 @@ pub(crate) mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §upgrade-smoke — a member writing scratch registers nothing
-    // outside the scratch base; a linked worktree fails this. The scan is a floor, never a
-    // proof: a worktree added through a variable or through `bash -c` evades it.
+    // outside the scratch base; a linked worktree fails this, but for the guard cases' own fixture. The
+    // scan is a floor, never a proof: one added through a variable or through `bash -c` evades it.
     #[test]
     fn no_crate_source_adds_a_linked_worktree() {
         let _knobs = crate::knobenv::lock();
@@ -4334,7 +4335,7 @@ pub(crate) mod tests {
         assert!(!files.is_empty(), "no module found to scan");
         let needle = "\"worktree\"";
         let mut offenders: Vec<String> = Vec::new();
-        for f in &files {
+        for f in files.iter().filter(|f| !f.ends_with("emit/run_guard_tests.rs")) {
             let text = std::fs::read_to_string(f)
                 .unwrap_or_else(|e| panic!("cannot read {}: {}", f.display(), e));
             let mut start = 0;

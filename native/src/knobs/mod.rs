@@ -449,6 +449,9 @@ pub struct Kit {
     pub families: &'static [Family],
     // spec: gate-sdk/SPEC.md §The knob file — each retired name with the name that replaced it
     pub retired: &'static [(&'static str, &'static str)],
+    // spec: gate-sdk/SPEC.md §The knob file — each removed name with what is gone: its line loads and is
+    // skipped, and the kit's own notice reports it
+    pub removed: &'static [(&'static str, &'static str)],
     // spec: gate-sdk/SPEC.md §The knob file — names under the prefix the environment alone sets
     pub env_only: &'static [&'static str],
 }
@@ -561,6 +564,19 @@ fn retired_message(name: &str, replacement: &str) -> String {
     format!("{} is retired — set {} instead", name, replacement)
 }
 
+// spec: gate-sdk/SPEC.md §The knob file — the removed names a kit's configuration still holds, in a file
+// layer or the environment, each with what the table says of it
+pub fn removed_held(kit: &'static Kit) -> Result<Vec<(&'static str, &'static str)>, String> {
+    let mut held: Vec<String> = Vec::new();
+    for path in [kit.layer_path(false), kit.layer_path(true)] {
+        if let Ok(text) = std::fs::read_to_string(&path) {
+            held.extend(knobfile::parse(&text, &path)?.into_iter().map(|e| e.name));
+        }
+    }
+    let still = |n: &str| held.iter().any(|h| h == n) || std::env::var_os(n).is_some();
+    Ok(kit.removed.iter().copied().filter(|(n, _)| still(n)).collect())
+}
+
 pub const STATIC_KITS: &[&Kit] = &[
     &canon_kit::KIT,
     &context_kit::KIT,
@@ -585,7 +601,7 @@ pub fn static_names() -> Vec<String> {
         out.push(kit.knob_file_var());
         out.push(kit.local_knob_file_var());
         out.push(format!("{}CONFIG_FILE", kit.prefix()));
-        out.extend(kit.retired.iter().map(|(n, _)| n.to_string()));
+        out.extend(kit.retired.iter().chain(kit.removed).map(|(n, _)| n.to_string()));
         out.extend(kit.env_only.iter().map(|n| n.to_string()));
     }
     out
@@ -1019,6 +1035,9 @@ fn layer(kit: &'static Kit, path: &str, text: &str) -> Result<Layer, String> {
         let twice = || at(e.lno, format!("{} is given twice — keep one line for it", e.name));
         if let Some(replacement) = kit.replacement(&e.name) {
             return Err(at(e.lno, retired_message(&e.name, replacement)));
+        }
+        if kit.removed.iter().any(|(n, _)| *n == e.name) {
+            continue;
         }
         if kit.is_env_only(&e.name) {
             return Err(at(
@@ -2050,7 +2069,7 @@ mod tests {
             for r in k.rows {
                 env.remove(r.name);
             }
-            for (n, _) in k.retired {
+            for (n, _) in k.retired.iter().chain(k.removed) {
                 env.remove(n);
             }
         }
@@ -2467,6 +2486,7 @@ mod tests {
         open_family: false,
         families: &[],
         retired: &[],
+        removed: &[],
         env_only: &[],
     };
 

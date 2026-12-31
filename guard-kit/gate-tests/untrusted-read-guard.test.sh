@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: guard-kit/SPEC.md §Untrusted downloads — the untrusted-read-guard member driven with Read, Grep and Glob payloads under a sandbox HOME, which no decision-table row can carry: each read field under the root blocks, a read elsewhere passes, both path knobs empty pass every call, and the tree-free reading holds outside a repository, a --knobs file the arm cannot use declining whatever it fails on
+# spec: guard-kit/SPEC.md §Untrusted downloads — the untrusted-read-guard member driven with Read, Grep and Glob payloads under a sandbox HOME, which no decision-table row can carry: each read field under the root blocks, a read elsewhere passes, with no root and no prefix listed, the default, every call passes, and the tree-free reading holds outside a repository, a --knobs file the arm cannot use declining whatever it fails on
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -17,8 +17,8 @@ home="$SANDBOX/home"
 repo="$SANDBOX/repo"
 mkdir -p "$home/Downloads/b" "$repo"
 git -C "$repo" init -q
-: >"$SANDBOX/defaults.knobs"
-printf 'GUARD_KIT_UNTRUSTED_ROOTS =\nGUARD_KIT_UNTRUSTED_PREFIXES =\n' >"$SANDBOX/off.knobs"
+: >"$SANDBOX/off.knobs"
+printf 'GUARD_KIT_UNTRUSTED_ROOTS[] = ~/Downloads\n' >"$SANDBOX/root.knobs"
 
 # $1=label $2=knob file $3=want rc $4=payload [$5=text the block carries]
 want() {
@@ -42,18 +42,18 @@ grep_cwd="{\"tool_name\":\"Grep\",\"cwd\":\"$home/Downloads/b\",\"tool_input\":{
 read_else="{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"$repo/a.json\"}}"
 note="lies under the untrusted root '~/Downloads'"
 
-want "read-under"    "$SANDBOX/defaults.knobs" 2 "$read_under" "$note"
-want "grep-under"    "$SANDBOX/defaults.knobs" 2 "$grep_under" "$note"
-want "glob-under"    "$SANDBOX/defaults.knobs" 2 "$glob_under" "$note"
-want "grep-cwd"      "$SANDBOX/defaults.knobs" 2 "$grep_cwd" "$note"
-want "read-else"     "$SANDBOX/defaults.knobs" 0 "$read_else"
+want "read-under"    "$SANDBOX/root.knobs" 2 "$read_under" "$note"
+want "grep-under"    "$SANDBOX/root.knobs" 2 "$grep_under" "$note"
+want "glob-under"    "$SANDBOX/root.knobs" 2 "$glob_under" "$note"
+want "grep-cwd"      "$SANDBOX/root.knobs" 2 "$grep_cwd" "$note"
+want "read-else"     "$SANDBOX/root.knobs" 0 "$read_else"
 # a backslash roots a working directory on a Windows host alone; elsewhere the tree's top stands in
 slashed="${home//\//\\\\}"
 case "${OSTYPE:-}" in
     msys*|cygwin*|win32*) ;;
     *)
-        want "grep-backslash-cwd" "$SANDBOX/defaults.knobs" 0 "{\"tool_name\":\"Grep\",\"cwd\":\"$slashed\\\\Downloads\\\\b\",\"tool_input\":{\"pattern\":\"x\"}}"
-        want "grep-backslash-path" "$SANDBOX/defaults.knobs" 2 "{\"tool_name\":\"Grep\",\"tool_input\":{\"pattern\":\"x\",\"path\":\"$slashed\\\\Downloads\\\\b\"}}" "$note"
+        want "grep-backslash-cwd" "$SANDBOX/root.knobs" 0 "{\"tool_name\":\"Grep\",\"cwd\":\"$slashed\\\\Downloads\\\\b\",\"tool_input\":{\"pattern\":\"x\"}}"
+        want "grep-backslash-path" "$SANDBOX/root.knobs" 2 "{\"tool_name\":\"Grep\",\"tool_input\":{\"pattern\":\"x\",\"path\":\"$slashed\\\\Downloads\\\\b\"}}" "$note"
         ;;
 esac
 for p in "$read_under" "$grep_under" "$glob_under" "$grep_cwd" "$read_else"; do
@@ -78,15 +78,16 @@ tree_free() {
 
 outside="$SANDBOX/outside"
 mkdir -p "$outside"
-tree_free "tree-free-default"  "" 2 "$read_under" "$note"
-tree_free "tree-free-relative" "GUARD_KIT_UNTRUSTED_ROOTS[] = drop" 0 "$read_under" "GUARD_KIT_UNTRUSTED_ROOTS is 'drop'"
-tree_free "tree-free-no-home"  "" 0 "$read_under" "is unset" ""
+root='GUARD_KIT_UNTRUSTED_ROOTS[] = ~/Downloads'
+tree_free "tree-free-listed"    "$root" 2 "$read_under" "$note"
+tree_free "tree-free-relative"  "GUARD_KIT_UNTRUSTED_ROOTS[] = drop" 0 "$read_under" "GUARD_KIT_UNTRUSTED_ROOTS is 'drop'"
+tree_free "tree-free-no-home"   "$root" 0 "$read_under" "is unset" ""
 tree_free "tree-free-malformed" $'GATE_SDK_TMP_DIR = /x\nno equals sign here\n' 0 "$read_under" "$SANDBOX/user.knobs:2:"
-tree_free "tree-free-unowned"  $'GATE_SDK_TMP_DIR = /x\nNO_SUCH_THING = 1\n' 0 "$read_under" "$SANDBOX/user.knobs:2:"
+tree_free "tree-free-unowned"   $'GATE_SDK_TMP_DIR = /x\nNO_SUCH_THING = 1\n' 0 "$read_under" "$SANDBOX/user.knobs:2:"
 
 if [[ "$fails" -gt 0 ]]; then
     echo "untrusted-read-guard.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "untrusted-read-guard.test: ok ($checks assertions; a Read, a Grep path, a Glob pattern and a pathless Grep from a working directory under the root block, a Read elsewhere passes, and both path knobs empty pass every call; outside a repository under --knobs a read under the home's root blocks, and a relative root, an unset home or a --knobs file the arm cannot use declines naming the fault)"
+echo "untrusted-read-guard.test: ok ($checks assertions; a Read, a Grep path, a Glob pattern and a pathless Grep from a working directory under the root block, a Read elsewhere passes, and with no root and no prefix listed, the default, every call passes; outside a repository under --knobs a read under the home's root blocks, and a relative root, an unset home or a --knobs file the arm cannot use declines naming the fault)"
 exit 0

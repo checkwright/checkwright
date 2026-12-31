@@ -234,6 +234,8 @@ A relative XDG value is ignored, as the XDG base-directory specification require
 <data>/user.lock                       the user manifest (§The manifest)
 ```
 
+**The untrusted root.** For `untrusted-read-guard` the knob file also carries `GUARD_KIT_UNTRUSTED_ROOTS[] = ~/Downloads`, since the kit lists nothing as untrusted and installing the member is the choice to (guard-kit/SPEC.md §Untrusted downloads). A run that keeps an edited file adds that line where the file sets neither `GUARD_KIT_UNTRUSTED_ROOTS` nor `GUARD_KIT_UNTRUSTED_PREFIXES`, and says so, so an earlier install stays protected. A file setting either, an empty value included, is left alone.
+
 **The knob file** carries `GATE_SDK_TMP_DIR = <state>/tmp`, and for a member keeping a log, the log's knob at `<state>/<member>.log`: `DELEGATION_KIT_STOP_LOG` for `subagent-stop-liveness`, `GUARD_KIT_WAKEUP_LOG` for `wakeup-guard`. The observe log derives under the scratch dir (gate-sdk/SPEC.md §Layout and configuration), so a trial needs no other line, and a unit test fires each tree-free member under the knob file written for it and holds that no knob fault is reported. It is a file the adopter edits, so it is claimed like §Placement's seam: written on a first install, rewritten when its hash matches the one `user.lock` records, and left alone and reported when it differs, unless `--force` is given. **The scratch dir is where the arm reads launch records** (delegation-kit/SPEC.md §The turn-end liveness hook), so an engine that writes launch records points them at `<state>/tmp`, or the adopter edits `GATE_SDK_TMP_DIR` to the directory the engine writes.
 
 **What it does**, in order:

@@ -1,6 +1,7 @@
 // spec: guard-kit/SPEC.md §Untrusted downloads — the before-tool-call member holding the read,
 // search and glob tools to the bundle path predicate the shell rule reads.
 use crate::exit;
+use crate::guard::host::home;
 use crate::guard::prior_art::Anchors;
 use crate::guard::untrusted::{message, Bundles, Config, Hit, ROOTS};
 use crate::hook::binding::{SEARCH_PATH, SEARCH_PATTERN, TOOL_INPUT, WRITTEN_PATH};
@@ -10,11 +11,7 @@ use crate::sessions::HOME_VAR;
 use crate::walk;
 use serde_json::Value;
 
-const NAME: &str = "untrusted-read-guard";
-
-fn home() -> Option<String> {
-    std::env::var(HOME_VAR).ok().filter(|h| !h.is_empty())
-}
+pub const NAME: &str = "untrusted-read-guard";
 
 // spec: guard-kit/SPEC.md §Untrusted downloads — the knobs as the run takes them; under the
 // tree-free mark a `~/`-led root resolves against the home and every root is then held to the

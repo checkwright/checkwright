@@ -46,9 +46,9 @@ out="$(in_wt '{"tool_input":{"file_path":".workflow/WORKFLOW-STATE.txt","content
 [[ "$rc" -eq 2 ]] || note state-status "want exit 2 on a state-file Write from a linked worktree, got $rc -- $out"
 
 # 3. the shell guard runs its rules from the worktree through the main checkout's binary
-out="$(in_wt '{"tool_name":"Bash","tool_input":{"command":"cd deploy && ls"}}' bash gate-sdk/bin/run-gates.sh --hook shell-guard)"; rc=$?
+out="$(in_wt '{"tool_name":"Bash","tool_input":{"command":"git push --force"}}' bash gate-sdk/bin/run-gates.sh --hook shell-guard)"; rc=$?
 [[ "$rc" -eq 2 ]] || note guard-status "want exit 2 from the shell guard on a blocked command, got $rc -- $out"
-grep -qF "shell-guard: don't use 'cd'" <<<"$out" || note guard-text "the shell guard's block text is missing: $out"
+grep -qF '[force_push]' <<<"$out" || note guard-text "the shell guard's block text is missing: $out"
 
 # 5. a verdict-bearing arm links nothing onto a door path git does not ignore: exit 3, naming why
 out="$(in_wt '' bash gate-sdk/bin/run-gates.sh --emit knob-roster)"; rc=$?

@@ -266,9 +266,6 @@ fn through_link(top: &str, path: &str) -> std::io::Result<bool> {
     Ok(false)
 }
 
-// spec: gate-sdk/SPEC.md §The lexicon — a symbolic link's index mode
-const LINK_MODE: &str = "120000 ";
-
 fn link_refused(knob: &str, named: &str, noun: &str) -> Fault {
     Fault::refused(format!(
         "{} names {} that is a symbolic link: {}\n  help: name the file the link points to, tracked inside the tree",
@@ -309,7 +306,7 @@ fn read_tracked(knob: &str, named: &str, top: &str, noun: &str) -> Result<(Strin
             knob, noun, named, noun
         )));
     };
-    if entry.starts_with(LINK_MODE) {
+    if entry.starts_with(crate::since_base::LINK) {
         return Err(link_refused(knob, named, noun));
     }
     let bytes = std::fs::read(&path)

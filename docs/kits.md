@@ -17,7 +17,7 @@ Start with gate-sdk. Its binary is the runner, the registry, the git hooks and t
 - [lifecycle-kit](lifecycle-kit/index.md) — the iteration stage state machine for stateless sessions.
 - [queue-kit](queue-kit/index.md) — the git-native, agent-readable task tracker.
 - [canon-kit](canon-kit/index.md) — spec discipline for agent-authored components.
-- [guard-kit](guard-kit/index.md) — permission-friction tooling for agent sessions.
+- [guard-kit](guard-kit/index.md) — a guard against the commands that lose work, and tools that cut permission prompts.
 - [delegation-kit](delegation-kit/index.md) — safe delegated-agent execution under a token budget.
 - [context-kit](context-kit/index.md) — token-economics-aware context management.
 - [drift-kit](drift-kit/index.md) — advisory drift reporting across the governed surfaces.

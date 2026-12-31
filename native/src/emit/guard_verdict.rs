@@ -3,7 +3,6 @@
 // table's sandbox, through `--run-guard-tests`' own builder, spawn and ladder.
 use super::run_guard_tests::{self as table, Sandbox};
 use crate::exit::{self, Fault};
-use crate::guard::host::Session;
 use crate::hook::binding::{TOOL_BASH, TOOL_MONITOR, TOOL_POWERSHELL};
 use crate::{proc, walk};
 use std::path::Path;
@@ -91,7 +90,7 @@ fn parse(args: &[String]) -> Result<Parsed, String> {
             "--child" => ask.child = true,
             "--stdin" => ask.stdin = true,
             "--confinement-root" => match rest.next() {
-                Some(r) if !r.is_empty() && r != "--" => ask.confinement_root = Some(r.clone()),
+                Some(r) if !r.is_empty() && !r.starts_with('-') => ask.confinement_root = Some(r.clone()),
                 _ => return Err("--confinement-root needs the path the child declares".to_string()),
             },
             "--bin" => match rest.next() {
@@ -106,7 +105,7 @@ fn parse(args: &[String]) -> Result<Parsed, String> {
         return Err("--monitor beside --powershell (a call names one tool)".to_string());
     }
     if ask.monitor && ask.background {
-        return Err("--monitor beside --background (a Monitor call is read as backgrounded by GUARD_KIT_MONITOR=background, never by a flag; set it in the environment)".to_string());
+        return Err("--monitor beside --background (a Monitor call carries no background flag)".to_string());
     }
     if ask.confinement_root.is_some() && !ask.child {
         return Err("--confinement-root without --child (only a dispatched child declares a root)".to_string());
@@ -185,25 +184,27 @@ fn verdict(ask: Ask) -> Result<(String, String), Fault> {
         (_, true) => TOOL_MONITOR,
         _ => TOOL_BASH,
     };
-    let session = if ask.child { Session::Child } else { Session::Main };
-    let declared = match &ask.confinement_root {
-        Some(r) => {
-            let at = format!("{}/guard-verdict.{}.jsonl", tmp, std::process::id());
-            Some(table::Declared::write(at, &table::substitute(r, &root))?)
-        }
-        None => None,
+    let declared = if ask.child {
+        let at = format!("{}/guard-verdict.{}.jsonl", tmp, std::process::id());
+        let named = ask.confinement_root.as_ref().map(|r| table::substitute(r, &root));
+        Some(table::Declared::write(at, named.as_deref())?)
+    } else {
+        None
     };
-    let payload = table::payload(&table::substitute(&raw, &root), ask.background.then_some("true"), tool, session, declared.as_ref());
+    let payload = table::payload(&table::substitute(&raw, &root), ask.background.then_some("true"), tool, ask.child, declared.as_ref());
     let hits = format!("{}/guard-verdict.{}.prior-art.log", tmp, std::process::id());
     let answer = table::ask(&bin, &root, [&log, &hits], &payload, sandbox.is_some());
     let _ = std::fs::remove_file(&log);
-    let _ = std::fs::remove_file(table::unread_log(&log));
     let _ = std::fs::remove_file(&hits);
     drop(declared);
     drop(sandbox);
     drop(held);
     let (code, out, err) = answer?;
-    Ok(render(code, &out, &err))
+    let (out, mut err) = render(code, &out, &err);
+    if !ask.sandbox {
+        err.push_str(&crate::knobs::guard_kit::notice().map_err(Fault::refused)?);
+    }
+    Ok((out, err))
 }
 
 #[cfg(test)]

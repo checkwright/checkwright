@@ -1,0 +1,10 @@
+# rule `alpha`
+pass	dirty	do alpha
+pass	clean	echo 'do alpha'
+
+# rule `beta`
+block	clean	do beta
+pass	dirty	do beta
+
+# grant `ro_pipeline`
+pass	clean	echo 'read x'

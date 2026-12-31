@@ -8,7 +8,7 @@ Amends **guard-kit/SPEC.md**, **gate-sdk/SPEC.md** §The knob file and **doctrin
 - **A named victim passes, a swept one is asked about.** `rm notes.txt` and `git checkout -- a.rs` name what they destroy. `git checkout -- .` and `git clean -fd` do not, and those are what loses another session's edits.
 - **Every refusal has an exit that is always open.** For uncommitted work it is a commit or `git stash push -u`, both recoverable. So `git stash` leaves the list: a stash moves work and does not lose it, and refusing it would take the exit away. A consumer whose sessions share a checkout and want it refused writes that in its own rules.
 - **The stricter set reuses `GUARD_KIT_UNREAD_POSTURE`.** A consumer on `refuse` keeps a refusal under a smaller meaning, and no knob is minted.
-- **Built and deleted in one batch, as two commits.** Keeping the old guard compiling beside the new one would need an allowance for dead code and two table formats. The first commit switches the hook, the second deletes, and the replay runs after each.
+- **Built and deleted in one batch, as two commits.** Keeping the old guard compiling beside the new one would need an allowance for dead code and two table formats. The first commit switches the hook, the second deletes, and the replay runs after each. The Rust files the switch leaves uncompiled, and the gate tests that assert the old rules, go in the first: `check-rust-orphan-module` and the kit's suite would refuse a tree that kept them. No crate source moves in the second, so one binary answers both replays (build decision, 2026-12-30).
 - **Size bound.** `native/src/guard/` ends at 4,500 lines or fewer, its tests included, from about 21,800. A build that cannot meet it brings the excess to the lead, by what it serves.
 
 ## What changes
@@ -67,7 +67,7 @@ guard-kit/SPEC.md §The generic ruleset and §The rule roster are replaced by th
 >   | `git rm -f` | a named file differs from `HEAD` |
 >   | `git worktree remove -f` | that work tree holds a changed or an untracked file that no ignore rule matches |
 >
->   `git restore --staged` alone passes, as does a call whose every path is a file. The refusal lists the first five paths and the count, and prints `git stash push -u` or a commit as the way to keep them.
+>   `git restore --staged` alone passes, as does a call whose every path is a file. The refusal lists the first five paths and the count, and prints the ways to keep them, the commit first and then `git stash push -u` where the project allows a stash, so that it reads true where a consumer's own rule refuses one (lead decision, 2026-12-30).
 > - **`delete_root`** — a recursive `rm`, or a `find <dir>` with `-delete` or `-exec rm` and no test between, on one of these. *It prevents losing a repository, a home or a system to one word.*
 >   - the filesystem root, the home directory, or a directory holding either or the current checkout;
 >   - a repository's git directory, or its `objects` or `refs`;
@@ -112,6 +112,8 @@ guard-kit/SPEC.md §Untrusted downloads keeps its opening, its bundle-path defin
 >
 > **The refusal names the consumer's own handlers**, the members its list adds to the kit's default. Where it adds none, the refusal says that programs which move the file may take it and names the knob.
 
+- **At the user level, installing the member is the choice** (lead decision, 2026-12-30). `init --user` with `untrusted-read-guard` selected writes `GUARD_KIT_UNTRUSTED_ROOTS[] = ~/Downloads` into the knob file it creates for that member. `update --user` over an install made before this change writes the same line where the file sets neither knob, so an existing install stays protected. A file that sets either knob, an empty value included, is the user's and is left alone. The kit's own default stays off. This reaches `native/src/installer/user.rs`, installer/SPEC.md, the hook's page and a test of both arms.
+
 The paragraph **Path-shaped text** goes. `GUARD_KIT_UNTRUSTED_ROOTS` is kept although a prefix can name the same directory: a config that sets it today would otherwise lose its protection in silence, and it costs one comparison.
 
 ### (5) The stricter set {design-bearing} {user-facing: operator direction, 2026-12-30}
@@ -133,17 +135,25 @@ guard-kit/SPEC.md §The unread posture is replaced whole, its heading kept, and 
 
 guard-kit/SPEC.md §The generic ruleset gains, after the list (**Not yet applied**):
 
-> **The guard allows one thing itself**, `ro_pipeline`, after the list and the consumer's rules have passed a call. It is none of the nine rules: the roster, the primer and `GUARD_KIT_OFF_RULES` do not name it. *It spares a decision on the calls a session makes most, where a harness asks for each or refuses what nothing allows.* The call is granted where every segment is read whole, with no open word, and each one:
+> **The guard allows one thing itself**, `ro_pipeline`, after the list and the consumer's rules have passed a call. It is none of the nine rules: the roster, the primer and `GUARD_KIT_OFF_RULES` do not name it. *It spares a decision on the calls a session makes most, where a harness asks for each or refuses what nothing allows.* The call is granted where all of this holds:
 >
-> - runs `echo`, `printf`, `true` or a member of `GUARD_KIT_RO_BINS`, in none of the write or execute forms `GUARD_KIT_RO_FORMS` or the kit's table declares for it. An undeclared member is not granted;
-> - sends output only to a pipe, `/dev/null`, another descriptor, or a literal path under a `GUARD_KIT_SCRATCH_DIRS` member that git does not track;
-> - for `sed`, takes `-n`, `-E`, `-r` or `-e` alone and a program that is line addresses with `p`, `d`, `q` or `=`, or one `s` command whose flags are digits, `g`, `p`, `i` or `I`; for `awk`, takes `-F`, `-v` or no option and a program holding none of `system`, `getline`, `|`, `>` and `@`.
+> - **The call** is a Bash call, and no segment of it has an open word, an assignment or a wrapper.
+> - **The text** is judged whole, before any of it is parsed. It holds no control character but newline and tab, no blank outside ASCII, no `<<`, no backslash-newline, no `$` or backtick outside single quotes, and no unquoted `{` or `~`.
+> - **The places** are the session's checkout and the scratch members. In a linked worktree the checkout is that worktree, and a declared confinement root counts as one beside it. The working directory lies in one of them. So does every path, whether an operand, an option's value or an input redirect, both as spelled and where it lands on disk. A path with a `..` part is in none. `/dev/null` is open to both directions.
+> - **The program** is `echo`, `true`, `printf` with no option and no `%n`, or a member of `GUARD_KIT_RO_BINS`. For each program it knows, the kit's table (`native/src/guard/grant.rs`) lists the options that only read, and any other option withholds the grant, an abbreviation or a new one included. A member outside the table needs a `GUARD_KIT_RO_FORMS` entry. `none` admits its options; an entry naming write forms admits the call with no option at all.
+> - **The output** goes only to a pipe, `/dev/null`, another descriptor, or a literal path under a scratch member that git, asked in the file's own directory, says it does not track, and that has no `.git` part.
+> - **A program text** is read too. `sed` takes `-n`, `-E`, `-r` or `-e` alone and line addresses with `p`, `d`, `q` or `=`, or one `s` command whose flags are digits, `g`, `p`, `i` or `I`. `awk` takes `-F` and `-v` and a program holding no word that writes, runs, reads another file or reads the environment, and `jq` no option that names a file and a filter with the same limit.
+> - `uniq` takes one operand, `diff` no directory, and `find` its tests and the actions that print.
 >
 > `xargs` is never granted, since it runs another program. Nothing else is granted, and no call is rewritten.
 
+**The reach is a lead decision of 2026-12-31**, after a review found granted calls that delete, execute and read outside the checkout. It replaces a list of the write forms that withhold with a list of the options that pass, and holds every path inside the session's checkout and the scratch members. Three points are narrower than the decision's words, for a shorter check: any `..` part withholds rather than one that leaves the checkout, a here-string withholds with a heredoc, and any unquoted `~` withholds.
+
+**Three more ways out of the checkout are closed (lead decision, 2026-12-31)**, after a second review reached files through each. A word that opens with a dash after `--` or after `awk`'s program withholds, a scratch member that is a link is no place, and only a call in the session's own project is granted, a linked work tree of it included. The same decision has the reader take a heredoc's end word as bash does and git fetch nothing while the guard asks it. It states three forms as limits: a `git clean` glob that covers the tree in another spelling, a `find` root after the expression, and `/proc/self/fd/0` or a versioned interpreter under posture `refuse`.
+
 The rules `bounded_wait`, `bounded_write`, `truncate_scratch`, `append_scratch`, `abs_script`, `abs_prefix`, `brace_glyph`, `grant_path_slot` and `allowlist_chain` go. **The wait-loop forms go with them, as rules and as grants:** a wait loses nothing that cannot be recovered, and a consumer whose other hooks prescribe a form is refused twice for one wait. delegation-kit's instruction on waiting stands as an instruction.
 
-### (7) The arms that read commands {design-bearing}
+### (7) The arms that read commands {design-bearing} {user-facing: operator direction, 2026-12-30}
 
 - **`--guard-json`** (guard-kit/SPEC.md §Consumer rules) keeps `field`, `field-or-empty`, `allow-entries`, `advise`, `allow`, `rewrite`, `note`, `view` and `words`. `words` keeps its output form, a segment's word values joined by a tab on one line with a backslash, a tab and a newline escaped, and takes the words from the plain read, an open word as written. It prints nothing for a call where any segment is unread. `view raw` prints the command and `view dequoted` its quotes removed; every other spelling the mode takes today prints one masked view, with comments dropped, quoted spans as `sq` and `dq` marks and heredoc bodies as `HD`. `calls` is removed and is a usage error. Prose for `calls` and for the views' differences goes.
 - **`--emit scan-prompts`** (guard-kit/SPEC.md §scan-prompts) keys a command on its segments' program and first word. A command with an unread segment joins one group, *unread*, with a sample. The reachability marks go with the matcher model that decided them, and an entry covers a command where each segment's text meets an allow pattern through `allow_match`. `--count`'s output keeps its form. The change is a new definitional step on the KPI that reads it, recorded in the list that section keeps.
@@ -210,7 +220,7 @@ About 37,000 lines become about 9,000, and `guard-kit/SPEC.md` goes from 563 KB 
 Tests outside that row assert behavior that goes, and each is rewritten with the change that removes it: `guard-verdict`, `guard-primer` and `untrusted-read-guard` in `guard-kit/gate-tests/`, `gate-sdk/gate-tests/run-gates-linked-worktree.test.sh`, and `scripts/gate-tests/check-guard-registration.test.sh` with its fixtures.
 
 - **Rules removed:** `cd_compound`, `git_c_root`, `scratch_redirect`, `abs_script`, `abs_prefix`, `expansion`, `brace_glyph`, `sed_file`, `inline_eval`, `find_glob`, `find_exec`, `cat_file`, `git_grep`, `pgrep_self_match`, `bare_sleep`, `background_no_record`, `wait_no_producer`, `git_stash`, `exec_in_place_write`, `watch_interval`, `truncate_scratch`, `append_scratch`, `bounded_wait`, `bounded_write`, `allowlist_chain`, `git_rewrite`, `script_interpreter`, `grant_path_slot`, `emitter_write`, `shell_wrapper`.
-- **Symlink-mode constants.** The copies that `guard-source-copies` lists outside the guard are folded into `since_base::LINK` in the same commit.
+- **Symlink-mode constants.** The copies that `guard-source-copies` lists outside the guard are folded into `since_base::LINK` in the first commit.
 - **Entries retired as mooted,** in the commit that deletes their subject: the eleven whose tag line names `guard-simplification`; in the icebox `expansion-rule-backtick-blind`, `waiter-loop-condition-predicate-gap`, `probe-evidence-sufficiency` (rule `pgrep_self_match` goes), `scan-prompts-truncation-quote-desync` (the views that lost step go), `guard-steer-grant-mismatch` (no steer is left to pair with a grant) and `consumer-ranked-guard-digest` (the primer prints the whole list, so there is nothing to rank); and Deferred `interpreter-option-tables`, since one of its two tables goes with rule `inline_eval`.
 - **What outlives `guard-generated-comparison`** is filed as a gap of its own before that entry closes: whether a kit states a memory and time limit for any script that starts a program on generated input. `scan-prompts-blocking-half-blind` stands, since the KPI still cannot see a refused command.
 
@@ -223,7 +233,7 @@ It passes where all of these hold:
 1. Every refusal of the new guard names a listed rule, and a reader finds the act in the command. No call is refused for its spelling.
 2. Each call the old guard refused under `rm_tracked`, `commit_only_paths`, `git_mutation_under_producer`, `worktree_confinement` or `untrusted_bundle_read` and the new one passes is read, and is a form this amendment names as passing or was a false refusal.
 3. Rule `worktree_confinement` refuses no call that writes nothing in the main checkout, and no call that writes there in a plain form, outside the scratch members, passes.
-4. No call is newly granted but one the old guard refused for its spelling, and each of those is read and only reads. The calls no longer granted are counted by program and reported.
+4. Every granted call only reads, inside the session's checkout and the scratch members, and each is read to show it (lead decision, 2026-12-31, with delta 6). The calls that lose the grant are counted and reported.
 5. Every plain form of delta 2 is refused in the seeded clone, or in the one with the record for a git change, and in the clean one those whose loss needs state pass.
 
 **After the deletion** the same calls are asked of the rebuilt binary. The decision and the rule named are identical for every call, or the deletion does not land.
@@ -232,7 +242,7 @@ It passes where all of these hold:
 
 ### (13) This repo's own configuration {mechanical}
 
-The lead applies these at the first commit's landing, since a session does not loosen the guard that judges it. In `scripts/guard-config.knobs`: `GUARD_KIT_UNREAD_POSTURE` goes to `off`, a model deciding here; the removed knobs' lines go. `scripts/guard-rules.sh` needs no edit to keep working, since the modes it calls stay. It takes `git stash` on the shared checkout as a rule of this project's own, in the same commit (lead decision, 2026-12-30): it refuses the forms rule `git_stash` refuses today, with a refused and a passing row in `scripts/guard-rules-cases.tsv`.
+The lead applies these at the first commit's landing, since a session does not loosen the guard that judges it. In `scripts/guard-config.knobs`: `GUARD_KIT_UNREAD_POSTURE` goes to `off`, a model deciding here; the removed knobs' lines go; `GUARD_KIT_UNTRUSTED_ROOTS[] = ~/Downloads` is added, so this repo keeps the protection the kit's default no longer gives (lead decision, 2026-12-30). `.gitignore` keeps its line for the unread log, since clones still hold one (lead decision, 2026-12-30). `scripts/guard-rules.sh` needs no edit to keep working, since the modes it calls stay. It takes `git stash` on the shared checkout as a rule of this project's own, in the same commit (lead decision, 2026-12-30): it refuses the forms rule `git_stash` refuses today, with a refused and a passing row in `scripts/guard-rules-cases.tsv`.
 
 ### (14) The prose outside the kit {mechanical}
 
@@ -309,6 +319,20 @@ From `git grep` over tracked files, outside docs/posts/ and `*/gate-tests/*`, fo
 - `native/tests/dead_path_knobs.rs` — a knob it names (delta 8).
 - `native/tests/grant_link_reach.rs` — a grant it names (delta 6).
 - `native/tests/hook_tree_free.rs` — the guard calls it makes (delta 11).
+- `native/src/emit/compare_settings_allow.rs` — the allow match and write-form reader it shares with the grant (delta 6).
+- `native/src/emit/feature_roster.rs` — the shell-guard row and its locator (delta 11).
+- `native/src/emit/mod.rs` — the arms that go, and the read-only arm roster whose one reader goes (delta 11).
+- `native/src/gates/context_load.rs`, with `context-kit/gate-tests/check-context-load/bad/expect.txt` — the finding that names the guard's reading (delta 1).
+- `native/src/hook/binding.rs` — the rewrite envelope nothing prints (delta 11).
+- `native/src/hook/untrusted_read.rs` — the empty default (delta 4).
+- `native/src/hook/write_confinement.rs` — the confinement read it shares with rule `worktree_confinement` (delta 2).
+- `native/src/installer/user.rs`, with `installer/SPEC.md` — the root a user-level install writes (delta 4).
+- `native/src/proc.rs`, `native/src/walk.rs` — source-scan tests that name the guard's modules, and a nested-tree read only the old guard asked (delta 11).
+- `native/src/knobs/` — every other kit's table, whose removed-name list is empty (delta 8).
+- `scripts/check-guard-registration.gate`, its fixtures and its sibling test (delta 10).
+- `gate-sdk/gate-tests/run-gates-linked-worktree.test.sh` — the guard call it makes (delta 11).
+- `gate-sdk/gate-tests/check-hook-knobs-fresh/good/hooks/untrusted-read-guard.md` — the default it prints (delta 4).
+- `.github/workflows/platform-legs.yml` — the PowerShell re-spelling step (delta 11).
 - `.workflow/release-declarations.md` — the declarations owed (delta 8).
 - `TASK-QUEUE.md` — the entries it retires (delta 11).
 

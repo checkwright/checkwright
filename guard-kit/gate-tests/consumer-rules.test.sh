@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Direct test of the shell guard's consumer stage, of --guard-json, the toolkit a consumer rule
-# command calls, of the tool guard, and of --run-guard-tests' consumer and tool lanes, the consumer lane's derivation and its limits-table read. Each stage case drives the shell-guard member from a scratch checkout under a
-# sandbox knob file naming a scratch rule command, so the command's exit, stdout and stderr are the
+# The shell guard's consumer stage, --guard-json, the toolkit a consumer rule command calls, the tool
+# guard, and the consumer and tool lanes of --run-guard-tests. A scratch rule command's exit, stdout and
+# stderr are each stage case's input, and the member's relay of them is what is asserted.
 # case's input and the member's relay of them is what is asserted.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
@@ -75,15 +75,15 @@ knobs() {  # $1=mode — a knob file naming the rule command in that mode
 # $tmp/out, stderr to $tmp/err, the exit status echoed.
 member() {  # $1=knob file $2=payload
     rm -f "$tmp/seen" "$tmp/friction.log"
-    (cd "$tmp/cwd" && printf '%s' "$2" | GUARD_KIT_KNOB_FILE="$1" GUARD_KIT_LOG="$tmp/friction.log" "$BIN" --hook shell-guard >"$tmp/out" 2>"$tmp/err")
+    (cd "$tmp/cwd" && printf '%s' "$2" | GUARD_KIT_KNOB_FILE="$1" GUARD_KIT_LOG="$tmp/friction.log" CLAUDE_PROJECT_DIR="$tmp/cwd" "$BIN" --hook shell-guard >"$tmp/out" 2>"$tmp/err")
     echo $?
 }
 
-generic_block="cd /tmp && ls"
+generic_block="git push --force"
 generic_allow="grep foo a.md | head -n 5"
 fallthrough="make build"
 
-# --- a block is relayed with the command's own stderr, verbatim, and the generic ruleset never runs;
+# --- a block is relayed with the command's own stderr, verbatim, and the list never runs;
 #     the command reads the payload bytes exactly as the harness sent them
 sent="$(payload "$generic_block")"$'\r\n'
 eq "block-status" "$(member "$(knobs block)" "$sent")" 2
@@ -102,14 +102,14 @@ eq "ws-allow-stdout" "$(cat "$tmp/out")" "$("$BIN" --guard-json allow "consumer 
 eq "ws-empty-status" "$(member "$(knobs empty)" "$ws")" 0
 eq "ws-empty-silent" "$(cat "$tmp/out" "$tmp/err")" ""
 
-# --- an allow envelope is relayed verbatim where the generic ruleset would have blocked the call,
+# --- an allow envelope is relayed verbatim where the list would have blocked the call,
 #     and a consumer decision logs no fall-through
 eq "allow-status" "$(member "$(knobs allow)" "$(payload "$generic_block")")" 0
 eq "allow-stdout" "$(cat "$tmp/out")" "$("$BIN" --guard-json allow "consumer grant")"
 checks=$((checks + 1))
 [[ ! -e "$tmp/friction.log" ]] || fail "allow-no-fallthrough" "a fall-through was logged: $(cat "$tmp/friction.log")"
 
-# --- an empty result is no decision: the generic ruleset decides, and a call it leaves falls through
+# --- an empty result is no decision: the list decides, and a call it leaves falls through
 eq "empty-block-status" "$(member "$(knobs empty)" "$(payload "$generic_block")")" 2
 has "empty-generic-block" "$tmp/err" "shell-guard: "
 eq "empty-fallthrough-status" "$(member "$(knobs empty)" "$(payload "$fallthrough")")" 0
@@ -199,12 +199,15 @@ view() {  # $1=command [$2=tool] $3..=the view's words
     shift 2
     payload "$c" "$t" | "$BIN" --guard-json view "$@"
 }
-eq "view-heredoc" "$(view $'cat <<EOF\ngit commit --no-verify\nEOF' Bash sq dq hd)" "$(printf 'cat <<EOF\nHD\nEOF')"
+eq "view-heredoc" "$(view $'cat <<EOF\ngit commit --no-verify\nEOF' Bash sq dq hd)" "$(printf 'cat <<EOF\nHD')"
 eq "view-quoted" "$(view 'git commit -m "x --no-verify"' Bash sq dq hd)" "git commit -m DQ"
 eq "view-one-operand" "$(view 'git commit -m "x"' Bash 'sq dq hd')" "git commit -m DQ"
+for old in sq hdq "sq hdq" "sq dq hdq"; do
+    eq "view-one-masked-form-$old" "$(view 'git commit -m "x"' Bash "$old")" "git commit -m DQ"
+done
 eq "view-raw" "$(view 'echo "a"' Bash raw)" 'echo "a"'
 eq "view-non-bash" "$(view 'echo "a"' Read sq dq hd | wc -c | tr -d ' ')" 0
-eq "view-powershell" "$(view $'@\'\ncd x\n\'@ | git commit -F -' PowerShell sq dq hd)" "HD | git commit -F -"
+eq "view-powershell" "$(view $'@\'\ncd x\n\'@ | git commit -F -' PowerShell sq dq hd)" "SQ | git commit -F -"
 eq "view-powershell-quotes" "$(view "rm 'it''s' \"a\`\"b\"" PowerShell sq dq hd)" "rm SQ DQ"
 eq "view-garbage" "$(printf 'not json' | "$BIN" --guard-json view sq dq hd | wc -c | tr -d ' ')" 0
 payload x | "$BIN" --guard-json view body >/dev/null 2>&1
@@ -223,47 +226,22 @@ eq "words-split" "$(words "git cl'ea'n -fd")" "git${tab}clean${tab}-fd"
 eq "words-segments" "$(words 'git commit -m x; echo --no-verify')" "$(printf 'git\tcommit\t-m\tx\necho\t--no-verify')"
 eq "words-tab" "$(printf '%s' '{"tool_name":"Bash","tool_input":{"command":"echo '\''a\tb'\''"}}' | "$BIN" --guard-json words)" 'echo'"${tab}"'a\tb'
 eq "words-newline" "$(words "echo \$'a\\nb'")" 'echo'"${tab}"'a\nb'
-eq "words-ansi-c" "$(words "git \$'st\\x61sh'")" "git${tab}stash"
+eq "words-open-as-written" "$(words 'git -C "$X" stash')" "git${tab}-C${tab}\"\$X\"${tab}stash"
+eq "words-unread" "$(words 'git stash "')" ""
 eq "words-backslash" "$(words "echo 'a\\b'")" 'echo'"${tab}"'a\\b'
 eq "words-powershell" "$(words 'git `clean -X' PowerShell)" "git${tab}clean${tab}-X"
-eq "words-here-string" "$(words $'git \'stash\' push; @\'\nx\n\'@ | Write-Output' PowerShell)" "$(printf 'git\tstash\tpush\nHD\nWrite-Output')"
-eq "words-heredoc" "$(words $'git commit -F - <<\'MSG\'\nx\nMSG')" "$(printf 'git\tcommit\t-F\t-\t%s\nHD\nMSG' "<<'MSG'")"
+eq "words-here-string" "$(words $'git \'stash\' push; @\'\nx\n\'@ | Write-Output' PowerShell)" "$(printf 'git\tstash\tpush\nx\nWrite-Output')"
+eq "words-heredoc" "$(words $'git commit -F - <<\'MSG\'\nx\nMSG')" "$(printf 'git\tcommit\t-F\t-')"
 eq "words-non-bash" "$(words 'echo "a"' Read | wc -c | tr -d ' ')" 0
 payload x | "$BIN" --guard-json words sq >/dev/null 2>&1
 eq "words-operand-usage" "$?" 2
 
-# --- calls: one JSON object a shell consumer reads through field and field-or-empty
-payload 'git -C x status && echo {a,b} | wc -l' >"$tmp/chain"
-"$BIN" --guard-json calls <"$tmp/chain" >"$tmp/calls"
-eq "calls-schema" "$("$BIN" --guard-json field .schema <"$tmp/calls")" 1
-eq "calls-count" "$("$BIN" --guard-json field .count <"$tmp/calls")" 3
-eq "calls-separator" "$("$BIN" --guard-json field '.calls[0].separator' <"$tmp/calls")" '&&'
-eq "calls-verb" "$("$BIN" --guard-json field '.calls[0].words[3].value' <"$tmp/calls")" status
-eq "calls-mark" "$("$BIN" --guard-json field-or-empty '.calls[1].words[1].marks.brace_expanded' <"$tmp/calls")" true
-eq "calls-mark-absent" "$("$BIN" --guard-json field-or-empty '.calls[0].words[0].marks.expanded' <"$tmp/calls")" ""
-eq "calls-powershell" "$(payload 'git status' PowerShell | "$BIN" --guard-json calls | wc -c | tr -d ' ')" 0
-payload 'echo "x' | "$BIN" --guard-json calls >"$tmp/refused" 2>/dev/null
-eq "calls-refusal-status" "$?" 3
-eq "calls-refusal-stdout" "$(wc -c <"$tmp/refused" | tr -d ' ')" 0
-payload "echo a # it's fine" | "$BIN" --guard-json calls >"$tmp/commented"
-eq "calls-comment-quote-status" "$?" 0
-eq "calls-comment-quote-words" "$("$BIN" --guard-json field '.calls[0].count' <"$tmp/commented")" 2
-payload x | "$BIN" --guard-json calls sq >/dev/null 2>&1
-eq "calls-operand-usage" "$?" 2
-
-# --- a raw control byte could forge the reader's own marks: the member blocks naming it, before any
-#     rule and with no fall-through, and view prints nothing
-forged='{"tool_name":"Bash","tool_input":{"command":"make build \u0001 x"}}'
-eq "control-byte-status" "$(member "$tmp/none.knobs" "$forged")" 2
-has "control-byte-named" "$tmp/err" "0x01"
-has "control-byte-escape" "$tmp/err" "printf '\\x01'"
-checks=$((checks + 1))
-[[ ! -e "$tmp/friction.log" ]] || fail "control-byte-no-fallthrough" "a fall-through was logged: $(cat "$tmp/friction.log")"
-eq "control-byte-view" "$(printf '%s' "$forged" | "$BIN" --guard-json view sq dq hd | wc -c | tr -d ' ')" 0
+# --- the kit has one table and one reader, so a call by an arm that went is a usage error
+payload x | "$BIN" --guard-json calls >/dev/null 2>&1
+eq "calls-usage" "$?" 2
 
 # --- the consumer lane of --run-guard-tests: the consumer's rows against its own command, spawned
-#     from the arm's working directory with the running binary exported; the kit tables are one
-#     inert row each, so the lane is what is measured
+#     from the arm's working directory with the running binary exported, beside a kit table of one inert row
 cat >"$tmp/lane-rule.sh" <<'EOF'
 #!/usr/bin/env bash
 cmd="$("$GATE_SDK_NATIVE_BIN" --guard-json field .tool_input.command)" || exit 3
@@ -275,20 +253,16 @@ esac
 exit 0
 EOF
 kit_rows="$tmp/kit-rows.tsv"
-printf 'fallthrough\tmake build\n' >"$kit_rows"
-printf 'fallthrough\tfalse\tmake build\n' >"$tmp/kit-bg-rows.tsv"
-: >"$tmp/no-limits.tsv"
-lane() {  # $1=knob file [$2=limits table, $3=statement table, each an empty one by default, $4=bash rows, $5=flag] — the arm from the scratch checkout, output to $tmp/out, the exit status echoed
+printf 'pass\tclean\tmake build\n' >"$kit_rows"
+lane() {  # $1=knob file [$2=kit rows] — the arm from the scratch checkout, output to $tmp/out, the exit status echoed
     (cd "$tmp/cwd" && env -u GATE_SDK_NATIVE_BIN GUARD_KIT_KNOB_FILE="$1" GATE_SDK_KIT_DIRS="$GATE_SDK_ROOT/../guard-kit" \
-        "$BIN" --run-guard-tests "${4:-$kit_rows}" "$tmp/kit-bg-rows.tsv" "$kit_rows" "$tmp/kit-bg-rows.tsv" "${2:-$tmp/no-limits.tsv}" "" "" "${3:-$tmp/no-limits.tsv}" ${5:+"$5"} >"$tmp/out" 2>&1)
+        "$BIN" --run-guard-tests "${2:-$kit_rows}" >"$tmp/out" 2>&1)
     echo $?
 }
 printf 'GUARD_KIT_CONSUMER_RULES_CMD[] = bash\nGUARD_KIT_CONSUMER_RULES_CMD[] = %s\nGUARD_KIT_CONSUMER_CASES = lane.tsv\n' "$tmp/lane-rule.sh" >"$tmp/lane.knobs"
 printf 'block\tforbidden x\nfallthrough\tmake build\nblock\tat @ROOT@\nnote\tnoted x\n' >"$tmp/cwd/lane.tsv"
 eq "lane-green-status" "$(lane "$tmp/lane.knobs")" 0
 has "lane-green-count" "$tmp/out" "4 consumer case(s) from lane.tsv"
-has "lane-green-derived" "$tmp/out" "48 derived row(s) of the four tables under 0 limit row(s) and 0 statement line(s)"
-lacks "lane-green-underived" "$tmp/out" "derived re-spelling(s)"
 printf 'fallthrough\tforbidden x\nblock\tmake build\n' >"$tmp/cwd/lane.tsv"
 eq "lane-mismatch-status" "$(lane "$tmp/lane.knobs")" 1
 has "lane-mismatch-unblocked" "$tmp/out" "want 'fallthrough', got 'block' -- [consumer bash $tmp/lane-rule.sh] forbidden x"
@@ -302,89 +276,19 @@ printf 'GUARD_KIT_CONSUMER_RULES_CMD[] = bash\nGUARD_KIT_CONSUMER_RULES_CMD[] = 
 eq "lane-nofile-status" "$(lane "$tmp/lane-nofile.knobs")" 2
 
 # --- the sandboxed lanes read the lanes' own values alone: a consumer knob file the caller exports
-#     reaches the consumer lane and never the kit or variant lane's member, and exported git
+#     reaches the consumer lane and never the kit lane's member, and exported git
 #     repository locators reach neither the sandbox's git nor that member
-printf 'fallthrough\tforbidden x\n' >"$tmp/kit-leak-rows.tsv"
+printf 'pass\tclean\tforbidden x\n' >"$tmp/kit-leak-rows.tsv"
 printf 'block\tforbidden x\n' >"$tmp/cwd/lane.tsv"
 caller_env() {  # $1.. = the caller's exported NAME=VALUE pairs — the arm from the scratch checkout, output to $tmp/out, the exit status echoed
     (cd "$tmp/cwd" && env -u GATE_SDK_NATIVE_BIN GATE_SDK_KIT_DIRS="$GATE_SDK_ROOT/../guard-kit" "$@" \
-        "$BIN" --run-guard-tests "$tmp/kit-leak-rows.tsv" "$tmp/kit-bg-rows.tsv" "$tmp/kit-leak-rows.tsv" "$tmp/kit-bg-rows.tsv" "$tmp/no-limits.tsv" "" "" "$tmp/no-limits.tsv" >"$tmp/out" 2>&1)
+        "$BIN" --run-guard-tests "$tmp/kit-leak-rows.tsv" >"$tmp/out" 2>&1)
     echo $?
 }
 eq "caller-knob-file-status" "$(caller_env GUARD_KIT_KNOB_FILE="$tmp/lane.knobs")" 0
 has "caller-knob-file-consumer" "$tmp/out" "1 consumer case(s) from lane.tsv"
 eq "caller-locators-status" "$(caller_env GIT_DIR="$tmp/cwd/.git" GIT_WORK_TREE="$tmp/cwd")" 0
 lacks "caller-locators-sandbox" "$tmp/out" "cannot build the sandbox"
-
-# --- the consumer lane's derivation: off where GUARD_KIT_CONSUMER_VARIANT_LIMITS is empty (above); a
-#     named table greens the re-spellings the consumer's command declines, reds one it does not
-#     declare and a row nothing needs, and the knob with no cases table or no readable table is a
-#     harness precondition
-derive_knobs() {  # $1=name $2=limits path, relative to the scratch checkout — a knob file naming it, its path echoed
-    printf 'GUARD_KIT_CONSUMER_RULES_CMD[] = bash\nGUARD_KIT_CONSUMER_RULES_CMD[] = %s\nGUARD_KIT_CONSUMER_CASES = lane.tsv\nGUARD_KIT_CONSUMER_VARIANT_LIMITS = %s\n' \
-        "$tmp/lane-rule.sh" "$2" >"$tmp/$1.knobs"
-    printf '%s' "$tmp/$1.knobs"
-}
-printf '# rule `cd_compound` — a section opener, its name the consumer'"'"'s own\nblock\tforbidden x\nfallthrough\tmake build\n' >"$tmp/cwd/lane.tsv"
-printf 'fallthrough\tcd_compound\t%s\n' sq-lead dq-lead esc-lead part-lead wrap-command >"$tmp/cwd/lane-limits.tsv"
-eq "derive-green-status" "$(lane "$(derive_knobs derive lane-limits.tsv)")" 0
-has "derive-green-count" "$tmp/out" "2 consumer case(s) from lane.tsv with 14 derived re-spelling(s) under 5 limit row(s) from lane-limits.tsv"
-: >"$tmp/cwd/lane-no-limits.tsv"
-eq "derive-undeclared-status" "$(lane "$(derive_knobs undeclared lane-no-limits.tsv)")" 1
-has "derive-undeclared-named" "$tmp/out" "want 'block', got 'fallthrough' -- [consumer bash $tmp/lane-rule.sh] [variant sq-lead of rule cd_compound, no limit row] 'forbidden' x"
-printf 'fallthrough\tcd_compound\t%s\n' sq-lead dq-lead esc-lead part-lead wrap-command sq-arg >"$tmp/cwd/lane-stale-limits.tsv"
-eq "derive-stale-status" "$(lane "$(derive_knobs stale lane-stale-limits.tsv)")" 1
-has "derive-stale-named" "$tmp/out" "limit row 'cd_compound sq-arg' admits a re-spelling that no longer fails"
-printf 'GUARD_KIT_CONSUMER_RULES_CMD[] = bash\nGUARD_KIT_CONSUMER_RULES_CMD[] = %s\nGUARD_KIT_CONSUMER_VARIANT_LIMITS = lane-limits.tsv\n' "$tmp/lane-rule.sh" >"$tmp/derive-nocases.knobs"
-eq "derive-nocases-status" "$(lane "$tmp/derive-nocases.knobs")" 2
-has "derive-nocases-named" "$tmp/out" "GUARD_KIT_CONSUMER_VARIANT_LIMITS"
-eq "derive-nofile-status" "$(lane "$(derive_knobs nofile no-such-limits.tsv)")" 2
-has "derive-nofile-named" "$tmp/out" "GUARD_KIT_CONSUMER_VARIANT_LIMITS"
-printf 'block\tcd_compound\tsq-lead\n' >"$tmp/cwd/lane-bad-limits.tsv"
-eq "derive-unreadable-status" "$(lane "$(derive_knobs unreadable lane-bad-limits.tsv)")" 3
-has "derive-unreadable-named" "$tmp/out" "GUARD_KIT_CONSUMER_VARIANT_LIMITS"
-
-# --- the variant lane reads the fifth positional: a limit row nothing needs is a mismatch, and a
-#     table it cannot read is a harness precondition
-limits() {  # $1=name $2..=rows — a limits table of those rows, its path echoed
-    local f="$tmp/$1.tsv"
-    shift
-    printf '%b\n' "$@" >"$f"
-    printf '%s' "$f"
-}
-eq "limits-stale-status" "$(lane "$tmp/lane-off.knobs" "$(limits stale 'fallthrough\tcd_compound\tsq-lead')")" 1
-has "limits-stale-named" "$tmp/out" "limit row 'cd_compound sq-lead' admits a re-spelling that no longer fails"
-eq "limits-floor-status" "$(lane "$tmp/lane-off.knobs" "$(limits floor 'block\tcd_compound\tsq-lead')")" 3
-eq "limits-transform-status" "$(lane "$tmp/lane-off.knobs" "$(limits transform 'allow\tcd_compound\tsq')")" 3
-eq "limits-twice-status" "$(lane "$tmp/lane-off.knobs" "$(limits twice 'allow\tcd_compound\tsq-lead' 'fallthrough\tcd_compound\tsq-lead')")" 3
-eq "limits-missing-status" "$(lane "$tmp/lane-off.knobs" "$tmp/no-such-limits.tsv")" 2
-
-# --- the statement table, the eighth positional: rule `cat_file` steers a lone read, so a statement
-#     beside one takes the refusal off and the row is lost on purpose. The shrinking form takes out
-#     what closed and never adds what opened
-printf '# rule `cat_file`\nblock\tcat a.md\n' >"$tmp/stated-rows.tsv"
-stated() {  # $1=statement table [$2=flag] — the arm over the lone read, the exit status echoed
-    lane "$tmp/lane-off.knobs" "" "$1" "$tmp/stated-rows.tsv" "${2:-}"
-}
-listed="$(limits stated-listed '# why' 'cat_file\tahead-plain,beside-plain\tcat a.md')"
-eq "stated-unlisted-status" "$(stated "$tmp/no-limits.tsv")" 1
-has "stated-unlisted-named" "$tmp/out" "want 'block', got 'fallthrough' -- [--hook shell-guard] [variant ahead-plain of rule cat_file] [opened] true"
-eq "stated-listed-status" "$(stated "$listed")" 0
-has "stated-listed-count" "$tmp/out" "under 0 limit row(s) and 1 statement line(s)"
-stale="$(limits stated-stale '# why' 'cat_file\tahead-plain,beside-plain,ahead-regex\tcat a.md' '# gone' 'cat_file\tahead-plain\tcat b.md')"
-eq "stated-stale-status" "$(stated "$stale")" 1
-has "stated-stale-transform" "$tmp/out" "stated-stale.tsv: 'cat a.md' no longer needs ahead-regex — drop it from the line"
-has "stated-stale-row" "$tmp/out" "stated-stale.tsv: 'cat b.md' names no row of rule cat_file in any table — drop the line"
-eq "stated-shrink-status" "$(stated "$stale" --shrink-statement-limits)" 0
-has "stated-shrink-named" "$tmp/out" "closed: 'cat a.md' no longer needs ahead-regex"
-eq "stated-shrink-table" "$(cat "$stale")" "$(cat "$listed")"
-short="$(limits stated-short 'cat_file\tahead-plain\tcat a.md')"
-eq "stated-opened-status" "$(stated "$short" --shrink-statement-limits)" 1
-has "stated-opened-said" "$tmp/out" "OPENED: 1 row(s) lost their refusal and NO line was added"
-eq "stated-opened-unwritten" "$(cat "$short")" $'cat_file\tahead-plain\tcat a.md'
-eq "stated-transform-status" "$(stated "$(limits stated-transform 'cat_file\tsq-lead\tcat a.md')")" 3
-eq "stated-twice-status" "$(stated "$(limits stated-twice 'cat_file\tahead-plain\tcat a.md' 'cat_file\tbeside-plain\tcat a.md')")" 3
-eq "stated-missing-status" "$(stated "$tmp/no-such-limits.tsv")" 2
 
 # --- the tool guard: the tool rule command on a non-shell call, under the consumer protocol and
 #     with no generic ruleset behind it; the rule reads the tool, its input and the child id
@@ -476,5 +380,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "consumer-rules.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "consumer-rules.test: ok ($checks assertions; the consumer command reads the payload bytes as received with the working directory and environment inherited, a block and a decision are relayed verbatim ahead of the generic ruleset, a Monitor ws payload's among them, an empty result falls through to it, a fault — non-zero-non-2 exit, unparseable or non-object stdout, a command that cannot start — rides the ruleset's own answer and never silences it, a Monitor ws payload's riding an advise of its own, an empty knob runs no stage, and a note decides nothing, rides the ruleset's answer first and is a fault beside another key or empty; --guard-json note prints the note object, field reads bytes verbatim, view prints the named view through the tool's reader, nothing for a tool no reader serves, and words prints the word read's values a segment a line, nothing where the read answers nothing, and refuses an operand; calls prints one JSON object a consumer reads back through field and field-or-empty, nothing for a PowerShell payload, and refuses a command the word read cannot read at exit 3 and an operand at 2; a raw control byte is blocked by name before any rule; --run-guard-tests' consumer lane drives the consumer's rows against its command from the arm's working directory, reds a mismatch either way, is silent where no table is named, and refuses a table with no command or no file at exit 2, while a consumer knob file and git locators the caller exports reach neither the sandbox nor the kit lanes' member, and derives its rows' re-spellings only under a named limits table, held from both sides and refused with no cases table or no table file at exit 2 and with an unparseable table at exit 3; its variant lane counts the four tables' derived rows, reds a limit row nothing needs and refuses a limits table with no file at exit 2 and one it cannot parse at exit 3, and holds the statement table alike, a lost row and a closed one named apart and the shrinking form adding none; the tool guard relays the tool command's block, advise and allow, advises a note, passes silently on no decision and on an empty knob, reads the child id, and advises rather than blocks on a fault or a malformed knob; its tool lane greens a row per class, reds a mismatch by its label, and refuses a table with no command or no file at exit 2 before any lane's row is asked and an input that is no JSON object at exit 3)"
+echo "consumer-rules.test: ok ($checks assertions; the consumer stage relays a block and a decision, rides a fault or a note on the list's own answer and never silences it; --guard-json prints each field, view and word; the consumer and tool lanes red a mismatch and refuse a table they cannot run; the tool guard relays its command and advises on a fault)"
 exit 0

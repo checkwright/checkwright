@@ -1,3 +1,0 @@
-# This repo's consumer variant limits — <floor><TAB><rule><TAB><transform>, read by the consumer
-# lane of --run-guard-tests where GUARD_KIT_CONSUMER_VARIANT_LIMITS names this file
-# (guard-kit/SPEC.md §Testing). A rule is a section of scripts/guard-rules-cases.tsv.

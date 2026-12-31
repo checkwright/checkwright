@@ -297,6 +297,17 @@ fn log_knob(member: &str) -> Option<&'static str> {
     }
 }
 
+// spec: guard-kit/SPEC.md §Untrusted downloads — installing the member lists the user's download folder
+const UNTRUSTED_KNOBS: &[&str] = &["GUARD_KIT_UNTRUSTED_ROOTS", "GUARD_KIT_UNTRUSTED_PREFIXES"];
+const UNTRUSTED_LINE: &str = "GUARD_KIT_UNTRUSTED_ROOTS[] = ~/Downloads\n";
+
+// spec: installer/SPEC.md §The user install — a file setting either knob, an empty value included, is
+// the user's, and one setting neither would leave the member off
+fn lists_no_untrusted(member: &str, text: &str) -> bool {
+    let sets = |l: &str| UNTRUSTED_KNOBS.iter().any(|k| l.trim_start().starts_with(k));
+    member == crate::hook::untrusted_read::NAME && !text.lines().any(sets)
+}
+
 fn log_file(d: &Dirs, member: &str) -> PathBuf {
     d.state.join(format!("{}.log", member))
 }
@@ -307,6 +318,9 @@ fn knob_text(d: &Dirs, member: &str) -> String {
     let mut text = format!("{} = {}\n", SCRATCH_KNOB, spell(&d.state.join(SCRATCH_DIR)));
     if let Some(knob) = log_knob(member) {
         text.push_str(&format!("{} = {}\n", knob, spell(&log_file(d, member))));
+    }
+    if lists_no_untrusted(member, &text) {
+        text.push_str(UNTRUSTED_LINE);
     }
     text
 }
@@ -459,6 +473,8 @@ fn init_one(d: &Dirs, src: &Source, member: &str, f: &Flags, out: &mut dyn Write
         Some(h) if f.force || prior.files.get(&rel).map(String::as_str) == Some(h) => Knob::Write,
         Some(_) => Knob::Keep,
     };
+    let held = if act == Knob::Keep { std::fs::read_to_string(&knob).ok() } else { None };
+    let extended = held.filter(|t| lists_no_untrusted(member, t)).map(|t| format!("{}\n{}", t.trim_end_matches('\n'), UNTRUSTED_LINE));
     let mut next = UserLock {
         version: src.version.clone(),
         commit: src.commit.clone(),
@@ -490,6 +506,9 @@ fn init_one(d: &Dirs, src: &Source, member: &str, f: &Flags, out: &mut dyn Write
             Knob::Keep => "keep, edited since init --user wrote it,",
         };
         let _ = writeln!(out, "would {} the knob file {}", verb, spell(&knob));
+        if extended.is_some() {
+            let _ = writeln!(out, "would add to it: {}", UNTRUSTED_LINE.trim_end());
+        }
         let _ = writeln!(out, "would record {}", spell(&lock_path));
         settings_block(d, member, &bin, &knob, out);
         return Ok(());
@@ -503,6 +522,9 @@ fn init_one(d: &Dirs, src: &Source, member: &str, f: &Flags, out: &mut dyn Write
     }
     if act == Knob::Write {
         write_atomically(&knob, text.as_bytes())?;
+    }
+    if let Some(t) = &extended {
+        write_atomically(&knob, t.as_bytes())?;
     }
     let rendered = next.render();
     if std::fs::read_to_string(&lock_path).ok().as_deref() != Some(rendered.as_str()) {
@@ -529,6 +551,9 @@ fn init_one(d: &Dirs, src: &Source, member: &str, f: &Flags, out: &mut dyn Write
             "kept {}: edited since init --user wrote it; pass --force to rewrite it.",
             spell(&knob)
         );
+        if extended.is_some() {
+            let _ = writeln!(out, "added to it, since it named no download folder: {}", UNTRUSTED_LINE.trim_end());
+        }
     }
     settings_block(d, member, &bin, &knob, out);
     Ok(())
@@ -961,6 +986,28 @@ mod tests {
             assert_eq!(report.contains("hand-off size:"), m == crate::hook::context_size::NAME, "{}", m);
             let _marked = crate::hook::Marked::new(&format!("user-{}", m), Some(&text));
             assert_eq!(crate::hook::knob_reads(m), Ok(()), "{}", m);
+        }
+    }
+
+    // spec: installer/SPEC.md §The user install — installing the member lists the download folder, an
+    // older or an edited file gains the line, and one setting either knob is left alone
+    #[test]
+    fn the_untrusted_read_member_is_on_from_its_install() {
+        let s = Scratch::new("untrusted");
+        let d = s.dirs();
+        let m = crate::hook::untrusted_read::NAME;
+        let run = || init_one(&d, &s.source("1.2.0"), m, &flags(false, false), &mut Vec::new()).expect("init");
+        run();
+        let knob = at_rel(&d, &knob_rel(m));
+        let held = || std::fs::read_to_string(&knob).expect("knob");
+        assert!(held().ends_with(UNTRUSTED_LINE), "{}", held());
+        std::fs::write(&knob, "GATE_SDK_TMP_DIR = /engine/records\n").expect("edit");
+        run();
+        assert_eq!(held(), format!("GATE_SDK_TMP_DIR = /engine/records\n{}", UNTRUSTED_LINE));
+        for own in ["GUARD_KIT_UNTRUSTED_ROOTS[] =\n", "GUARD_KIT_UNTRUSTED_PREFIXES[] = in/\n"] {
+            std::fs::write(&knob, own).expect("edit");
+            run();
+            assert_eq!(held(), own);
         }
     }
 

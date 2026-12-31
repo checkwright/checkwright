@@ -1,47 +1,29 @@
 // spec: guard-kit/SPEC.md §Layout and configuration — what the rules read beside the command: the
 // guard's knobs, resolved in process, and the working tree they are asked about.
 use super::confinement::Declaration;
-use super::engine::{Selector, Shell};
+use super::plain::Shell;
 use crate::evidence::{lock_read, LockRead, RecordTree};
 use crate::knobs::{self, Value};
-use crate::{proc, programs, walk};
-use std::cell::{OnceCell, RefCell};
-use std::collections::HashMap;
+use crate::walk;
+use std::cell::OnceCell;
 
 // spec: guard-kit/SPEC.md §Layout and configuration — every knob a rule or the log reads; a refusal
 // on any of them is the one answer the member gives to a broken config.
 pub const KNOBS: &[&str] = &[
     "GUARD_KIT_LOG",
-    "GUARD_KIT_SETTINGS",
-    "GUARD_KIT_RO_SCRIPTS",
     "GUARD_KIT_SCRATCH_DIRS",
     "GUARD_KIT_RO_BINS",
     "GUARD_KIT_RO_FORMS",
-    "GUARD_KIT_NONPATH_ARGS",
-    "GUARD_KIT_APPEND_BINS",
-    "GUARD_KIT_WRITE_BINS",
-    "GUARD_KIT_SEARCH_TOOLS",
-    "GUARD_KIT_SCRIPT_INTERPRETERS",
-    "GUARD_KIT_WORKTREE_READS",
-    "GUARD_KIT_SCRATCH_POWERSHELL",
     "GUARD_KIT_CONSUMER_RULES_CMD",
     "GUARD_KIT_PRIOR_ART_ROOTS",
     "GUARD_KIT_PRIOR_ART_MAP",
     "GUARD_KIT_PRIOR_ART_LOG",
-    "GUARD_KIT_GREP_BINARY_NOTE",
-    "GUARD_KIT_EXEC_OVERWRITE",
-    "GUARD_KIT_INLINE_EVAL",
     "GUARD_KIT_UNREAD_POSTURE",
-    "GUARD_KIT_UNREAD_LOG",
     "GUARD_KIT_UNREAD_ROOT",
-    "GUARD_KIT_CHILD_ONLY_RULES",
     "GUARD_KIT_OFF_RULES",
-    "GUARD_KIT_MONITOR",
-    "GUARD_KIT_RECORD_TREE",
     "GUARD_KIT_UNTRUSTED_ROOTS",
     "GUARD_KIT_UNTRUSTED_PREFIXES",
     "GUARD_KIT_UNTRUSTED_HANDLERS",
-    "GATE_SDK_NATIVE_BIN",
     "GATE_SDK_WORKFLOW_DIR",
 ];
 
@@ -78,16 +60,6 @@ impl Confinement {
     pub fn new(own: String, main: String, source: Source) -> Confinement {
         Confinement { own, home: main.clone(), main, source }
     }
-
-    // spec: guard-kit/SPEC.md §The declared confinement root — the main checkout holding a target
-    // outside the own root, the root's first, then the working directory's where it differs
-    pub fn holder(&self, t: &str) -> Option<&str> {
-        [&self.main, &self.home].into_iter().find(|m| in_main_of(m, &self.own, t)).map(String::as_str)
-    }
-
-    pub fn reaches(&self, t: &str) -> bool {
-        self.holder(t).is_some()
-    }
 }
 
 // spec: guard-kit/SPEC.md §Layout and configuration — each scratch member's home: a relative member
@@ -104,12 +76,6 @@ pub fn scratch_homes_keyed(key: impl FnOnce() -> String, dirs: &[String]) -> Vec
         Ok(Some(root)) => homes_under(&root, dirs),
         _ => homes_under(&key(), dirs),
     }
-}
-
-// spec: guard-kit/SPEC.md §The generic ruleset — under the main root and outside the own one, so a
-// sibling worktree nested in the main checkout counts as the main checkout's
-fn in_main_of(main: &str, own: &str, t: &str) -> bool {
-    !main.is_empty() && under(t, main) && !under(t, own)
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the working tree's roots; the walk up to the nearest
@@ -167,10 +133,31 @@ pub fn confinement_for<E>(
     })
 }
 
+pub const UNREAD_KNOB: &str = "GUARD_KIT_UNREAD_ROOT";
+
+impl Confinement {
+    // spec: guard-kit/SPEC.md §The declared confinement root — where the root came from, as a refusal
+    // states it; `refused` names the writes a rootless confinement refuses
+    pub fn whence(&self, refused: &str) -> String {
+        match &self.source {
+            Source::Declared => format!("Your own root is {}, the confinement-root: line of this session's dispatch", self.own),
+            Source::Malformed(m) => format!(
+                "This session's dispatch declares its confinement root malformed: {}, so it has no own root and every write {} is refused. Have your dispatcher re-dispatch with one 'confinement-root: <absolute path>' line",
+                m, refused
+            ),
+            Source::Unread(at) => format!(
+                "This call carries a child id, but its dispatch prompt could not be read at {}, and this project refuses an unread declaration ({}=refuse), so it has no own root and every write into the main checkout outside its scratch dir is refused. Have your dispatcher re-dispatch, so the harness writes a transcript the read reaches, or isolate you in a linked worktree; or the consumer sets {} to advise",
+                at, UNREAD_KNOB, UNREAD_KNOB
+            ),
+            _ => format!("Your own root is {}, the linked worktree this session runs in", self.own),
+        }
+    }
+}
+
 // spec: guard-kit/SPEC.md §The declared confinement root — the unread-declaration selector,
 // read alone so write-confinement-guard reads it only where it decides
 pub fn unread_root() -> Result<String, String> {
-    scalar("GUARD_KIT_UNREAD_ROOT")
+    scalar(UNREAD_KNOB)
 }
 
 // spec: guard-kit/SPEC.md §The declared confinement root — how far write-confinement-guard holds a
@@ -179,63 +166,25 @@ pub fn confinement_reach() -> Result<String, String> {
     scalar("GUARD_KIT_CONFINEMENT_REACH")
 }
 
-// spec: guard-kit/SPEC.md §The session scope — the session class a payload's child id names; a key
-// present with no non-empty string is unreadable, which every rule judges
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Session {
-    Child,
-    Main,
-    Unreadable,
-}
-
-impl Session {
-    pub fn read(payload: &serde_json::Value) -> Session {
-        match (payload.get(crate::hook::binding::CHILD_ID), crate::hook::binding::child_id(payload)) {
-            (None, _) => Session::Main,
-            (Some(_), Some(_)) => Session::Child,
-            (Some(_), None) => Session::Unreadable,
-        }
-    }
-}
-
 pub struct Host {
-    pub pwd: String,
+    pub top: String,
     pub log: String,
-    pub settings: String,
-    pub ro_scripts: Vec<String>,
     pub scratch_dirs: Vec<String>,
     pub ro_bins: Vec<String>,
     pub ro_forms: Vec<(String, String)>,
-    pub nonpath_args: Vec<(String, String)>,
-    pub append_bins: Vec<String>,
-    pub write_bins: Vec<String>,
-    pub search_tools: Vec<String>,
-    pub interpreters: Vec<String>,
-    pub worktree_reads: String,
-    pub scratch_powershell: String,
     pub prior_art_roots: Vec<String>,
     pub prior_art_map: Vec<(String, String)>,
     pub prior_art_log: String,
-    pub grep_binary_note: String,
-    pub record_tree: String,
-    selectors: [String; Selector::ALL.len()],
-    pub unread_posture: String,
-    pub unread_log: String,
+    pub posture: String,
     pub unread_root: String,
-    pub child_only_rules: Vec<String>,
     pub off_rules: Vec<String>,
-    pub session: Session,
     pub payload_cwd: Option<String>,
+    // spec: guard-kit/SPEC.md §The generic ruleset — the session's project, as the harness exports it
+    pub project: Option<String>,
     pub untrusted: super::untrusted::Config,
-    pub door: String,
-    pub background: bool,
     pub declaration: Declaration,
-    allow: OnceCell<Vec<String>>,
     roots: OnceCell<Roots>,
     confinement: OnceCell<Confinement>,
-    ignores: Answers<Asked>,
-    ignore_states: Answers<Ignore>,
-    tracks: Answers<bool>,
 }
 
 fn scalar(name: &str) -> Result<String, String> {
@@ -267,14 +216,6 @@ fn keyed(name: &str) -> Result<Vec<(String, String)>, String> {
     }
 }
 
-fn selectors() -> Result<[String; Selector::ALL.len()], String> {
-    let mut values: [String; Selector::ALL.len()] = Default::default();
-    for s in Selector::ALL {
-        values[s as usize] = scalar(s.knob())?;
-    }
-    Ok(values)
-}
-
 // spec: guard-kit/SPEC.md §Consumer rules — the consumer's rule command, an argv spawned without a
 // shell; empty is no consumer stage.
 pub fn consumer_cmd() -> Result<Vec<String>, String> {
@@ -287,136 +228,36 @@ pub fn scratch_dirs() -> Result<Vec<String>, String> {
     list("GUARD_KIT_SCRATCH_DIRS")
 }
 
-// spec: guard-kit/SPEC.md §The shell guard — how a Monitor call is read: `off`, `foreground` or
-// `background`, read before the consumer stage.
-pub fn monitor_selector() -> Result<String, String> {
-    scalar("GUARD_KIT_MONITOR")
-}
-
 // spec: guard-kit/SPEC.md §The tool guard — the tool guard's command, kept out of `KNOBS`, the shell
 // guard's own slice
 pub fn tool_cmd() -> Result<Vec<String>, String> {
     argv("GUARD_KIT_TOOL_RULES_CMD")
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — git's answers on the paths one call names, each asked once per
-// working directory however many of the call's commands name the path
-struct Answers<T>(RefCell<HashMap<(String, String), T>>);
-
-impl<T> Default for Answers<T> {
-    fn default() -> Self {
-        Answers(RefCell::default())
-    }
-}
-
-impl<T: Clone> Answers<T> {
-    fn of(&self, cwd: &str, path: &str, ask: impl FnOnce() -> T) -> T {
-        let key = (cwd.to_string(), path.to_string());
-        if let Some(known) = self.0.borrow().get(&key) {
-            return known.clone();
-        }
-        let answer = ask();
-        self.0.borrow_mut().insert(key, answer.clone());
-        answer
-    }
-}
-
 impl Host {
     // spec: guard-kit/SPEC.md §The shell guard — the knob load: every value resolved from the
     // static table and the consumer's knob file, with no spawn; the first refusal is the answer.
-    pub fn load(background: bool) -> Result<Host, String> {
-        let door = crate::installer::init::command_token(&knobs::wire("GATE_SDK_NATIVE_BIN")?);
+    pub fn load() -> Result<Host, String> {
         knobs::wire("GATE_SDK_WORKFLOW_DIR")?;
         Ok(Host {
-            pwd: logical_pwd(),
+            top: walk::cwd().unwrap_or_default(),
             log: scalar("GUARD_KIT_LOG")?,
-            settings: scalar("GUARD_KIT_SETTINGS")?,
-            ro_scripts: list("GUARD_KIT_RO_SCRIPTS")?,
             scratch_dirs: list("GUARD_KIT_SCRATCH_DIRS")?,
             ro_bins: list("GUARD_KIT_RO_BINS")?,
             ro_forms: keyed("GUARD_KIT_RO_FORMS")?,
-            nonpath_args: keyed("GUARD_KIT_NONPATH_ARGS")?,
-            append_bins: list("GUARD_KIT_APPEND_BINS")?,
-            write_bins: list("GUARD_KIT_WRITE_BINS")?,
-            search_tools: list("GUARD_KIT_SEARCH_TOOLS")?,
-            interpreters: list("GUARD_KIT_SCRIPT_INTERPRETERS")?,
-            worktree_reads: scalar("GUARD_KIT_WORKTREE_READS")?,
-            scratch_powershell: scalar("GUARD_KIT_SCRATCH_POWERSHELL")?,
             prior_art_roots: list("GUARD_KIT_PRIOR_ART_ROOTS")?,
             prior_art_map: keyed("GUARD_KIT_PRIOR_ART_MAP")?,
             prior_art_log: scalar("GUARD_KIT_PRIOR_ART_LOG")?,
-            grep_binary_note: scalar("GUARD_KIT_GREP_BINARY_NOTE")?,
-            record_tree: scalar("GUARD_KIT_RECORD_TREE")?,
-            selectors: selectors()?,
-            unread_posture: scalar("GUARD_KIT_UNREAD_POSTURE")?,
-            unread_log: scalar("GUARD_KIT_UNREAD_LOG")?,
+            posture: scalar("GUARD_KIT_UNREAD_POSTURE")?,
             unread_root: scalar("GUARD_KIT_UNREAD_ROOT")?,
-            child_only_rules: list("GUARD_KIT_CHILD_ONLY_RULES")?,
             off_rules: list("GUARD_KIT_OFF_RULES")?,
-            session: Session::Unreadable,
             payload_cwd: None,
+            project: std::env::var(crate::hook::binding::PROJECT_DIR_VAR).ok(),
             untrusted: super::untrusted::Config::load()?,
-            door,
-            background,
             declaration: Declaration::Absent,
-            allow: OnceCell::new(),
             roots: OnceCell::new(),
             confinement: OnceCell::new(),
-            ignores: Answers::default(),
-            ignore_states: Answers::default(),
-            tracks: Answers::default(),
         })
-    }
-
-    // spec: guard-kit/SPEC.md §The session scope — a child-only rule abstains on a main-session call
-    // alone, a rule turned off on every call
-    pub fn scoped_out(&self, rule: &str) -> bool {
-        let named = |list: &[String]| list.iter().any(|r| r == rule);
-        named(&self.off_rules) || (self.session == Session::Main && named(&self.child_only_rules))
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — the rules' `$PWD/`, matched against command text
-    pub fn pwd_prefix(&self) -> String {
-        // path-dialect-exempt: a needle for the command as the shell spelled it, never a path this crate produces
-        format!("{}/", self.pwd)
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — a scratch member as command text spells it,
-    // bare and `./`-led, for the tests that match the command as written
-    pub fn scratch_prefixes(&self) -> Vec<(String, String)> {
-        self.scratch_dirs
-            .iter()
-            // path-dialect-exempt: needles for the command as the shell spelled it, never paths this crate produces
-            .map(|d| (format!("{}/", d), format!("./{}/", d)))
-            .collect()
-    }
-
-    pub fn first_scratch(&self) -> &str {
-        self.scratch_dirs.first().map_or("", String::as_str)
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — the committed allow entries, read once per call;
-    // a missing or unreadable settings file reads as none, and every reader declines.
-    pub fn allow_entries(&self) -> &[String] {
-        self.allow.get_or_init(|| {
-            if !std::path::Path::new(&self.settings).is_file() {
-                return Vec::new();
-            }
-            match crate::emit::compare_settings_allow::read_allow(&self.settings) {
-                crate::emit::compare_settings_allow::AllowRead::Entries(e) => e,
-                _ => Vec::new(),
-            }
-        })
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — the committed `Bash(...)` allow inners.
-    pub fn allow_inners(&self) -> Vec<String> {
-        self.allow_entries()
-            .iter()
-            .filter_map(|e| crate::hook::binding::shell_rule_inner(e))
-            .filter(|i| !i.is_empty())
-            .map(String::from)
-            .collect()
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the roots, resolved once per call.
@@ -444,17 +285,6 @@ impl Host {
         })
     }
 
-    #[cfg(test)]
-    pub fn confine(&mut self, own: &str, main: &str) {
-        self.confinement = OnceCell::from(Confinement::new(own.to_string(), main.to_string(), Source::Declared));
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — rule `worktree_confinement`'s main-checkout test:
-    // under the confinement's main root and outside its own.
-    pub fn confined(&self, t: &str) -> bool {
-        self.confinement().reaches(t)
-    }
-
     // spec: guard-kit/SPEC.md §The generic ruleset — the directory the shell runs the command in: the
     // payload's working directory where it is rooted, else the toplevel the arm entered
     pub fn working_dir(&self) -> String {
@@ -464,32 +294,10 @@ impl Host {
         }
     }
 
-    // spec: guard-kit/SPEC.md §The generic ruleset — rule `git_c_root`'s root: the toplevel holding the
-    // payload's working directory, spelled as `$PWD` where it is the hook's tree; none outside a repository
-    pub fn shell_root(&self) -> Option<String> {
-        let Some(dir) = self.payload_cwd.as_deref().filter(|c| rooted(c)) else { return Some(self.pwd.clone()) };
-        match walk::toplevel_in_opt(&lexical_against("", dir)) {
-            Ok(None) => None,
-            Ok(Some(top)) if !same_file(&top, &self.pwd) => Some(top),
-            _ => Some(self.pwd.clone()),
-        }
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — a command's word, lexical against the working
-    // directory, `.` and `..` folded, the filesystem never read.
-    pub fn lexical(&self, p: &str) -> String {
-        lexical_against(&self.working_dir(), p)
-    }
-
     // spec: guard-kit/SPEC.md §Layout and configuration — a knob's relative value, a scratch member or
     // the door, lexical against the toplevel it is written from rather than the shell's directory
     pub fn anchored(&self, p: &str) -> String {
         lexical_against(&self.roots().cwd, p)
-    }
-
-    // spec: guard-kit/SPEC.md §Layout and configuration — `GUARD_KIT_RECORD_TREE`'s required value
-    pub fn tree_required(&self) -> bool {
-        self.record_tree == "required"
     }
 
     // spec: guard-kit/SPEC.md §Layout and configuration — the directory each scratch member names for
@@ -505,129 +313,8 @@ impl Host {
         )
     }
 
-    // spec: guard-kit/SPEC.md §The generic ruleset — from a linked worktree, the directory each scratch
-    // member names in the session's own worktree; none outside one.
-    pub fn own_scratch_homes(&self) -> Vec<String> {
-        let r = self.roots();
-        if r.main.is_empty() {
-            return Vec::new();
-        }
-        self.scratch_dirs
-            .iter()
-            .map(|d| {
-                if rooted(d) {
-                    self.lexical(d)
-                } else {
-                    self.lexical(&format!("{}/{}", r.own, d))
-                }
-            })
-            .collect()
-    }
-
-    pub fn in_scratch(&self, p: &str) -> bool {
-        let t = self.lexical(p);
-        self.scratch_homes().iter().any(|h| under(&t, &self.anchored(h)))
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — the main-checkout predicate on the linked
-    // worktree's roots, which the ignored-target test asks
-    pub fn in_main(&self, t: &str) -> bool {
-        let r = self.roots();
-        in_main_of(&r.main, &r.own, t)
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — the ignored-target test, asked of the checkout
-    // that holds the target, a relative word read against the working directory.
-    pub fn ignored(&self, p: &str) -> bool {
-        self.own_ignore(p) == Asked::Ignored
-    }
-
-    fn own_ignore(&self, p: &str) -> Asked {
-        self.ignores.of(&self.working_dir(), p, || self.ask_ignore(p))
-    }
-
-    fn ask_ignore(&self, p: &str) -> Asked {
-        let main = self.roots().main.clone();
-        if !main.is_empty() {
-            let t = self.lexical(p);
-            if self.in_main(&t) {
-                return asked(proc::run(&programs::GIT, &["-C", &main, "check-ignore", "--quiet", "--", &t]));
-            }
-        }
-        asked(proc::run(&programs::GIT, &["-C", &self.working_dir(), "check-ignore", "--quiet", "--", p]))
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — the ignored-target test's wider answer: where the
-    // session's own repository does not ignore the target, the repository that holds it is asked,
-    // found from the target's nearest existing ancestor.
-    pub fn ignore_state(&self, p: &str) -> Ignore {
-        self.ignore_states.of(&self.working_dir(), p, || self.ask_ignore_state(p))
-    }
-
-    fn ask_ignore_state(&self, p: &str) -> Ignore {
-        let own = self.own_ignore(p);
-        if own == Asked::Ignored {
-            return Ignore::Own;
-        }
-        let cwd = self.working_dir();
-        let t = lexical_against(&cwd, &walk::msys_drive(p, cfg!(windows)));
-        let Some(dir) = std::path::Path::new(&t).ancestors().skip(1).find(|d| d.is_dir()).map(|d| d.display().to_string()) else {
-            return Ignore::NoRepository;
-        };
-        let Some(mark) = walk::git_mark(&dir) else { return Ignore::NoRepository };
-        let here = walk::git_mark(&cwd);
-        let same_checkout = here.as_ref() == Some(&mark);
-        if !same_checkout {
-            let common = match common_dir(&dir) {
-                Ok(c) => c,
-                Err(e) => return Ignore::Failed(e),
-            };
-            if here.is_none() || common_dir(&cwd).ok().as_ref() != Some(&common) {
-                return match asked(proc::run_without(
-                    &programs::GIT,
-                    &["-C", &dir, "check-ignore", "--quiet", "--", &t],
-                    proc::GIT_REPO_LOCATORS,
-                )) {
-                    Asked::Ignored => Ignore::Elsewhere,
-                    Asked::Unignored => Ignore::No,
-                    Asked::Failed(e) => Ignore::Failed(e),
-                };
-            }
-        }
-        match own {
-            Asked::Failed(_) if !same_checkout && !self.in_main(&t) => Ignore::OtherCheckout,
-            Asked::Failed(e) => Ignore::Failed(e),
-            _ => Ignore::No,
-        }
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — the scratch scope of a target in another
-    // repository: strictly under a member written as an absolute path.
-    pub fn in_absolute_scratch(&self, p: &str) -> bool {
-        under_absolute(&self.scratch_dirs, &self.working_dir(), p, cfg!(windows))
-    }
-
-    // spec: guard-kit/SPEC.md §The rule roster — the tracked test, a relative word read against the
-    // working directory as the ignored-target test reads it
-    pub fn tracked(&self, p: &str) -> bool {
-        let cwd = self.working_dir();
-        self.tracks.of(&cwd, p, || git_ok(&["-C", &cwd, "ls-files", "--error-unmatch", "--", p]))
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — the recorded producers still alive, each as the
-    // block names it; a record that does not parse, or has no line end, is no record.
-    pub fn live_run_records(&self) -> Vec<String> {
-        self.live_runs().iter().map(LiveRun::named).collect()
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — the paths of the records `live_run_records`
-    // names, for the `bounded_write` rule's live-record clause.
-    pub fn live_run_paths(&self) -> Vec<String> {
-        self.live_runs().into_iter().map(|r| r.record).collect()
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — the same records with the work tree each names,
-    // for rule `git_mutation_under_producer`
+    // spec: guard-kit/SPEC.md §The generic ruleset — the recorded producers still alive, each with the
+    // work tree it names; a record that does not parse, or has no line end, is no record
     pub fn live_runs(&self) -> Vec<LiveRun> {
         let mut out = Vec::new();
         for d in self.scratch_homes() {
@@ -648,22 +335,6 @@ impl Host {
 
     pub fn log_fallthrough(&self, cmd: &str, shell: Shell) {
         append(&self.log, &encoded(cmd, shell));
-    }
-
-    // spec: guard-kit/SPEC.md §The unread posture — `<refused|advised><TAB><rule><TAB><command>`, the
-    // command in the fall-through line's encoding.
-    pub fn log_unread(&self, class: &str, rule: &str, cmd: &str, shell: Shell) {
-        append(&self.unread_log, &format!("{}\t{}\t{}", class, rule, encoded(cmd, shell)));
-    }
-
-    // spec: guard-kit/SPEC.md §The unread posture — a selector row's value.
-    pub fn selector(&self, s: Selector) -> &str {
-        &self.selectors[s as usize]
-    }
-
-    #[cfg(test)]
-    pub fn set_selector(&mut self, s: Selector, value: &str) {
-        self.selectors[s as usize] = value.to_string();
     }
 }
 
@@ -816,99 +487,9 @@ impl Held {
     }
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — the ignored-target test's answers, a target in
-// another repository told apart from one in the session's own.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Ignore {
-    Own,
-    Elsewhere,
-    No,
-    OtherCheckout,
-    NoRepository,
-    Failed(String),
-}
-
-#[derive(Debug, Clone, PartialEq)]
-enum Asked {
-    Ignored,
-    Unignored,
-    Failed(String),
-}
-
-fn under_absolute(members: &[String], cwd: &str, p: &str, windows: bool) -> bool {
-    let fold = |s: &str| {
-        let mut f = walk::lexical_on(cwd, &walk::msys_drive(s, windows), windows);
-        if windows && f.as_bytes().get(1) == Some(&b':') {
-            f[..1].make_ascii_uppercase();
-        }
-        f
-    };
-    let t = fold(p);
-    members.iter().filter(|d| walk::root_on(&walk::msys_drive(d, windows), windows).is_some()).any(|d| {
-        let home = fold(d);
-        t != home && walk::at_or_under_on(&home, &t, windows)
-    })
-}
-
-fn asked(r: Result<proc::Completed, String>) -> Asked {
-    match r {
-        Ok(c) if c.code() == Some(0) => Asked::Ignored,
-        Ok(c) if c.code() == Some(1) => Asked::Unignored,
-        Ok(c) => Asked::Failed(git_said(&c)),
-        Err(e) => Asked::Failed(one_line(&e)),
-    }
-}
-
-// spec: guard-kit/SPEC.md §The generic ruleset — the repository a directory is in, one for every
-// checkout of it, read with the variables naming the session's own stripped.
-fn common_dir(dir: &str) -> Result<String, String> {
-    let c = proc::run_without(&programs::GIT, &["-C", dir, "rev-parse", "--git-common-dir"], proc::GIT_REPO_LOCATORS)
-        .map_err(|e| one_line(&e))?;
-    let out = c.stdout().ok_or_else(|| git_said(&c))?;
-    Ok(walk::physical_against(dir, String::from_utf8_lossy(out).trim_end_matches(['\r', '\n'])))
-}
-
-fn git_said(c: &proc::Completed) -> String {
-    let said = one_line(&String::from_utf8_lossy(c.streams().1));
-    if said.is_empty() { format!("exit {}", c.reported_code()) } else { said }
-}
-
-// spec: guard-kit/SPEC.md §The generic ruleset — git's account of a failed query, cut to its first
-// line and a length a block message carries.
-fn one_line(s: &str) -> String {
-    let l = s.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
-    l.strip_prefix("fatal: ").unwrap_or(l).chars().take(200).collect()
-}
-
-fn git_ok(args: &[&str]) -> bool {
-    proc::run(&programs::GIT, args).is_ok_and(|c| c.code() == Some(0))
-}
-
-// spec: guard-kit/SPEC.md §The generic ruleset — the rules' `$PWD`: the inherited logical spelling
-// where it names the working directory, the physical one otherwise.
-fn logical_pwd() -> String {
-    let cwd = walk::cwd().unwrap_or_default();
-    match std::env::var("PWD") {
-        Ok(p) if rooted(&p)
-            && walk::canonicalize(&p).is_some()
-            && walk::canonicalize(&p) == walk::canonicalize(&cwd) =>
-        {
-            p
-        }
-        _ => cwd,
-    }
-}
-
-// spec: guard-kit/SPEC.md §The generic ruleset — rule `git_c_root`'s knob read: a static scalar's
-// resolved value, or nothing for a name no kit owns.
-pub fn knob_scalar_value(name: &str) -> Option<String> {
-    let out = knobs::values(&[name.to_string()]).ok()?;
-    let line = out.lines().next()?;
-    let mut f = line.splitn(3, '\t');
-    let _ = f.next()?;
-    let shape = f.next()?;
-    let resolved = f.next().unwrap_or("");
-    (shape == "scalar").then(|| resolved.to_string())
+// spec: guard-kit/SPEC.md §The plain read — the home directory a word's `~` or `$HOME` names
+pub fn home() -> Option<String> {
+    std::env::var(crate::sessions::HOME_VAR).ok().filter(|h| !h.is_empty())
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — `test -ef`: the same file by device and inode.
@@ -941,6 +522,7 @@ pub fn distinct(x: &str, y: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{proc, programs};
 
     // spec: guard-kit/SPEC.md §The generic ruleset — one repository, two git dirs and two work trees, each
     // read on disk: any pair that is one file, another repository's, or absent is not two trees
@@ -1033,14 +615,10 @@ mod tests {
         let at = |main: &str, rel: &str| format!("{}/{}", main, rel);
         let separate = keyed(&at(&work_main, "task"));
         assert_eq!((separate.main.as_str(), separate.home.as_str()), (work_main.as_str(), tool_main.as_str()));
-        assert!(separate.reaches(&at(&work_main, "x")) && !separate.reaches(&at(&work_main, "task/x")));
-        assert_eq!(separate.holder(&at(&tool_main, "x")), Some(tool_main.as_str()), "the working directory's main is held");
         let nested = keyed(&placed);
         assert_eq!((nested.main.as_str(), nested.home.as_str()), (work_main.as_str(), tool_main.as_str()));
-        assert!(!nested.reaches(&at(&placed, "x")) && nested.reaches(&at(&work_main, "x")) && nested.reaches(&at(&tool_main, "x")));
         let tooling = keyed(&own_wt);
         assert_eq!((tooling.main.as_str(), tooling.home.as_str()), (tool_main.as_str(), tool_main.as_str()));
-        assert!(!tooling.reaches(&at(&own_wt, "x")) && tooling.reaches(&at(&tool_main, "x")) && !tooling.reaches(&at(&work_main, "x")));
         let absent = keyed(&at(&d.display().to_string(), "absent"));
         assert_eq!((absent.main.as_str(), absent.home.as_str()), (tool_main.as_str(), tool_main.as_str()));
         if let Some(v) = inherited {
@@ -1123,34 +701,6 @@ mod tests {
         assert!(!rootless.inside("/x") && rootless.main_holding("/x").is_none());
     }
 
-    // spec: guard-kit/SPEC.md §The generic ruleset — the scope of a target in another repository: a
-    // relative member, the member itself and a `..` out of it give none, and a Windows host reads a
-    // drive in either spelling
-    #[test]
-    fn only_an_absolute_member_scopes_a_target_elsewhere() {
-        let members = [".tmp".to_string(), "/o/r/.tmp/".to_string()];
-        let posix = |p: &str| under_absolute(&members, "/w", p, false);
-        assert!(posix("/o/r/.tmp/j") && posix("../o/r/.tmp/d/j") && posix("/o/r/.tmp/a/../j"));
-        for p in [".tmp/j", "/w/.tmp/j", "/o/r/.tmp", "/o/r/.tmp/", "/o/r/.tmp/../a", "/o/r/.tmpx/j", "/o/r\\.tmp\\j"] {
-            assert!(!posix(p), "{}", p);
-        }
-        let members = ["C:/o/.tmp".to_string()];
-        let windows = |p: &str| under_absolute(&members, "C:/w", p, true);
-        assert!(windows("/c/o/.tmp/j") && windows("/C/o/.tmp/j") && windows("c:/o/.tmp/j"));
-        assert!(windows("C:/o/.tmp/j") && windows("C:\\o\\.tmp\\j") && windows("..\\o\\.tmp\\j"));
-        assert!(!windows("D:/o/.tmp/j") && !windows("C:\\o\\.tmp\\..\\a") && !windows("/o/.tmp/j"));
-        assert!(under_absolute(&["/C/o/.tmp".to_string()], "C:/w", "C:/o/.tmp/j", true));
-        assert!(!under_absolute(&["/C/o/.tmp".to_string()], "/w", "C:/o/.tmp/j", false));
-    }
-
-    // spec: guard-kit/SPEC.md §The generic ruleset — git's account of a failed query is one bounded line
-    #[test]
-    fn a_failed_query_is_quoted_in_one_line() {
-        assert_eq!(one_line("\nfatal: detected dubious ownership\nTo add an exception\n"), "detected dubious ownership");
-        assert_eq!(one_line(&"x".repeat(900)).len(), 200);
-        assert_eq!(one_line(""), "");
-    }
-
     #[test]
     fn containment_is_by_whole_component() {
         assert!(under("/a/b", "/a"));
@@ -1158,22 +708,18 @@ mod tests {
         assert!(!under("/ab", "/a"));
     }
 
-    // spec: guard-kit/SPEC.md §The generic ruleset — a command's relative word resolves against the
-    // payload's working directory where it is rooted, the toplevel otherwise, and a knob's relative
-    // value against the toplevel whatever the payload names
+    // spec: guard-kit/SPEC.md §The generic ruleset — the payload's working directory where it is rooted,
+    // the toplevel otherwise, and a knob's relative value against the toplevel whatever the payload names
     #[test]
-    fn a_word_reads_the_payload_directory_and_a_knob_value_the_toplevel() {
+    fn a_call_runs_in_the_payload_directory_and_a_knob_value_lies_under_the_toplevel() {
         let _knobs = crate::knobenv::lock();
-        let mut host = Host::load(false).expect("the guard's knobs load");
+        let mut host = Host::load().expect("the guard's knobs load");
         let top = walk::cwd().expect("the test's directory");
-        host.payload_cwd = Some("/m/task".into());
-        assert_eq!(host.lexical("../docs/x"), "/m/docs/x");
-        assert_eq!(host.lexical("/abs/./y"), "/abs/y");
-        assert_eq!(host.anchored(".tmp/r.run"), lexical_against(&top, ".tmp/r.run"));
-        host.payload_cwd = Some("relative/dir".into());
-        assert_eq!(host.lexical("../docs/x"), lexical_against(&top, "../docs/x"));
-        host.payload_cwd = None;
-        assert_eq!(host.working_dir(), top);
+        for (cwd, want) in [(Some("/m/./task"), "/m/task"), (Some("relative/dir"), top.as_str()), (None, top.as_str())] {
+            host.payload_cwd = cwd.map(str::to_string);
+            assert_eq!(host.working_dir(), want);
+            assert_eq!(host.anchored(".tmp/r.run"), lexical_against(&top, ".tmp/r.run"));
+        }
     }
 
     // spec: guard-kit/SPEC.md §Layout and configuration — under a project designation a relative
@@ -1185,7 +731,7 @@ mod tests {
         std::fs::create_dir_all(&d).expect("scratch");
         let root = walk::normalize_abs(&d.display().to_string());
         env.set(walk::PROJECT_VAR, &root);
-        let host = Host::load(false).expect("the guard's knobs load");
+        let host = Host::load().expect("the guard's knobs load");
         let homes = host.scratch_homes();
         let keyed = scratch_homes_keyed(|| panic!("a designation reads no key"), &host.scratch_dirs);
         env.remove(walk::PROJECT_VAR);
@@ -1218,26 +764,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    // spec: guard-kit/SPEC.md §The unread posture — the unread line carries the command in the
-    // fall-through line's encoding, a PowerShell call's led by its tool name
     #[test]
-    fn both_logs_encode_a_command_alike() {
-        let _knobs = crate::knobenv::lock();
-        let mut host = Host::load(false).expect("the guard's knobs load");
-        let dir = crate::scratch::temp(format!("host-logs-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("a scratch dir");
-        host.log = walk::child(&dir, "friction.log").to_string_lossy().into_owned();
-        host.unread_log = walk::child(&dir, "unread.log").to_string_lossy().into_owned();
-        let cmd = "a\tb\\c\nd";
-        for shell in [Shell::Bash, Shell::PowerShell] {
-            host.log_fallthrough(cmd, shell);
-            host.log_unread("advised", "r", cmd, shell);
-        }
-        let read = |p: &str| std::fs::read_to_string(p).expect("the log is written");
-        let (friction, unread) = (read(&host.log), read(&host.unread_log));
-        let _ = std::fs::remove_dir_all(&dir);
-        let want = ["a\\tb\\\\c\\nd", "PowerShell\ta\\tb\\\\c\\nd"];
-        assert_eq!(friction.lines().collect::<Vec<_>>(), want);
-        assert_eq!(unread.lines().collect::<Vec<_>>(), want.map(|w| format!("advised\tr\t{}", w)));
+    fn a_logged_command_is_one_line_that_names_its_shell() {
+        assert_eq!(encoded("a\tb\\c\nd", Shell::Bash), "a\\tb\\\\c\\nd");
+        assert_eq!(encoded("a", Shell::PowerShell), "PowerShell\ta");
     }
 }

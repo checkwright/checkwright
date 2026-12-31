@@ -1,6 +1,5 @@
-// spec: guard-kit/SPEC.md §The rule roster — the link test the scratch grants take, rule
-// `bounded_write`'s bounds clause (e), held where the host makes a link: a write through one takes
-// no grant, and the same write to a plain scratch target is granted
+// spec: guard-kit/SPEC.md §The generic ruleset — the grant's scratch target, held where the host makes a
+// link: a write through one takes no grant, and the same write to a plain scratch target is granted
 
 mod common;
 
@@ -23,18 +22,15 @@ fn git(root: &Path, args: &[&str]) {
 }
 
 // spec: guard-kit/SPEC.md §Testing — a repository holding a gitignored `.tmp/`, a tracked file and a
-// tracked directory, and the committed allow entry a recorded launch needs
+// tracked directory
 fn scratch() -> Scratch {
     let dir = common::scratch::temp(format!("checkwright-grant-link-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join(".tmp/real")).expect("cannot create the scratch dir");
     std::fs::create_dir_all(dir.join("sub")).expect("cannot create the tracked dir");
-    std::fs::create_dir_all(dir.join(".claude")).expect("cannot create the settings dir");
     std::fs::write(dir.join(".gitignore"), ".tmp/\nfriction.log\n").expect("ignore file");
     std::fs::write(dir.join("tracked.md"), "tracked\n").expect("tracked file");
     std::fs::write(dir.join("sub/kept.md"), "tracked\n").expect("tracked dir");
-    std::fs::write(dir.join(".claude/settings.json"), "{ \"permissions\": { \"allow\": [\"Bash(git status)\"] } }\n")
-        .expect("settings");
     git(&dir, &["init", "-q"]);
     git(&dir, &["add", ".gitignore", "tracked.md", "sub/kept.md"]);
     Scratch(dir)
@@ -62,6 +58,7 @@ fn granted(root: &Path, command: &str) -> bool {
     c.env("GATE_SDK_NATIVE_BIN", BIN)
         .env("GUARD_KIT_LOG", root.join("friction.log"))
         .env("PWD", root)
+        .env("CLAUDE_PROJECT_DIR", root)
         .env("GIT_CEILING_DIRECTORIES", std::env::temp_dir());
     let mut child = c.spawn().expect("cannot run the binary under test");
     if let Err(e) = std::io::Write::write_all(&mut child.stdin.take().expect("piped stdin"), payload.as_bytes()) {
@@ -76,25 +73,14 @@ fn a_scratch_write_through_a_link_takes_no_grant() {
     let s = scratch();
     let root: &Path = &s.0;
     let pairs = [
-        (": > .tmp/l", ": > .tmp/plain"),
         ("echo x >> .tmp/l", "echo x >> .tmp/plain"),
         ("echo x > .tmp/l", "echo x > .tmp/plain"),
-        ("touch .tmp/dl/f", "touch .tmp/real/f"),
-        ("cp tracked.md .tmp/dl", "cp tracked.md .tmp/copy.md"),
-        (
-            "git status > .tmp/l 2>&1 & echo \"pid=$! run=k\" > .tmp/k.run; wait",
-            "git status > .tmp/k.log 2>&1 & echo \"pid=$! run=p\" > .tmp/p.run; wait",
-        ),
-        (
-            "git status > .tmp/k.log 2>&1 & echo \"pid=$! run=lk\" > .tmp/lk.run; wait",
-            "git status > .tmp/k.log 2>&1 & echo \"pid=$! run=p\" > .tmp/p.run; wait",
-        ),
+        ("echo x > .tmp/dl/f", "echo x > .tmp/real/f"),
     ];
     for (_, plain) in pairs {
         assert!(granted(root, plain), "{:?} is a plain scratch write and takes its grant", plain);
     }
     let linked = link(&root.join("tracked.md"), &root.join(".tmp/l"), false)
-        && link(&root.join("tracked.md"), &root.join(".tmp/lk.run"), false)
         && link(&root.join("sub"), &root.join(".tmp/dl"), true);
     if !linked {
         return;

@@ -228,9 +228,11 @@ if [[ -s "$SANDBOX/out" || -s "$SANDBOX/err" ]]; then
     echo "  FAIL [bad-reach-undeclared]: an unconfined session read the reach: $(cat "$SANDBOX/out" "$SANDBOX/err")"
     fails=$((fails + 1))
 fi
-# the kit's validator judges the member's knobs together, so in a linked worktree a session that
-# declared nothing declines on the fault when it reads its scratch dirs, as on the unread selector's
+# the kit's validator judges every knob at once, so in a linked worktree a session that declared
+# nothing declines when it reads its scratch dirs, on a knob the member never reads among them
 want bad-reach-wt       "$SANDBOX/bad-reach.knobs" 0 "$(payload Write "$main/docs/x.md" "$wt")" "$wt" "GUARD_KIT_CONFINEMENT_REACH"
+printf 'GUARD_KIT_UNREAD_POSTURE = sometimes\n' >"$SANDBOX/bad-other.knobs"
+want bad-other-wt       "$SANDBOX/bad-other.knobs" 0 "$(payload Write "$main/docs/x.md" "$wt")" "$wt" "GUARD_KIT_UNREAD_POSTURE"
 
 # a write is judged where its links lead as well as where it is spelled; Git Bash's `ln -s` copies
 case "${OSTYPE:-}" in msys* | cygwin* | win32*) echo "write-confinement-guard.test: link cases skipped (this shell's ln -s makes copies)" ;; *)

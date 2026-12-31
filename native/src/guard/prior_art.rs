@@ -1,6 +1,7 @@
 // spec: guard-kit/SPEC.md §The prior-art advisory — a bash call reading a consumer-named past-evidence
 // root for a mapped verb is noted with the section owning that verb's procedure; never a decision.
 use super::host::Host;
+use super::plain::Call;
 use crate::gates::procedure_declaration::{sections, Declaration};
 use crate::walk;
 
@@ -120,15 +121,15 @@ pub(crate) fn hit_line(stamp: &str, root: &str, verb: &str, section: &str) -> St
 
 // spec: guard-kit/SPEC.md §The prior-art advisory — the bash call's note, its hits appended to the
 // hit log best-effort; `None` with either knob empty, or when no key fires.
-pub fn note(host: &Host, cmd: &str, payload_cwd: Option<&str>) -> Option<String> {
+pub fn note(host: &Host, call: &Call) -> Option<String> {
     if host.prior_art_roots.is_empty() || host.prior_art_map.is_empty() {
         return None;
     }
-    let words: Vec<String> = super::bash::word_read(cmd)?.into_iter().flatten().map(|w| w.value).collect();
+    let read = call.segments.iter().filter(|s| s.read);
+    let words: Vec<String> = read.flat_map(|s| &s.words).filter(|w| w.shut()).map(|w| w.value.clone()).collect();
     let top = host.roots().cwd.clone();
-    let home = std::env::var(crate::sessions::HOME_VAR).ok();
-    let cwd = payload_cwd.filter(|c| super::host::rooted(c)).unwrap_or(&top);
-    let at = Anchors { home: home.as_deref(), top: &top, cwd };
+    let (home, cwd) = (super::host::home(), host.working_dir());
+    let at = Anchors { home: home.as_deref(), top: &top, cwd: &cwd };
     let hits = fired(&words, &host.prior_art_roots, &host.prior_art_map, &at);
     if hits.is_empty() {
         return None;

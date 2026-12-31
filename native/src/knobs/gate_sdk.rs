@@ -553,6 +553,7 @@ pub const KIT: Kit = Kit {
     open_family: false,
     families: &[],
     retired: &[("GATE_SDK_GRAPH_THEME", "GATE_SDK_GRAPH_THEME_DIR")],
+    removed: &[],
     env_only: &[
         "GATE_SDK_GATES_DIR",
         "GATE_SDK_ROOT",
