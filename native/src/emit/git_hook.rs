@@ -205,6 +205,7 @@ fn run_over(hook: &Hook, paths: &[String]) -> Result<(i32, String, usize), Fault
         resolve_dirs: &resolve_dirs,
         self_exe: &self_exe,
         list: &list,
+        list_text: &text,
         scratch: &scratch,
         spec_base: &spec_base,
         env: &env,
@@ -590,7 +591,7 @@ mod tests {
         let dirs = vec![checks.display().to_string()];
         let scratch = base.join("scratch");
         let gates = runner::watched().unwrap();
-        let d = Dispatch { resolve_dirs: &dirs, self_exe: "", list: "gates.list", scratch: &scratch, spec_base: &Default::default(), env: &[], unset: &[], tmp_env: &[], bounds: Default::default(), gates: &gates };
+        let d = Dispatch { resolve_dirs: &dirs, self_exe: "", list: "gates.list", list_text: "", scratch: &scratch, spec_base: &Default::default(), env: &[], unset: &[], tmp_env: &[], bounds: Default::default(), gates: &gates };
         let sel = |n: &[&str]| -> Vec<Selected> {
             n.iter().map(|s| Selected { name: s.to_string(), args: Vec::new() }).collect()
         };

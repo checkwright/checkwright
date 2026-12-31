@@ -141,6 +141,7 @@ check_case "c-path-opening-as-a-feature" 1 "feature:gate/check-sample is no file
 record feature-no-rev.txt stale-identifier "$absent" findings "feature:gate/check-gone unused"
 check_case "c-feature-read-without-rev" 1 "feature:gate/check-gone is no row of the feature roster" "$R" "$K" -- --tree feature-no-rev.txt
 check_case "c-roster-unresolved" 2 "the feature roster could not be read" "$R" GATE_SDK_KIT_DIRS=no-such-kit -- --tree both.txt
+check_case "c-roster-no-registry" 2 "no registry at " "$R" "$K" GATE_SDK_GATES_DIR=kit -- --tree both.txt
 check_case "c-roster-unread-for-a-location" 0 "1 record(s), 1 finding line(s)" "$R" GATE_SDK_KIT_DIRS=no-such-kit -- --tree real.txt
 
 # --- the trigger: a path that can move the feature roster selects the gate, and an unrelated one does not ---

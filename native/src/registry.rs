@@ -24,6 +24,19 @@ pub fn member_lines(text: &str) -> Vec<(usize, &str)> {
         .collect()
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — each member line that holds a blank and resolves in
+// none of `dirs`, as its name and the report the battery and the feature roster both print
+pub fn malformed(list: &str, text: &str, dirs: &[String]) -> Vec<(String, String)> {
+    member_lines(text)
+        .into_iter()
+        .filter(|(_, l)| l.contains(char::is_whitespace) && resolve(l, dirs).is_none())
+        .map(|(n, l)| {
+            let why = format!("{}:{}: malformed line '{}': a registry line is one gate name and holds no blank", list, n, l.escape_debug());
+            (l.to_string(), why)
+        })
+        .collect()
+}
+
 // spec: gate-sdk/SPEC.md §run-gates — each `# omitted: <name> <reason>` line with its own 1-based
 // line, the name and the reason token (the fourth whitespace field)
 pub fn omissions(text: &str) -> Vec<(usize, &str, &str)> {
@@ -1389,6 +1402,20 @@ pub fn expand_couples(field: &str, kit_roots_rel: &[String]) -> Result<String, S
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a tag, a pad and a carriage return are each a
+    // blank, a comment is no member, and a line that resolves as it stands is not malformed
+    #[test]
+    fn a_member_line_holding_a_blank_is_malformed_where_it_resolves_nowhere() {
+        let d = crate::scratch::temp(format!("checkwright-malformed.{}", std::process::id()));
+        std::fs::create_dir_all(&*d).expect("scratch");
+        std::fs::write(d.join("check spaced.gate"), "").expect("write");
+        let dirs = [d.display().to_string()];
+        let text = "# a comment\ncheck-a [tag]\n\ncheck-b\ncheck-c \ncheck-d\r\ncheck spaced\n";
+        let got: Vec<String> = malformed("g.list", text, &dirs).into_iter().map(|(_, why)| why).collect();
+        let line = |n: u32, l: &str| format!("g.list:{}: malformed line '{}': a registry line is one gate name and holds no blank", n, l);
+        assert_eq!(got, [line(2, "check-a [tag]"), line(5, "check-c "), line(6, "check-d\\r")]);
+    }
 
     // spec: gate-sdk/SPEC.md §The gate-authoring surface — a value ending in a separator names no
     // file, beside the empty, rooted and climbing refusals

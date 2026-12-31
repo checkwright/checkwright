@@ -929,6 +929,7 @@ pub(crate) struct Dispatch<'a> {
     pub(crate) resolve_dirs: &'a [String],
     pub(crate) self_exe: &'a str,
     pub(crate) list: &'a str,
+    pub(crate) list_text: &'a str,
     pub(crate) scratch: &'a Path,
     // spec: gate-sdk/SPEC.md §run-gates — resolved once for the run rather than per red member: the
     // value is a knob read, and a battery reddening at scale would otherwise buy the same answer
@@ -1110,12 +1111,13 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
         None => {
             return fail(
                 "unresolved",
-                format!(
-                    "{} listed in {} but resolves in none of: {}",
-                    sel.name,
-                    d.list,
-                    d.resolve_dirs.join(" ")
-                ),
+                registry::malformed(d.list, d.list_text, d.resolve_dirs)
+                    .into_iter()
+                    .find(|(n, _)| *n == sel.name)
+                    .map_or_else(
+                        || format!("{} listed in {} but resolves in none of: {}", sel.name, d.list, d.resolve_dirs.join(" ")),
+                        |(_, why)| why,
+                    ),
                 started.elapsed().as_millis(),
             )
         }
@@ -1599,6 +1601,10 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
                 return Err(exit::Kind::Refused);
             }
         };
+        if let Some((_, why)) = registry::malformed(&list, &list_text, &resolve_dirs).first() {
+            eprintln!("{}: {}", TOOL, why);
+            return Err(exit::Kind::Refused);
+        }
         let s = select_for(&mut *w, &members, &resolve_dirs, &kit_roots_here, &parsed.paths)?;
         if s.is_empty() {
             let _ = write!(w, "\n===== gates summary =====\nno coupled gate for the given path(s); nothing to run.\n");
@@ -1676,6 +1682,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         resolve_dirs: &resolve_dirs,
         self_exe: &self_exe,
         list: &list,
+        list_text: &list_text,
         scratch: &scratch_path,
         spec_base: &spec_base,
         env: &[],

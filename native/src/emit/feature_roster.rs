@@ -234,10 +234,6 @@ pub struct Tree<'a> {
     pub shims: Vec<String>,
 }
 
-fn member_names(list_text: &str) -> Vec<String> {
-    crate::registry::members(list_text).iter().map(|m| m.trim().to_string()).collect()
-}
-
 fn omitted_names(list_text: &str) -> Vec<String> {
     crate::registry::omissions(list_text).iter().map(|(_, n, _)| n.to_string()).collect()
 }
@@ -256,7 +252,7 @@ fn gate_names(list_text: &str, decl_dirs: &[String], kit_roots: &[String]) -> Ve
             }
         }
     }
-    names.extend(member_names(list_text));
+    names.extend(crate::registry::members(list_text));
     names.extend(omitted_names(list_text));
     names.sort_unstable();
     names.dedup();
@@ -267,7 +263,7 @@ fn gate_names(list_text: &str, decl_dirs: &[String], kit_roots: &[String]) -> Ve
 // read as doctor reads it, armed, and unarmed for a shipped gate the registry does not name; a
 // compiled gate no kit owns has a row only where the tree registers, omits or describes it
 fn gate_rows(t: &Tree) -> Vec<Row> {
-    let members = member_names(&t.list_text);
+    let members = crate::registry::members(&t.list_text);
     let omitted = omitted_names(&t.list_text);
     gate_names(&t.list_text, &t.decl_dirs, &t.kit_roots)
         .into_iter()
@@ -625,21 +621,36 @@ fn read_settings(root: &Path, resolve: &dyn Fn(&str) -> Result<String, String>) 
 // spec: gate-sdk/SPEC.md §The feature roster — the rows of the tree at `root`, every knob read as
 // doctor reads it, so `init`'s view calls it in process on the tree it just wrote
 pub fn rows_at(root: &Path) -> Result<Vec<Row>, Fault> {
-    let r = registry_at(root)?;
+    Ok(rows_of(root, &registry_at(root)?))
+}
+
+fn rows_of(root: &Path, r: &Registry) -> Vec<Row> {
     let env = |k: &str| -> Option<OsString> { std::env::var_os(k) };
     let resolve = |k: &str| crate::knobs::wire_in(root, &r.gates, k);
     let skills = resolve("LIFECYCLE_KIT_SKILLS_DIR").unwrap_or_default();
     let t = Tree {
         root,
-        list_text: r.list_text,
-        decl_dirs: r.decl_dirs,
-        kit_roots: r.kit_roots,
+        list_text: r.list_text.clone(),
+        decl_dirs: r.decl_dirs.clone(),
+        kit_roots: r.kit_roots.clone(),
         resolve: &resolve,
         wired: read_settings(root, &resolve),
         recorded_hooks: crate::installer::user::recorded_hooks(&env),
         shims: shims_at(root, &skills),
     };
-    Ok(rows(&t))
+    rows(&t)
+}
+
+// spec: gate-sdk/SPEC.md §The feature roster — the stderr lines beside the rows: each malformed
+// registry line, then the directories searched, once, where any row is `unresolved`
+fn notes(r: &Registry, rows: &[Row]) -> Vec<String> {
+    let list = crate::registry::list_path(&r.gates);
+    let mut out: Vec<String> =
+        crate::registry::malformed(&list, &r.list_text, &r.decl_dirs).into_iter().map(|(_, why)| why).collect();
+    if rows.iter().any(|x| x.state == "unresolved") {
+        out.push(format!("an unresolved gate has no declaration in any of: {}", r.decl_dirs.join(" ")));
+    }
+    out
 }
 
 struct Registry {
@@ -651,9 +662,9 @@ struct Registry {
 
 fn registry_at(root: &Path) -> Result<Registry, Fault> {
     let gates = crate::walk::onto(root, &crate::knobs::gates_dir()).display().to_string();
+    let list_text = exit::read_configured(crate::registry::list_path(&gates), "registry")?;
     let kit_roots = crate::walk::kit_roots_abs_at(&root.display().to_string(), &gates).map_err(Fault::refused)?;
     let decl_dirs = crate::registry::resolve_dirs(&gates, &kit_roots);
-    let list_text = std::fs::read_to_string(format!("{}/gates.list", gates)).unwrap_or_default();
     Ok(Registry { gates, list_text, decl_dirs, kit_roots })
 }
 
@@ -699,7 +710,11 @@ fn plan(args: &[String]) -> Result<String, Fault> {
     };
     let root = live_root()?;
     let root = Path::new(&root);
-    let mut rows = rows_at(root)?;
+    let registry = registry_at(root)?;
+    let mut rows = rows_of(root, &registry);
+    for n in notes(&registry, &rows) {
+        eprintln!("feature-roster: {}", n);
+    }
     if let Some(log) = &log {
         if overlay(&mut rows, log) {
             eprintln!("note: {} predates properties.exitStatus, so every red member reads failed", a.sarif.as_deref().unwrap_or(""));

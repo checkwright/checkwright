@@ -43,18 +43,6 @@ In a repository that is not the session's project, three hooks still read that r
 
 ## Technical Debt
 
-### feature-roster-read-faults
-
-`--emit feature-roster` hides why a gate is not found, in three ways:
-
-- **No registry.** A missing `gates.list` is read as an empty one at exit 0, so every gate prints `unarmed`.
-- **A malformed line.** A line holding a blank, such as a gate name with a tag after it, is taken whole as a name and prints `unresolved`.
-- **No root named.** An `unresolved` row does not say where it looked, so an unset kit set looks like missing gates.
-
-**Deliverable:** fix: the arm refuses at exit 2 naming the registry path it looked for, as the battery does. A line holding a blank is reported as malformed with its line number, by the battery and the arm alike, since both take their members from `registry::members`. The arm names the roots it searched once, on stderr, where any row is `unresolved`; the battery already names them. No state, knob or JSON key is added. gate-sdk/SPEC.md §The feature roster states the three. `doctor` skips an unresolved member in silence: rule at build whether it names one, and check `names_at`, which `check-audit-findings` reads.
-
-**Cost while deferred:** a count of adopted gates read off the arm is wrong with nothing said; an adopter read a wrong one from each of the three. A quarter of a build session, inferred. Filed 2026-12-31 at scope from its inbox bullet of 2026-12-31, met after the close of guard-simplification-pass. Re-verified by running both arms on a missing registry and on a tagged line: the roster exits 0 on both, the battery refuses the first and prints `unresolved` with the roots for the second. Owner lookup: `feature-roster`, `unresolved`, `gates.list` in this file and the disposed-findings record, none on this; owner gate-sdk/SPEC.md §The feature roster.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1216,4 +1204,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 - delete-root-passes-on-windows
 - guard-table-on-every-host
 - foreign-shells-trail-ci
+- feature-roster-read-faults
 
