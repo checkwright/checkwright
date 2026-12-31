@@ -1,7 +1,8 @@
 // spec: context-kit/SPEC.md §The clear verdict — git's half of the reading: the worktree the session
 // works in, and every other one of the repository.
 use super::{Others, Out, LATE};
-use crate::hook::binding;
+use crate::guard::git as quiet;
+use crate::hook::{self, binding};
 use crate::listing::{self, Status};
 use crate::session_state::{self as state, escape, Line};
 use crate::{exit, proc, programs, sessions, walk};
@@ -30,14 +31,22 @@ const OPEN: &[(&str, &str)] = &[
 ];
 
 // spec: context-kit/SPEC.md §The clear verdict — one bounded git call that takes no index lock; every
-// end but exit 0 and the statuses `also` names is why it failed, and no seconds is no start
+// end but exit 0 and the statuses `also` names is why it failed, and no seconds is no start; in a repository
+// that is not the session's project it runs no program that repository's config names
 fn git(top: &str, args: &[&str], also: &[i32], secs: u64) -> Result<(i32, Vec<u8>), String> {
+    git_with(top, &[], args, also, secs)
+}
+
+fn git_with(top: &str, set: &[String], args: &[&str], also: &[i32], secs: u64) -> Result<(i32, Vec<u8>), String> {
     if secs == 0 {
         return Err(LATE.to_string());
     }
+    let (off, env) = if hook::other_project().is_some() { (quiet::QUIET, quiet::QUIET_ENV) } else { (&[][..], &[][..]) };
     let mut argv = vec!["--no-optional-locks", "-C", top];
+    argv.extend(off);
+    argv.extend(set.iter().map(String::as_str));
     argv.extend(args);
-    match proc::run_bounded_capture(&programs::GIT, &argv, secs, &[], None)? {
+    match proc::run_bounded_capture(&programs::GIT, &argv, secs, env, None)? {
         None => Err(format!("git {} ran past {} seconds", args[0], secs)),
         Some((code, out)) if code == 0 || also.contains(&code) => Ok((code, out)),
         Some((code, _)) => Err(format!("git {} exited {}", args[0], code)),
@@ -45,10 +54,19 @@ fn git(top: &str, args: &[&str], also: &[i32], secs: u64) -> Result<(i32, Vec<u8
 }
 
 // spec: context-kit/SPEC.md §The clear verdict — what counts as changed is named here, so no setting of
-// the repository's hides a submodule that moved, and untracked files inside one do not count
+// the repository's hides a submodule that moved, and untracked files inside one do not count; in another
+// project's repository a submodule's files are not read, since its own config could name a program for that
 fn status(top: &str, secs: u64) -> Result<Vec<Status>, String> {
-    let argv = ["status", "--porcelain", "-z", "--untracked-files=normal", "--ignore-submodules=untracked"];
-    git(top, &argv, &[], secs).map(|(_, out)| listing::status_shown(&out))
+    let (set, submodules) = match hook::other_project() {
+        None => (Vec::new(), "--ignore-submodules=untracked"),
+        Some(_) => {
+            let (_, listed) = git(top, quiet::FILTERS, &[1], secs)?;
+            let set = quiet::unfiltered(&listed).ok_or("a content filter of this repository cannot be turned off")?;
+            (set, "--ignore-submodules=dirty")
+        }
+    };
+    let argv = ["status", "--porcelain", "-z", "--untracked-files=normal", submodules];
+    git_with(top, &set, &argv, &[], secs).map(|(_, out)| listing::status_shown(&out))
 }
 
 fn open_operations(git_dir: &Path) -> Result<Vec<&'static str>, String> {

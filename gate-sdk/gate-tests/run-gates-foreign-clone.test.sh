@@ -180,6 +180,8 @@ arm_config() {  # $1=repository — a dirty tree whose config names a program on
     git -C "$tmp/$1" config filter.f.clean "$tmp/git-program"
     git -C "$tmp/$1" config core.hooksPath "$tmp/git-hooks"
     git -C "$tmp/$1" config diff.external "$tmp/git-program"
+    git -C "$tmp/$1" config gpg.program "$tmp/git-program"
+    git -C "$tmp/$1" config log.showSignature true
 }
 marker "$tmp/git-program" git-program
 marker "$tmp/git-hooks/post-index-change" git-hook
@@ -191,12 +193,23 @@ quiet_git "$tmp/armed" add -A && quiet_git "$tmp/armed" commit -m seed
 quiet_git "$tmp" clone --bare "$tmp/armed" "$tmp/armed/embedded"
 git -C "$tmp/armed/embedded" config core.bare false
 git -C "$tmp/armed/embedded" config core.worktree .
+signature='gpgsig -----BEGIN PGP SIGNATURE-----\n \n x\n -----END PGP SIGNATURE-----'
+signed="$(git -C "$tmp/armed" cat-file commit HEAD | awk -v s="$signature" '{ print } /^committer / { print s }' | git -C "$tmp/armed" hash-object -t commit -w --stdin)"
+quiet_git "$tmp/armed" update-ref --create-reflog -m kept refs/stash "$signed" || note stash "no signed stash entry was written"
 arm_config armed
 arm_config armed/embedded
+rm -f "$tmp/ran"
+git -C "$tmp/armed" stash list >/dev/null 2>&1
+[[ "$(ran)" == *git-* ]] || note armed-stash-control "a plain stash listing starts none, so its case proves nothing"
+# spec: context-kit/SPEC.md §The clear verdict — the brief reads the worktree only under a posture
+printf 'CONTEXT_KIT_HANDOVER = clear\n' >>"$tmp/own/scripts/context-config.knobs"
 members="$("$PINNED" --hook no-such-member </dev/null 2>&1 | sed -n 's/.*this binary carries: //p')"
 [[ "$members" == *session-context* ]] || note members "no roster: $members"
 for r in armed armed/embedded; do
     touch "$tmp/$r"/api/src/a 2>/dev/null
+    fire "$r" own "{\"hook_event_name\":\"SessionStart\",\"source\":\"startup\",\"cwd\":\"$tmp/$r\"}" --hook session-context >/dev/null
+    grep -q $'^fact\trepo\t' "$tmp/out" || note "armed-$r-brief" "the brief read no worktree, so its case proves nothing: $(head -c 300 "$tmp/out")"
+    [[ "$(ran)" != *git-* ]] || note "armed-$r-brief" "git started a program of the repository: $(ran)"
     for m in ${members//,/}; do
         fire "$r" own "{\"hook_event_name\":\"PreToolUse\",\"source\":\"startup\",\"cwd\":\"$tmp/$r\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"git checkout -- . ; git reset --hard\"}}" --hook "$m" >/dev/null
         [[ "$(ran)" != *git-* ]] || note "armed-$r-$m" "git started a program of the repository: $(ran)"

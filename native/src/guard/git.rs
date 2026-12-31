@@ -113,24 +113,24 @@ pub fn ask(dir: &str, args: &[&str]) -> Option<String> {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — with the programs a repository's own config names turned
 // off, since the call judged may name any repository
+pub const QUIET: &[&str] = &[
+    "--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "log.showSignature=false",
+];
+pub const QUIET_ENV: &[(&str, &str)] = &[("GIT_NO_LAZY_FETCH", "1"), ("GIT_ALLOW_PROTOCOL", "")];
+
 fn asked(dir: &str, args: &[&str]) -> Option<proc::Completed> {
-    const QUIET: &[&str] = &[
-        "--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "log.showSignature=false",
-    ];
-    let set = [("GIT_NO_LAZY_FETCH", "1"), ("GIT_ALLOW_PROTOCOL", "")].map(|(k, v)| (k.to_string(), v.to_string()));
+    let set: Vec<(String, String)> = QUIET_ENV.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
     let env = proc::ChildEnv { set: &set, unset: proc::GIT_REPO_LOCATORS, cwd: None };
     proc::run_with_stdin_in(&programs::GIT, &[&["-C", dir], QUIET, args].concat(), b"", &env).ok()
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the settings that blank each content filter the repository's
 // own config names, which a comparison would run; `None` where one cannot be blanked
-fn unfiltered(dir: &str) -> Option<Vec<String>> {
-    let done = asked(dir, &["config", "-z", "--show-scope", "--name-only", "--get-regexp", r"^filter\..*\.(clean|process)$"])?;
-    if done.code() == Some(1) {
-        return Some(Vec::new());
-    }
+pub const FILTERS: &[&str] = &["config", "-z", "--show-scope", "--name-only", "--get-regexp", r"^filter\..*\.(clean|process)$"];
+
+pub fn unfiltered(listed: &[u8]) -> Option<Vec<String>> {
     let mut out = Vec::new();
-    for pair in crate::listing::decode(done.stdout()?).ok()?.chunks(2) {
+    for pair in crate::listing::decode(listed).ok()?.chunks(2) {
         let [scope, key] = pair else { return None };
         let driver = key.rsplit_once('.')?.0;
         if matches!(scope.as_str(), "local" | "worktree") {
@@ -146,7 +146,8 @@ fn unfiltered(dir: &str) -> Option<Vec<String>> {
 // spec: guard-kit/SPEC.md §The generic ruleset — a question that compares the work tree's files, with those
 // filters off
 pub fn compared(dir: &str, args: &[&str]) -> Option<String> {
-    let filters = unfiltered(dir)?;
+    let listed = asked(dir, FILTERS)?;
+    let filters = if listed.code() == Some(1) { Vec::new() } else { unfiltered(listed.stdout()?)? };
     ask(dir, &[&filters.iter().map(String::as_str).collect::<Vec<_>>(), args].concat())
 }
 
