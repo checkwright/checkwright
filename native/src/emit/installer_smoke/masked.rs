@@ -439,7 +439,9 @@ pub(super) fn jq_less(state: &mut Run) -> Step {
         )));
     }
     let payload = r#"{"tool_name":"Bash","tool_input":{"command":"cat one.md two.md"}}"#;
-    let done = in_consumer_fed(&programs::CHECKWRIGHT_GATES.at(bin_path), &["--hook", "shell-guard"], &set, &c2, payload.as_bytes())?;
+    let mut wired = set.clone();
+    wired.push((crate::hook::binding::PROJECT_DIR_VAR.to_string(), c2.clone()));
+    let done = in_consumer_fed(&programs::CHECKWRIGHT_GATES.at(bin_path), &["--hook", "shell-guard"], &wired, &c2, payload.as_bytes())?;
     let (o, e) = done.streams();
     let said = format!("{}{}", text(o), text(e));
     if done.failure_report().is_some() || !said.contains(r#""permissionDecision":"allow""#) {
