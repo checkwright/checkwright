@@ -5,3 +5,4 @@
 ---
 
 guard-everywhere-pass scope a14aa30d 2026-12-31 cd490b0b8
+guard-everywhere-pass spec acd615bf 2026-12-31 d78c59d8f
