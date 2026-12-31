@@ -739,7 +739,7 @@ pub fn run(args: &[String]) -> i32 {
     crate::walk::set_project_token(parsed.as_ref().ok().and_then(|t| t.project));
     let top = crate::walk::toplevel_opt();
     let held = match &top {
-        Ok(Some(top)) if row.is_some_and(|r| r.3 == "guard-kit") => enter_project(top),
+        Ok(Some(top)) if row.is_some_and(follows_project) => enter_project(top),
         _ => Ok(()),
     };
     if let Err(refusal) = held.and_then(|()| crate::walk::designation().map(drop)) {
@@ -793,7 +793,13 @@ pub fn run(args: &[String]) -> i32 {
 
 static OTHER_PROJECT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
-// spec: guard-kit/SPEC.md §Layout and configuration — a guard-kit member in a repository that is not the
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the members that keep the project's configuration
+// in another repository: guard-kit's, and each with a knob naming a program to run
+fn follows_project(row: &Row) -> bool {
+    row.3 == "guard-kit" || row.2.iter().any(|k| k.ends_with("_CMD") || k.ends_with("_COMMANDS"))
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — such a member in a repository that is not the
 // project the harness names takes its configuration from that project
 fn enter_project(top: &str) -> Result<(), String> {
     let named = std::env::var(binding::PROJECT_DIR_VAR).ok().filter(|p| !p.is_empty());
@@ -807,6 +813,21 @@ fn enter_project(top: &str) -> Result<(), String> {
 // call is judged in another repository
 pub fn other_project() -> Option<&'static str> {
     OTHER_PROJECT.get().map(String::as_str)
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a relative path of that project's configuration
+// answers against it there, and stands as spelled everywhere else
+pub fn at_project(value: &str) -> String {
+    match other_project() {
+        Some(p) if !value.is_empty() => crate::walk::abs_against(p, value),
+        _ => value.to_string(),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a configured command's first word, a path where it
+// holds a separator and a name on `PATH` otherwise
+pub fn program_at_project(head: &str) -> String {
+    if head.contains(['/', '\\']) { at_project(head) } else { head.to_string() }
 }
 
 fn no_member(member: &str) -> i32 {
@@ -960,6 +981,15 @@ mod tests {
             assert_eq!(sys, serde_json::json!({"systemMessage": "t"}));
         }
         assert_eq!(decline("m", "r", None), 0);
+    }
+
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — the members outside guard-kit that keep the
+    // project's configuration in another repository, each with a knob naming a program
+    #[test]
+    fn a_member_with_a_program_knob_follows_the_project() {
+        let followers: Vec<&str> =
+            HOOKS.iter().filter(|r| r.3 != "guard-kit" && follows_project(r)).map(|r| r.0).collect();
+        assert_eq!(followers, ["agent-budget-guard", "agent-context", "subagent-stop-liveness", "session-context"]);
     }
 
     fn called(json: &str) -> Payload {

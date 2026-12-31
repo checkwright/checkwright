@@ -80,7 +80,12 @@ fi
 
 # spec: gate-sdk/SPEC.md §run-gates — the binary located and exec'd with the environment this process already carries. $ARM_UNAVAILABLE_STATUS is the status a *dispatch* failure exits — 3, a tool error, for every arm whose verdict a battery or a session reads, 0 for a harness-integration arm gating a user action, which §The non-gate arm rules must decline rather than wedge the session
 exec_arm() {
-    local bin why=''
+    local bin why='' here="$PWD" project=''
+    # spec: gate-sdk/SPEC.md §The harness-integration arm — in a repository that is not the session's project, a hook's binary and its knob files are the project's
+    # harness-binding: the project directory the shipped harness names to its hooks
+    if [[ "$1" == --hook ]] && project="$(gate_other_project "${CLAUDE_PROJECT_DIR:-}")"; then
+        cd "$project" 2>/dev/null || cd /
+    fi
     if [[ "$ARM_UNAVAILABLE_STATUS" -eq 0 ]]; then
         bin="$(gate_harness_bin)"
     else
@@ -99,6 +104,10 @@ exec_arm() {
             printf '{"systemMessage":"run-gates: the gate binary is absent or not executable, so every hook guard in this tree is off and each guarded call is allowed. %s"}\n' "$(gate_absent_bin_remedy)"
         fi
         exit "$ARM_UNAVAILABLE_STATUS"
+    fi
+    if [[ -n "$project" ]]; then
+        gate_path_rooted "$bin" || bin="$PWD/$bin"
+        cd "$here" || exit "$ARM_UNAVAILABLE_STATUS"
     fi
     exec "$bin" "$@"
 }

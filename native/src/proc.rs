@@ -837,13 +837,7 @@ pub enum BoundedError {
 
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — `run` under a wall-clock bound, the
 // one shape `run` cannot carry: a hook member calling a consumer-named reader must not hang a turn
-// on it. `Ok(None)` is the bound expiring, `timeout(1)`'s 124 without the optional program.
-pub fn run_bounded(program: &Program, args: &[&str], secs: u64) -> Result<Option<i32>, BoundedError> {
-    run_bounded_in(program, args, None, secs)
-}
-
-// spec: delegation-kit/SPEC.md §The keyed verdict — `run_bounded` from a named working directory:
-// a consumer's producer argv is spawned from the toplevel
+// on it. `Ok(None)` is the bound expiring, `timeout(1)`'s 124; a `cwd` of none is the parent's own.
 pub fn run_bounded_in(
     program: &Program,
     args: &[&str],
@@ -1654,7 +1648,7 @@ pub(crate) mod kernel32 {
     }
 }
 
-// spec: lifecycle-kit/SPEC.md §The ruling-staleness probe — `run_bounded` for a caller that needs
+// spec: lifecycle-kit/SPEC.md §The ruling-staleness probe — `run_bounded_in` for a caller that needs
 // the child's *output* and not only its code. Capture goes to a file, not a pipe: a poll loop and a
 // filled pipe buffer deadlock each other. `Ok(None)` is the bound expiring.
 // spec: drift-kit/SPEC.md §The agent-selection probe — `cwd`, where given, is the child's own
@@ -1850,7 +1844,7 @@ fn reaped_already(e: &std::io::Error) -> bool {
     e.raw_os_error() == Some(libc::ECHILD)
 }
 
-// spec: delegation-kit/SPEC.md §The foreign-vendor run — `run_bounded` with a working directory, a
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — `run_bounded_in` with a working directory, a
 // file as stdin and a file for each output stream: the run's files are its return value, so they are
 // written where the caller names them rather than captured
 pub struct Redirect<'a> {

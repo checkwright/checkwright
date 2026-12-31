@@ -776,13 +776,12 @@ Config is a **knob file**: copy `templates/guard-config.knobs` into the gates di
 
 **In another repository, a hook of this kit keeps the configuration of the session's project.** This holds where the harness names a project to its hooks and the working directory's repository is neither that project nor a linked work tree of it. *A downloaded repository's own knob file could otherwise switch refusals off, or name a program of its own to run on each call.*
 
-- **The knobs** are the project's, as under a designation naming it (gate-sdk/SPEC.md §Layout and configuration). So are the logs and the relative scratch members.
+- **The knobs** are the project's, as under a designation naming it (gate-sdk/SPEC.md §Layout and configuration). So is the gate binary (gate-sdk/SPEC.md §The harness-integration arm), and so are the logs and the relative scratch members.
 - **The rule commands** `GUARD_KIT_CONSUMER_RULES_CMD` and `GUARD_KIT_TOOL_RULES_CMD` name start at the project's toplevel, and their relative paths resolve there.
 - **The subject** stays the repository the call acts on: every rule judges there, and the grant is withheld (§The generic ruleset).
 - **The order.** A `--project` token or `GATE_SDK_PROJECT` comes first, then the marker of the session's project, then the project itself. The other repository's marker is not read.
 - **A refused read** is each member's own, as in the project. A named project that is no directory refuses at exit 2.
 - **With no project named**, the working directory's repository supplies the configuration.
-- **Honest limit.** The rule starts inside the gate binary. `run-gates.sh` first looks for the binary in the working directory's repository, so a hook wired through it runs whatever program that repository holds there. A hook wired to the project's binary by its path does not.
 
 These knobs hold the consumer's own vocabulary: `GUARD_KIT_BREADTH_PROBES`, `GUARD_KIT_DOOR_ROOTS`, `GUARD_KIT_BREADTH_DECLARED`, `GUARD_KIT_PRIOR_ART_ROOTS` and `GUARD_KIT_PRIOR_ART_MAP`. The kit ships no default entry for any of them, because which command is bad, which surface is governed, which breadth is intended, which directories hold past evidence and which verbs name a procedure are the consumer's facts, never the kit's (gate-sdk/SPEC.md §The provenance seam). A default root would also publish a path. Each defaults empty, and empty turns its feature off. Knobs, with this repo's layout as defaults:
 

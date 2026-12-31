@@ -111,6 +111,10 @@ const CEILING: &str = "GIT_CEILING_DIRECTORIES";
 const LOCAL: &str = "scripts/gate-sdk-config.local.knobs";
 const TRACKED: &str = "scripts/gate-sdk-config.knobs";
 const LOCK: &str = "checkwright.lock";
+// harness-binding: the project directory the shipped harness names to its hooks
+const PROJECT_ENV: &str = "CLAUDE_PROJECT_DIR";
+const NESTED_TRACKED: &str = "sub/scripts/gate-sdk-config.knobs";
+const ELSEWHERE: &[(&str, &str)] = &[(PROJECT_ENV, "..")];
 const CRATE: &str = "native/Cargo.toml";
 
 const fn absent(
@@ -520,6 +524,33 @@ const CORPUS: &[Case] = &[
         linked: Linked::MainBare,
         ..absent("", &[], &[], ABSENT)
     },
+    Case {
+        name: "--hook in a repository that is not the named project, its knob file naming a binary",
+        start: "sub",
+        nested: Nested::Repo,
+        argv: &["--hook", "escalation-guard"],
+        stdin: QUESTION,
+        env: ELSEWHERE,
+        expect_code: 0,
+        expect_stdout: Stdout::SystemMessage,
+        ..absent("", &[], &[(NESTED_TRACKED, "GATE_SDK_NATIVE_BIN=from-clone/gates\n")], "./native/target/release/checkwright-gates")
+    },
+    Case {
+        name: "--hook in a repository the named project is",
+        argv: &["--hook", "escalation-guard"],
+        stdin: QUESTION,
+        env: &[(PROJECT_ENV, ".")],
+        expect_code: 0,
+        expect_stdout: Stdout::SystemMessage,
+        ..absent("", &[], &[(TRACKED, "GATE_SDK_NATIVE_BIN=from-tracked/gates\n")], "./from-tracked/gates")
+    },
+    Case {
+        name: "another arm in a repository that is not the named project",
+        start: "sub",
+        nested: Nested::Repo,
+        env: ELSEWHERE,
+        ..absent("", &[], &[(NESTED_TRACKED, "GATE_SDK_NATIVE_BIN=from-clone/gates\n")], "./from-clone/gates")
+    },
 ];
 
 const UNIX_CORPUS: &[Case] = &[
@@ -616,7 +647,7 @@ fn check() -> Result<bool, String> {
         let dir = scratch.join(format!("case-{:02}", i));
         let (stub_arg, twin_arg) = prepare(case, &dir, &sdk, &stub, &twin, Path::new(&exe))?;
         let mut ceiling = forward_slashed(scratch.display().to_string());
-        let mut set: Vec<(String, String)> = Vec::new();
+        let mut set: Vec<(String, String)> = vec![(PROJECT_ENV.to_string(), String::new())];
         for (k, v) in case.env {
             if *k == CEILING {
                 ceiling = format!("{}{}{}", v, if cfg!(windows) { ';' } else { ':' }, ceiling);

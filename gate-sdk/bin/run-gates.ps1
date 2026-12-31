@@ -264,6 +264,41 @@ function Test-Runnable {
     return $true
 }
 
+function Set-LookupDir {
+    param([string] $Path)
+    Set-Location -LiteralPath $Path
+    [Environment]::CurrentDirectory = $Path
+}
+
+function Get-GitAnswer {
+    param([string] $Query)
+    try { return [string] (& git rev-parse $Query 2>$null) } catch { return '' }
+}
+
+# spec: gate-sdk/SPEC.md §lib/gate.sh — gate_other_project, re-held here because the library is bash: the toplevel of the project a harness names, where the working directory's repository is neither it nor a linked worktree of it; $null otherwise
+function Get-OtherProject {
+    param([string] $Named)
+    if (-not $Named -or [string]::Equals($Named, $here, $cmp)) { return $null }
+    $held = @{}
+    foreach ($n in 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR') {
+        $held[$n] = [Environment]::GetEnvironmentVariable($n)
+        [Environment]::SetEnvironmentVariable($n, $null)
+    }
+    try {
+        $ours = Resolve-GitDir (Get-GitAnswer '--git-common-dir')
+        if (-not (Test-Path -LiteralPath $Named -PathType Container)) { return $Named }
+        Set-LookupDir (Resolve-Path -LiteralPath $Named).ProviderPath
+        $theirs = Resolve-GitDir (Get-GitAnswer '--git-common-dir')
+        if ($theirs -and $ours -and [string]::Equals($theirs, $ours, $cmp)) { return $null }
+        $top = Get-GitAnswer '--show-toplevel'
+        if ($top) { return $top }
+        return (Get-Location).ProviderPath
+    } finally {
+        Set-LookupDir $here
+        foreach ($n in $held.Keys) { [Environment]::SetEnvironmentVariable($n, $held[$n]) }
+    }
+}
+
 # spec: gate-sdk/SPEC.md §lib/gate.sh — _gate_main_checkout_bin: inside a linked worktree whose common dir is <main>/.git, the main checkout's own resolution of the knob, rooted; $null otherwise
 function Get-MainCheckoutBin {
     param([string] $Default)
@@ -276,13 +311,12 @@ function Get-MainCheckoutBin {
     if (-not $cd -or -not $gd -or [string]::Equals($gd, $cd, $cmp)) { return $null }
     if ((Split-Path -Leaf $cd) -cne '.git') { return $null }
     $main = Split-Path -Parent $cd
-    Set-Location -LiteralPath $main
-    [Environment]::CurrentDirectory = $main
+    $back = (Get-Location).ProviderPath
+    Set-LookupDir $main
     try {
         $b = Get-NativeBinSpelled -Default $Default
     } finally {
-        Set-Location -LiteralPath $here
-        [Environment]::CurrentDirectory = $here
+        Set-LookupDir $back
     }
     if ([System.IO.Path]::IsPathRooted($b)) { return $b }
     return (Join-Path $main $b)
@@ -361,8 +395,16 @@ function Resolve-VerdictLink {
 }
 
 $defaultBin = "native/target/release/checkwright-gates$exeSuffix"
+# spec: gate-sdk/SPEC.md §The harness-integration arm — in a repository that is not the session's project, a hook's binary and its knob files are the project's
+# harness-binding: the project directory the shipped harness names to its hooks
+$project = if ($lead -ceq '--hook') { Get-OtherProject $env:CLAUDE_PROJECT_DIR } else { $null }
+if ($project) {
+    if (-not (Test-Path -LiteralPath $project -PathType Container)) { $project = [System.IO.Path]::GetPathRoot($here) }
+    Set-LookupDir $project
+}
+$lookup = (Get-Location).ProviderPath
 $bin = Get-NativeBinSpelled -Default $defaultBin
-$exe = if ([System.IO.Path]::IsPathRooted($bin)) { $bin } else { Join-Path $here $bin }
+$exe = if ([System.IO.Path]::IsPathRooted($bin)) { $bin } else { Join-Path $lookup $bin }
 $runnable = Test-Runnable $exe
 # spec: gate-sdk/SPEC.md §The harness-integration arm — a fail-open arm, and only one, asks the main checkout before it declines
 $why = ''
@@ -385,7 +427,7 @@ if (-not $runnable) {
     # spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_absent_bin_remedy`'s twin: a checkwright.lock recording a version decides first, then the crate, then neither
     $lockVersion = ''
     $lockUntracked = $false
-    $lockFile = Join-Path $here 'checkwright.lock'
+    $lockFile = Join-Path $lookup 'checkwright.lock'
     if (Test-Path -LiteralPath $lockFile -PathType Leaf) {
         foreach ($l in @(Get-Content -LiteralPath $lockFile)) {
             if ($l -ceq '  "binary": "untracked"' -or $l -ceq '  "binary": "untracked",') {
@@ -426,5 +468,6 @@ if (-not $runnable) {
     exit $unavailable
 }
 
+Set-LookupDir $here
 & $exe @argv
 exit $LASTEXITCODE

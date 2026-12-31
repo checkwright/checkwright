@@ -152,6 +152,19 @@ _gate_main_checkout_bin() {
     printf '%s\n' "$b"
 }
 
+# spec: gate-sdk/SPEC.md §lib/gate.sh — where the working directory's repository is neither the project a harness names to its hooks nor a linked worktree of it, that project's toplevel, or the directory as named where git answers none; returns 1 emitting nothing anywhere else, and spawns nothing where the two paths are one spelling
+gate_other_project() {  # <named project>
+    local named="$1" theirs
+    [[ -n "$named" && "$named" != "$PWD" ]] || return 1
+    (
+        unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR CDPATH
+        _gop_common() { cd -P "$1" && cd "$(git rev-parse --git-common-dir || echo /dev/null)" && pwd -P; }
+        theirs="$(_gop_common "$named" 2>/dev/null)"
+        [[ -n "$theirs" && "$theirs" == "$(_gop_common "$PWD" 2>/dev/null)" ]] && exit 1
+        (cd "$named" && cd "$(git rev-parse --show-toplevel || echo /dev/null)" && pwd) 2>/dev/null || printf '%s\n' "$named"
+    )
+}
+
 # spec: gate-sdk/SPEC.md §lib/gate.sh — the binary a harness-integration arm runs: the local door when executable; else, inside a linked worktree, the main checkout's binary when executable; else the local door unchanged
 gate_harness_bin() {
     local door b

@@ -6,7 +6,7 @@ use crate::guard::host::{self, Host};
 use crate::guard::{confinement, Verdict, NOTE_KEY};
 use crate::hook::binding::{TOOL_MONITOR, TOOL_NAME, WORKING_DIR};
 use crate::hook::{self, Payload};
-use crate::{proc, programs, walk};
+use crate::{proc, programs};
 use serde_json::Value;
 use std::io::Write;
 
@@ -149,12 +149,8 @@ fn refused(e: &str) -> i32 {
 pub(crate) fn consumer_stage(knob: &'static str, argv: &[String], input: &[u8]) -> Stage {
     let Some((head, rest)) = argv.split_first() else { return Stage::Pass };
     let args: Vec<&str> = rest.iter().map(String::as_str).collect();
-    let project = hook::other_project();
-    let program = match project {
-        Some(p) if head.contains(['/', '\\']) => programs::Program::consumer(knob, walk::abs_against(p, head)),
-        _ => programs::Program::consumer(knob, head.as_str()),
-    };
-    let env = proc::ChildEnv { cwd: project.map(std::path::Path::new), ..Default::default() };
+    let program = programs::Program::consumer(knob, hook::program_at_project(head));
+    let env = proc::ChildEnv { cwd: hook::other_project().map(std::path::Path::new), ..Default::default() };
     let named = argv.join(" ");
     let fault = |what: String| Stage::Fault(format!("`{}` {}", named, what));
     let done = match proc::run_with_stdin_in(&program, &args, input, &env) {

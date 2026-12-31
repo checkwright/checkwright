@@ -646,7 +646,7 @@ fn tree_free_inputs(run_dir: &str, log: &str, cmd: &[String]) -> Result<(), Stri
 // both the spawn and the refusal text: an empty knob is the DEFAULT and an override is its own argv,
 // the scratch dir appended.
 fn reader_argv(cmd: &[String], run_dir: &str) -> Option<Vec<String>> {
-    let Some(program) = cmd.first() else {
+    let Some(head) = cmd.first() else {
         let exe = crate::proc::self_image().ok()?;
         return Some(vec![
             exe.display().to_string(),
@@ -657,6 +657,7 @@ fn reader_argv(cmd: &[String], run_dir: &str) -> Option<Vec<String>> {
     // spec: delegation-kit/SPEC.md §The turn-end liveness hook — executability is the override's
     // resolution predicate: a first element naming no executable program cannot be spawned, so it
     // resolves to no reader at all.
+    let program = &hook::program_at_project(head);
     let runnable = if program.contains('/') || program.contains('\\') {
         proc::is_executable(std::path::Path::new(program))
     } else {
@@ -666,6 +667,7 @@ fn reader_argv(cmd: &[String], run_dir: &str) -> Option<Vec<String>> {
         return None;
     }
     let mut argv = cmd.to_vec();
+    argv[0] = program.clone();
     argv.push(run_dir.to_string());
     Some(argv)
 }
@@ -694,7 +696,8 @@ enum Reading {
 // row of the verdict table stays true of both.
 fn read_liveness(argv: &[String]) -> Reading {
     let args: Vec<&str> = argv[1..].iter().map(String::as_str).collect();
-    match proc::run_bounded(&reader_program(&argv[0]), &args, READER_BOUND_SECS) {
+    let project = hook::other_project().map(std::path::Path::new);
+    match proc::run_bounded_in(&reader_program(&argv[0]), &args, project, READER_BOUND_SECS) {
         Ok(Some(code)) => Reading::Exit(code),
         // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a timeout and a failed wait are
         // a reader that RAN and did not answer: `error`, which allows, so a refusal is only ever the

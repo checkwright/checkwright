@@ -736,12 +736,12 @@ fn sweep_dir(dir: &Path, root: bool, now: std::time::SystemTime, horizon: u64, s
     swept
 }
 
-// spec: context-kit/SPEC.md §The session-context hook — the scratch dir and the marker are both
-// resolved against the toplevel the member runs at, so the marker match compares two whole paths;
-// an observed run deletes nothing (gate-sdk/SPEC.md §The harness-integration arm)
+// spec: context-kit/SPEC.md §The session-context hook — the scratch dir and the marker resolve against
+// the toplevel the member runs at, or the project it follows in another repository, so the marker match
+// compares whole paths; an observed run deletes nothing (gate-sdk/SPEC.md §The harness-integration arm)
 fn sweep(k: &Knobs, observed: bool, now: std::time::SystemTime) -> String {
     let Some(horizon) = k.horizon else { return String::new() };
-    let Ok(here) = walk::cwd() else { return String::new() };
+    let Some(here) = hook::other_project().map(str::to_string).or_else(|| walk::cwd().ok()) else { return String::new() };
     let root = walk::abs_against(&here, &k.tmp_dir);
     let marker = walk::abs_against(&here, &k.role_file);
     let keep: Vec<String> = k.keep.iter().filter(|e| !e.contains('/')).cloned().collect();

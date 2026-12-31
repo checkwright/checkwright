@@ -72,11 +72,12 @@ struct Config {
 
 fn config() -> Result<Config, String> {
     let k = walk::knob_scalar;
+    let at = |v: String| crate::hook::at_project(&v);
     let paths = crate::hook::usage::paths()?;
     let cfg = Config {
-        usage_file: paths.usage_file,
-        cred_file: paths.cred_file,
-        account_config: paths.account_config,
+        usage_file: at(paths.usage_file),
+        cred_file: at(paths.cred_file),
+        account_config: at(paths.account_config),
         pause_pct: k("DELEGATION_KIT_PAUSE_PCT")?,
         pause_pct_7d: k("DELEGATION_KIT_PAUSE_PCT_7D")?,
         stale_age: k("DELEGATION_KIT_STALE_AGE")?,
@@ -84,7 +85,7 @@ fn config() -> Result<Config, String> {
         login_settle: int(&k("DELEGATION_KIT_LOGIN_SETTLE")?),
         refresh_cmd: walk::knob_array("DELEGATION_KIT_REFRESH_CMD")?,
         refresh_min_age: int(&k("DELEGATION_KIT_REFRESH_MIN_AGE")?),
-        history: k("DELEGATION_KIT_USAGE_HISTORY")?,
+        history: at(k("DELEGATION_KIT_USAGE_HISTORY")?),
         width: k("DELEGATION_KIT_FAN_WIDTH")?,
     };
     tree_free_reads(&cfg)?;
@@ -415,8 +416,8 @@ fn refresh(cfg: &Config, live: &str) {
         }
     }
     let args: Vec<&str> = rest.iter().map(String::as_str).collect();
-    let program = crate::programs::Program::consumer("DELEGATION_KIT_REFRESH_CMD", program.as_str());
-    let _ = proc::run(&program, &args);
+    let program = crate::programs::Program::consumer("DELEGATION_KIT_REFRESH_CMD", crate::hook::program_at_project(program));
+    let _ = proc::run_in(&program, &args, &[], crate::hook::other_project().map(std::path::Path::new));
 }
 
 // spec: delegation-kit/SPEC.md §usage-verdict — the rule itself, returning the verdict line and the
