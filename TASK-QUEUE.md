@@ -4,15 +4,17 @@
 
   **Set record**
 
-  **The proposed set (2027-01-01, scope, before the lead's ruling):** seven units, one theme: a reader meets a form in real use, does not know it, and answers as if nothing were there. Three are debt: `git-bash-paths-unread`, `untrusted-read-link-spelling` and `copied-session-transcripts`. Four are features for spec to author and promote: `top-level-session-price`, `manual-ops-named-session`, `typed-turn-census` and `hook-registration-behind-cd`.
+  **The unit set (2027-01-01, scope; lead decision, 2027-01-01):** seven units, one theme: a reader meets a form in real use, does not know it, and answers as if nothing were there. Three are debt, promoted: `git-bash-paths-unread`, `untrusted-read-link-spelling` and `copied-session-transcripts`. Four are features for spec to author and promote: `top-level-session-price`, `manual-ops-named-session`, `typed-turn-census` and `hook-registration-behind-cd`.
 
   **Build order (2027-01-01, scope):** three batches.
 
-  - **Batch A, the guard:** `git-bash-paths-unread`, then `untrusted-read-link-spelling`. Both change one path reader, and the guard stays within its 4,500 lines, so they pay for what they add.
+  - **Batch A, the guard:** `git-bash-paths-unread`, then `untrusted-read-link-spelling`. Both change one path reader.
   - **Batch B, beside A:** `copied-session-transcripts` first, since the three after it count over its scan. Then `top-level-session-price`, which builds the shared time cut, `manual-ops-named-session` and `typed-turn-census`.
   - **Batch C, beside A:** `hook-registration-behind-cd`. It lands before `typed-turn-census`, which also edits gate-sdk/SPEC.md.
 
-  **Cut line (2027-01-01, scope):** `hook-registration-behind-cd` drops first, then `typed-turn-census`. The other five stay.
+  **Cut line (2027-01-01, scope; lead decision, 2027-01-01):** `hook-registration-behind-cd` drops first, then `typed-turn-census`. The other five stay. No push is spent mid-iteration.
+
+  **The guard's lines (lead decision, 2027-01-01):** native/src/guard/ stays within 4,500 lines, so a guard unit pays there for what it adds. A new case may go to guard-kit/guard-tests/cases.tsv or guard-kit/gate-tests/. No existing test moves out only to free lines, and a build that cannot pay escalates.
 
   **Release hold (lead-relayed, 2027-01-01):** no tag until the lead has read the adopter's trial counts, due 2027-01-02. Work is not held.
 
@@ -21,6 +23,38 @@
 ## New Features
 
 ## Technical Debt
+
+### git-bash-paths-unread
+
+On Windows the shell guard misses two spellings of a path that Git Bash accepts. Both were read from the source and not run on Windows.
+
+- **A mount other than a drive**, `/tmp` and `/usr` among them. `delete_root` reads a path under one from the drive's own root, where it is normally absent, so a recursive delete of a repository there passes. The path fold's stated limit says so.
+- **A drive, `/c/…`,** in rule `untrusted_bundle_read` and the prior-art advisory. Their shared path reader never folds it, so a read of `/c/Users/<name>/Downloads/x` lies under no root that `~/Downloads` names, and it passes.
+
+**Deliverable:** debt: the second fold first, for the shell half alone, since a file tool names native paths, held by a crate test that takes the host as a parameter. For the first, map the user's temp directory, which costs no spawn, then rule whether the other mounts are worth asking the shell for (`cygpath -m`, or `mount`).
+
+**Cost while deferred:** on Windows a clone with unsaved work under `/tmp` is lost to one command, and a downloaded file is read unrefused in that spelling. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from two inbox bullets, not fixed at the drain: each moves a verdict from pass to refuse. Owner lookup: `Git Bash`, `cygpath`, `/tmp` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset and §Untrusted downloads.
+
+### untrusted-read-link-spelling
+
+A read of an untrusted download passes where a link spells the call. `untrusted_bundle_read` holds a relative root under the project as spelled and as resolved, but the word only as the call spells it.
+
+- **A relative root.** Three calls pass, each run on Linux: a plain project read by an absolute path through a link to it; one opened through a link, the payload naming its `cwd` by that link; and a project designated by its resolved path, the payload `cwd` naming it by a link.
+- **A link to the root itself.** `cat <link>/.` passes where the link leads to `~/Downloads` and `cat ~/Downloads` is refused, run at the scope of 2027-01-01.
+
+`untrusted-read-guard` and the prior-art advisory compare the same way, read from the source.
+
+**Deliverable:** debt: ask the word in both spellings too, as confinement asks a spelled and a landing path, in the one path reader the three share. A unix test holds each call. guard-kit/SPEC.md §Untrusted downloads states both spellings.
+
+**Cost while deferred:** a downloaded file is read unrefused through a link, on every host. A quarter of a build session beside [git-bash-paths-unread](#git-bash-paths-unread), inferred. Filed 2027-01-01 at scope from its inbox bullet of 2027-01-01, met after guard-everywhere-pass' close, not fixed inline: it moves a verdict from pass to refuse. Owner lookup: `untrusted_bundle_read`, `link` in this file and the disposed-findings record: [git-bash-paths-unread](#git-bash-paths-unread) owns the drive spelling in the same reader and not links; owner guard-kit/SPEC.md §Untrusted downloads.
+
+### copied-session-transcripts
+
+The harness can copy a session whole into a second session id, its subagent transcripts byte for byte the same, and an arm that reads every transcript counts each record again. 22 such agent transcripts and one top-level pair were found on this project by their shared message ids. `--emit compaction-census --all` counts a made-up copied pair twice, run at the scope of 2027-01-01. `--cache-ttl`, the failure census and the stage-economics feed read the same listing, read from the source. The agent copies still stand at 22, each pair byte for byte the same. The top-level pair shares 30 message ids and is not byte-identical, so a test on bytes does not reach it. The task join is not affected, since a key reaches one copy.
+
+**Deliverable:** debt: the shared transcript scan keeps one of two transcripts of one agent id with the same bytes and prints how many it left out, with a copied pair as its case. It drops byte-identical agent copies only (lead decision, 2027-01-01). The top-level pair is [top-level-session-price](#top-level-session-price)'s, whose report would count it twice.
+
+**Cost while deferred:** a project-wide spend or compaction figure is too high by each copy. A quarter of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not fixed at the drain, since it moves four arms' figures. Owner lookup: `copied session`, `transcript scan` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
 
 ## Deferred
 
@@ -178,7 +212,7 @@ The Spec Kit extension is listed in Spec Kit's community catalog, which is disco
 
 Operator direction, 2026-12-06: the problem-and-probe framing release notes carry (installer/SPEC.md §The upgrade contract) extends to the public documentation, so a project considering adoption sees, per kit or feature, the problems it solves with an example, beside the probe a release note carries. Cut from problem-probe-pass' set by lead decision under the budget, not a ruling.
 
-**Deliverable:** feature, design-pending: where each kit's or feature's problem statement and example live on the site (docs/site-architecture.md), which source owns them so a page and a note do not restate each other, and a check if one is owed.
+**Deliverable:** feature, design-pending: where each kit's or feature's problem statement and example live on the site (docs/site-architecture.md), which source owns them so a page and a note do not restate each other, and a check if one is owed. Suggested lead of a docs iteration next (lead decision, 2027-01-01).
 
 **Cost while deferred:** an evaluator reads what each kit does, never which of its own problems it answers. About a build session, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close. Owner lookup: `problem example` in this file and the disposed-findings record, none; owner docs/site-architecture.md.
 
@@ -211,16 +245,6 @@ Adopters and this project under-adopt shipped features, and convention capture d
 **Draft catalog format (operator direction, 2026-12-16, on lead proposal):** sent to one adopter, non-binding. Schema `failure-pattern-catalog/v1`: product, product_version, and patterns of id, symptom, probe (on: operator-turn, agent-text, tool-call or tool-result; match; exclude), addressed_by, since, fix, product_fault. **Adopter input for the spec:** a second, opt-in probe form for adopted-but-never-run, naming a read-only product command (fixed argv, no shell, a timeout, a closed JSON answer, a failure read as unknown); a dialect without lookaround or backreferences, its match per line or whole text stated; a hook-output source, never counted as operator words; an optional `min_hits` per session, default 1; an optional tool name on tool-call. The adopter ships no entries until the spec lands.
 
 **First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster landed as `feature-adoption-audit`; whether an arm is used stays here.
-
-### copied-session-transcripts
-
-[cost: event/low] [surface: drift-kit]
-
-The harness can copy a session whole into a second session id, its subagent transcripts byte for byte the same, and an arm that reads every transcript counts each record again. 22 such agent transcripts and one top-level pair were found on this project by their shared message ids. `--emit compaction-census --all` counts a made-up copied pair twice, run at the scope of 2027-01-01. `--cache-ttl`, the failure census and the stage-economics feed read the same listing, read from the source. The agent copies still stand at 22, each pair byte for byte the same. The top-level pair shares 30 message ids and is not byte-identical, so a test on bytes does not reach it. The task join is not affected, since a key reaches one copy.
-
-**Deliverable:** debt: the shared transcript scan keeps one of two transcripts of one agent id with the same bytes and prints how many it left out, with a copied pair as its case. The top-level pair is ruled with it, and so is [top-level-session-price](#top-level-session-price), whose report would count that pair twice.
-
-**Cost while deferred:** a project-wide spend or compaction figure is too high by each copy. A quarter of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not fixed at the drain, since it moves four arms' figures. Owner lookup: `copied session`, `transcript scan` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
 
 ### rewrite-containment
 
@@ -324,7 +348,7 @@ No report prices a top-level session in a tree without stage stamps. Run on made
 - The output says that its rows never add to the stage log. It says too that they share no transcript with the task rows, whose report has no period.
 - They are not rows of `--task-economics`, which needs a key source, has no period and feeds the item limits.
 - Cases: the repro, the period cut, a price change inside the period, and a stamped tree unchanged.
-- A session copied whole under a second id counts twice, so [copied-session-transcripts](#copied-session-transcripts) is ruled with it.
+- No message is priced twice. Spec rules how a message id that two top-level sessions share is counted (lead decision, 2027-01-01), since [copied-session-transcripts](#copied-session-transcripts) drops byte-identical agent copies only.
 
 **Cost while deferred:** such a tree prices its leads through a scratch stamp file and a scratch log; the adopter ranked it third and nothing is blocked. One build session with a spec, under 450 lines, inferred. Filed 2026-12-30 by macos-stop-pass' close from its inbox bullet, not fixed at the drain: it is a feature. Re-verified by reading both arms. Owner lookup: `top-level session`, `stage-economics`, `price` in this file and the disposed-findings record, none on this; copied-session-transcripts owns the copies and not this report; owner drift-kit/SPEC.md §The stage-economics meter.
 
@@ -366,34 +390,6 @@ No drift-kit arm reports the turns a person typed into a session. The exclusions
 - User records with no origin mark are counted on a line of their own, and so are slash and shell commands.
 
 **Cost while deferred:** an adopter counts operator turns with a script of its own. [adoption-health-survey](#adoption-health-survey) needs the same reader. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it is a feature. Re-verified: no arm reads the mark. Owner lookup: `typed turn`, `origin.kind` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The compaction census, whose reader it shares.
-
-### git-bash-paths-unread
-
-[cost: event/high] [surface: guard-kit]
-
-On Windows the shell guard misses two spellings of a path that Git Bash accepts. Both were read from the source and not run on Windows.
-
-- **A mount other than a drive**, `/tmp` and `/usr` among them. `delete_root` reads a path under one from the drive's own root, where it is normally absent, so a recursive delete of a repository there passes. The path fold's stated limit says so.
-- **A drive, `/c/…`,** in rule `untrusted_bundle_read` and the prior-art advisory. Their shared path reader never folds it, so a read of `/c/Users/<name>/Downloads/x` lies under no root that `~/Downloads` names, and it passes.
-
-**Deliverable:** debt: the second fold first, for the shell half alone, since a file tool names native paths, held by a crate test that takes the host as a parameter. For the first, map the user's temp directory, which costs no spawn, then rule whether the other mounts are worth asking the shell for (`cygpath -m`, or `mount`).
-
-**Cost while deferred:** on Windows a clone with unsaved work under `/tmp` is lost to one command, and a downloaded file is read unrefused in that spelling. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from two inbox bullets, not fixed at the drain: each moves a verdict from pass to refuse. Owner lookup: `Git Bash`, `cygpath`, `/tmp` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset and §Untrusted downloads.
-
-### untrusted-read-link-spelling
-
-[cost: event/low] [surface: guard-kit]
-
-A read of an untrusted download passes where a link spells the call. `untrusted_bundle_read` holds a relative root under the project as spelled and as resolved, but the word only as the call spells it.
-
-- **A relative root.** Three calls pass, each run on Linux: a plain project read by an absolute path through a link to it; one opened through a link, the payload naming its `cwd` by that link; and a project designated by its resolved path, the payload `cwd` naming it by a link.
-- **A link to the root itself.** `cat <link>/.` passes where the link leads to `~/Downloads` and `cat ~/Downloads` is refused, run at the scope of 2027-01-01.
-
-`untrusted-read-guard` and the prior-art advisory compare the same way, read from the source.
-
-**Deliverable:** debt: ask the word in both spellings too, as confinement asks a spelled and a landing path, in the one path reader the three share. A unix test holds each call. guard-kit/SPEC.md §Untrusted downloads states both spellings.
-
-**Cost while deferred:** a downloaded file is read unrefused through a link, on every host. A quarter of a build session beside [git-bash-paths-unread](#git-bash-paths-unread), inferred. Filed 2027-01-01 at scope from its inbox bullet of 2027-01-01, met after guard-everywhere-pass' close, not fixed inline: it moves a verdict from pass to refuse. Owner lookup: `untrusted_bundle_read`, `link` in this file and the disposed-findings record: [git-bash-paths-unread](#git-bash-paths-unread) owns the drive spelling in the same reader and not links; owner guard-kit/SPEC.md §Untrusted downloads.
 
 ### link-delete-refused
 
