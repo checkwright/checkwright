@@ -188,7 +188,7 @@ const fn elsewhere(
         nested,
         argv,
         stdin: QUESTION,
-        env: &[(PROJECT_ENV, "..")],
+        env: &[(PROJECT_ENV, "{case}")],
         expect_code,
         expect_stdout,
         ..absent(name, &[], &[("sub/scripts/gate-sdk-config.knobs", FROM_CLONE), ("tree/scripts/gate-sdk-config.knobs", FROM_CLONE)], expect_text)
@@ -590,7 +590,7 @@ const CORPUS: &[Case] = &[
     elsewhere("--statusline in a repository that is not the named project", Nested::Repo, &["--statusline"], 0, Stdout::Empty, THE_PROJECTS),
     Case {
         name: "--hook in a subdirectory of the named project",
-        env: &[(PROJECT_ENV, ".")],
+        env: &[(PROJECT_ENV, "{case}/sub")],
         ..elsewhere("", Nested::None, HOOK, 0, Stdout::SystemMessage, "{leaf}/native/target/release/checkwright-gates")
     },
     Case {
@@ -602,7 +602,7 @@ const CORPUS: &[Case] = &[
         name: "--hook in a repository the named project is",
         argv: &["--hook", "escalation-guard"],
         stdin: QUESTION,
-        env: &[(PROJECT_ENV, ".")],
+        env: &[(PROJECT_ENV, "{case}")],
         expect_code: 0,
         expect_stdout: Stdout::SystemMessage,
         ..absent("", &[], &[(TRACKED, "GATE_SDK_NATIVE_BIN=from-tracked/gates\n")], "{leaf}/from-tracked/gates")
@@ -625,6 +625,21 @@ const CORPUS: &[Case] = &[
         expect_stdout: Stdout::SystemMessage,
         expect_text: "but /no such project/native/target/release/checkwright-gates",
         ..away("--hook in a plain directory, the named project absent", PLAIN, Nested::None, &[])
+    },
+    Case {
+        env: &[(PROJECT_ENV, "..")],
+        expect_code: 0,
+        expect_stdout: Stdout::SystemMessage,
+        expect_text: "CLAUDE_PROJECT_DIR names '..', which is not an absolute path",
+        ..away("--hook, the project named by a relative path", "sub", Nested::Repo, &[])
+    },
+    Case {
+        argv: &["--statusline"],
+        stdin: STATUS,
+        env: &[(PROJECT_ENV, "..")],
+        expect_code: 0,
+        expect_text: "CLAUDE_PROJECT_DIR names '..', which is not an absolute path",
+        ..away("--statusline, the project named by a relative path", "sub", Nested::Repo, &[])
     },
     elsewhere("another arm in a repository that is not the named project", Nested::Repo, &["--emit", "knob-values"], exit::TOOL, Stdout::Unchecked, "./from-clone/gates"),
 ];

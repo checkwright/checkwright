@@ -78,21 +78,20 @@ pub fn scratch_homes_keyed(key: impl FnOnce() -> String, dirs: &[String]) -> Vec
     }
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — the working tree's roots; the walk up to the nearest
-// `.git` keeps git unspawned wherever that `.git` is a directory.
+// spec: guard-kit/SPEC.md §The generic ruleset — the nearest directory at or above one that holds a `.git`
+// entry, off the disk alone, so git absent or refusing the repository hides nothing
+pub fn marked_top(dir: &str) -> Option<String> {
+    let at = walk::physical_against(dir, dir);
+    let marked = |d: &&std::path::Path| walk::child(d, ".git").exists();
+    std::path::Path::new(&at).ancestors().find(marked).map(|d| d.display().to_string())
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the working tree's roots; git stays unspawned wherever
+// the nearest `.git` is a directory.
 pub fn tree_roots() -> Roots {
     let cwd = walk::cwd().unwrap_or_default();
     let mut r = Roots { cwd: cwd.clone(), own: String::new(), main: String::new() };
-    let mut d = cwd.trim_end_matches('/').to_string();
-    while !d.is_empty() && !std::path::Path::new(&format!("{}/.git", d)).exists() {
-        d = match d.rfind('/') {
-            Some(i) => d[..i].to_string(),
-            None => String::new(),
-        };
-    }
-    if d.is_empty() || !std::path::Path::new(&format!("{}/.git", d)).is_file() {
-        return r;
-    }
+    let Some(d) = marked_top(&cwd).filter(|d| walk::child(d.as_ref(), ".git").is_file()) else { return r };
     let Some(main) = walk::main_checkout_root() else { return r };
     r.main = main;
     r.own = d;

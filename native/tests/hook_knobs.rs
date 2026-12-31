@@ -57,6 +57,10 @@ fn fire(s: &Scratch, from: &Path, args: &[&str], env: &[(&str, String)], payload
     for (k, v) in env {
         c.env(k, v);
     }
+    finish(c, payload)
+}
+
+fn finish(mut c: std::process::Command, payload: &str) -> Fired {
     let mut child = c.spawn().expect("cannot run the binary under test");
     if let Err(e) = std::io::Write::write_all(&mut child.stdin.take().expect("piped stdin"), payload.as_bytes()) {
         assert_eq!(e.kind(), std::io::ErrorKind::BrokenPipe, "payload: {}", e);
@@ -318,10 +322,14 @@ fn a_designated_project_supplies_the_rule_commands_wherever_the_call_is_made() {
             command(&[&own, "--hook", "none"]);
             let f = held(&env);
             assert!(f.code == Some(2) && f.stderr.contains("no such hook member: none"), "{} in {}: {:?} {}{}", member, from, f.code, f.stdout, f.stderr);
-            for (file, says) in [("where", format!("started {}", start)), ("rules/where", "named ops".to_string())] {
-                command(&["git", "config", "--file", file, "--get", "x.note"]);
+            for (words, says) in [
+                (["--file", "where"].as_slice(), "started ops".to_string()),
+                (&["--file", "rules/where"], "named ops".to_string()),
+                (&["--file=where"], format!("started {}", start)),
+            ] {
+                command(&[&["git", "config"], words, &["--get", "x.note"]].concat());
                 let f = held(&env);
-                assert!(f.code == Some(0) && f.stdout.contains(&says), "{} in {}, {}: {:?} {}{}", member, from, file, f.code, f.stdout, f.stderr);
+                assert!(f.code == Some(0) && f.stdout.contains(&says), "{} in {}, {:?}: {:?} {}{}", member, from, words, f.code, f.stdout, f.stderr);
             }
             let f = held(&env[..1]);
             assert!(!f.stdout.contains("named") && !f.stdout.contains("started"), "{} in {}, none designated: {}", member, from, f.stdout);
@@ -330,4 +338,118 @@ fn a_designated_project_supplies_the_rule_commands_wherever_the_call_is_made() {
     knobs("GUARD_KIT_UNTRUSTED_ROOTS[] = drop\n".to_string());
     let f = fire(&s, &s.at("ops"), &["shell-guard"], &env, &bash("awk 1 drop/in.txt"));
     assert_eq!(f.code, Some(2), "the designated project's own download: {}{}", f.stdout, f.stderr);
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — what a hook quotes comes from the project that
+// supplies the configuration, the designated one first: neither the page an advisory reads nor the changed
+// files a brief lists is the directory's the call stands in
+#[test]
+fn a_hook_quotes_the_project_s_files_and_never_the_call_s() {
+    let s = Scratch::new("quoted");
+    let past = s.at("mine/past").display().to_string().replace('\\', "/");
+    for name in ["mine", "ops", "theirs", "folder"] {
+        let at = s.at(name);
+        for dir in ["scripts", "docs", "past", &format!("{}-part/src", name)] {
+            std::fs::create_dir_all(at.join(dir)).expect("project dirs");
+        }
+        std::fs::write(at.join("docs/R.md"), format!("## Cmd\n\nProcedure: `{}-run`\n", name)).expect("page");
+        let rules = format!("GUARD_KIT_PRIOR_ART_ROOTS[] = past\nGUARD_KIT_PRIOR_ART_ROOTS[] = {}\nGUARD_KIT_PRIOR_ART_MAP[zed] = docs/R.md§Cmd\n", past);
+        std::fs::write(at.join("scripts/guard-config.knobs"), rules).expect("knob file");
+        std::fs::write(at.join("scripts/context-config.knobs"), "CONTEXT_KIT_BRIEF_COMPONENT_MARK = src\n").expect("knob file");
+        if name != "folder" {
+            git_init(&at);
+        }
+        std::fs::write(at.join(format!("{}-part/src/new", name)), "x\n").expect("a changed file");
+    }
+    let read = serde_json::json!({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": format!("cat {past}/zed-1 {past}/zed-2")}}).to_string();
+    let start = r#"{"hook_event_name":"SessionStart","source":"startup"}"#;
+    let project = ("CLAUDE_PROJECT_DIR", s.abs("mine"));
+    let designated = ("GATE_SDK_PROJECT", s.abs("ops"));
+    let no_git = ("PATH", s.abs("free"));
+    for (env, page) in [(vec![project.clone()], "mine-run"), (vec![project.clone(), designated], "ops-run")] {
+        for (from, git) in [("mine", true), ("theirs", true), ("theirs", false), ("folder", true), ("folder", false)] {
+            let env: Vec<_> = env.iter().cloned().chain((!git).then(|| no_git.clone())).collect();
+            let f = fire(&s, &s.at(from), &["shell-guard"], &env, &read);
+            let quoted: Vec<&str> = ["mine-run", "ops-run", "theirs-run", "folder-run"].into_iter().filter(|p| f.stdout.contains(p)).collect();
+            assert_eq!((f.code, quoted), (Some(0), vec![page]), "from {}, git {}: {}{}", from, git, f.stdout, f.stderr);
+        }
+    }
+    for from in ["mine", "theirs", "folder"] {
+        let f = fire(&s, &s.at(from), &["session-context"], std::slice::from_ref(&project), start);
+        assert!(f.stdout.contains("mine-part") && !f.stdout.contains("theirs-part"), "the brief from {}: {}{}", from, f.stdout, f.stderr);
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the checkout a call runs in is told off the disk where git
+// is absent, refuses it or answers another work tree
+#[test]
+fn a_delete_of_the_checkout_is_refused_where_git_answers_nothing() {
+    let s = Scratch::new("checkout");
+    let slashed = |rel: &str| s.at(rel).display().to_string().replace('\\', "/");
+    let git = |at: &str, args: &[&str]| {
+        let ok = common::without_git_env("git").arg("-C").arg(s.at(at)).args(args).status().is_ok_and(|s| s.success());
+        assert!(ok, "git {:?} failed", args);
+    };
+    for name in ["repo", "lost"] {
+        std::fs::create_dir_all(s.at(name).join("sub")).expect("repository dirs");
+        git_init(&s.at(name));
+    }
+    git("repo", &["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "x"]);
+    git("repo", &["worktree", "add", "-q", "--detach", &slashed("linked")]);
+    git("lost", &["config", "core.worktree", &slashed("no-such-tree")]);
+    let delete = |path: &str| {
+        serde_json::json!({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": format!("rm -rf {}", path)}}).to_string()
+    };
+    let refused = |f: &Fired, case: &str| {
+        assert!(f.code == Some(2) && f.stderr.contains("the checkout this call runs in"), "{}: {:?} {}{}", case, f.code, f.stdout, f.stderr);
+    };
+    let absent = ("PATH", s.abs("free"));
+    let foreign = ("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1".to_string());
+    let none = ("GIT_TERMINAL_PROMPT", "0".to_string());
+    for (case, from, project, git, path) in [
+        ("no git", "repo", "repo", &absent, slashed("repo")),
+        ("no git, above a subdirectory", "repo/sub", "repo", &absent, "..".to_string()),
+        ("no git, spelled through a subdirectory", "repo/sub", "repo", &absent, slashed("repo/sub/..")),
+        ("no git, a linked tree", "linked", "linked", &absent, slashed("linked")),
+        ("an owner git refuses", "repo", "repo", &foreign, slashed("repo")),
+        ("an owner git refuses, a linked tree", "linked", "linked", &foreign, slashed("linked")),
+        ("a work tree that is not there", "lost", "lost", &none, slashed("lost")),
+    ] {
+        let env = [("CLAUDE_PROJECT_DIR", s.abs(project)), git.clone()];
+        refused(&fire(&s, &s.at(from), &["shell-guard"], &env, &delete(&path)), case);
+    }
+    let env = [("CLAUDE_PROJECT_DIR", s.abs("repo")), absent.clone()];
+    let f = fire(&s, &s.at("repo"), &["shell-guard"], &env, &delete("sub"));
+    assert_eq!(f.code, Some(0), "a directory inside it: {}{}", f.stdout, f.stderr);
+    #[cfg(unix)]
+    {
+        let gone = s.abs("repo/gone");
+        std::fs::create_dir(&gone).expect("the start directory");
+        let mut c = common::scrubbed("/bin/sh");
+        c.args(["-c", "cd \"$1\" && rmdir \"$1\" && exec \"$0\" --hook shell-guard", BIN, &gone]);
+        c.env("GIT_CEILING_DIRECTORIES", &s.0).env("HOME", s.at("home")).env("CLAUDE_PROJECT_DIR", s.at("repo"));
+        c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let payload = delete(&slashed("repo")).replacen('{', &format!("{{\"cwd\":\"{}\",", gone), 1);
+        refused(&finish(c, &payload), "a start directory since deleted");
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a project the harness names relative is none: the
+// call's own directory would answer it
+#[test]
+fn a_relative_project_directory_declines_wherever_the_call_is_made() {
+    let s = Scratch::new("relative");
+    std::fs::create_dir_all(s.at("repo/sub")).expect("repository dirs");
+    git_init(&s.at("repo"));
+    let push = r#"{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git push --force"}}"#;
+    for from in ["repo", "repo/sub", "free"] {
+        for named in [".", "..", "sub"] {
+            let f = fire(&s, &s.at(from), &["shell-guard"], &[("CLAUDE_PROJECT_DIR", named.to_string())], push);
+            assert_eq!(f.code, Some(0), "{} from {}: {}", named, from, f.stderr);
+            assert!(f.stdout.contains("systemMessage") && f.stdout.contains("relative path"), "{} from {}: {}", named, from, f.stdout);
+            assert!(f.stderr.contains(&format!("CLAUDE_PROJECT_DIR names '{}'", named)), "{} from {}: {}", named, from, f.stderr);
+        }
+        let f = fire(&s, &s.at(from), &["shell-guard"], &[("CLAUDE_PROJECT_DIR", s.abs("repo"))], push);
+        assert_eq!(f.code, Some(2), "named absolute, from {}: {}", from, f.stderr);
+    }
 }

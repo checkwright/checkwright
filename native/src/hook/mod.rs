@@ -527,6 +527,10 @@ pub fn field(payload: Option<&Value>, path: &[&str]) -> String {
 // the arm may read: the front end's notice for that case, a literal with no interpolated value
 const NO_TREE_NOTICE: &str = "checkwright-gates: git refuses or skips the repository this session stands in, or answers none, so every hook guard in this tree is off and each guarded call is allowed. git status prints its reason, or git --git-dir=<that .git> status for a skipped one; where git answers none, run the session inside a repository, or register a tree-free member";
 
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the same decline for a project directory the
+// harness names relative, a literal too
+const RELATIVE_PROJECT_NOTICE: &str = "checkwright-gates: the project directory the harness names is a relative path, so no hook guard knows its project: every one is off and each guarded call is allowed. Set CLAUDE_PROJECT_DIR to the absolute path of the project";
+
 thread_local! {
     static TREE_FREE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static KNOB_FILE: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
@@ -719,8 +723,12 @@ pub fn tree_free_path(name: &str, value: &str) -> Result<(), String> {
 }
 
 fn no_tree(line: &str) -> i32 {
+    stood_down(line, NO_TREE_NOTICE)
+}
+
+fn stood_down(line: &str, notice: &str) -> i32 {
     eprintln!("{}", line);
-    println!("{}", binding::notice_envelope(NO_TREE_NOTICE));
+    println!("{}", binding::notice_envelope(notice));
     0
 }
 
@@ -737,6 +745,9 @@ pub fn run(args: &[String]) -> i32 {
     // spec: gate-sdk/SPEC.md §The harness-integration arm — the designation resolves before the arm
     // enters the subject tree
     crate::walk::set_project_token(parsed.as_ref().ok().and_then(|t| t.project));
+    if let Err(line) = harness_names() {
+        return stood_down(&format!("checkwright-gates: {}", line), RELATIVE_PROJECT_NOTICE);
+    }
     let top = tree_here();
     let in_tree = matches!(top, Ok(Some(_)));
     if let Err(refusal) = enter_project(in_tree).and_then(|()| crate::walk::designation().map(drop)) {
@@ -800,10 +811,20 @@ pub fn tree_here() -> Result<Option<String>, String> {
     }
 }
 
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the project directory as the harness spells it, a
+// relative one refused, since the call's own directory would answer it
+fn harness_names() -> Result<Option<String>, String> {
+    let Some(named) = std::env::var(binding::PROJECT_DIR_VAR).ok().filter(|p| !p.is_empty()) else { return Ok(None) };
+    if !crate::walk::host_absolute(&crate::walk::msys_drive(&named, cfg!(windows))) {
+        return Err(format!("{} names '{}', which is not an absolute path", binding::PROJECT_DIR_VAR, named));
+    }
+    Ok(Some(named))
+}
+
 // spec: gate-sdk/SPEC.md §The harness-integration arm — in another repository the project is told by the
 // directory the process started in, since a repository's own settings choose the toplevel git reports for it
 pub fn enter_project(in_tree: bool) -> Result<(), String> {
-    let Some(named) = std::env::var(binding::PROJECT_DIR_VAR).ok().filter(|p| !p.is_empty()) else { return Ok(()) };
+    let Some(named) = harness_names()? else { return Ok(()) };
     let project = if in_tree {
         crate::walk::other_project(&named, &crate::walk::cwd()?)
     } else {
@@ -839,17 +860,17 @@ pub fn at_project(value: &str) -> String {
 
 // spec: gate-sdk/SPEC.md §The harness-integration arm — a configured command's words in the directory a
 // designation names, wherever the call is made: a first word that holds a separator is a path, and a later
-// one is where it names a file there
+// one that is no option is where it names a file there, a bare name included
 pub fn command_at_project(argv: &[String]) -> Vec<String> {
     argv.iter()
         .enumerate()
         .map(|(i, word)| {
             let there = crate::walk::anchored(word);
-            if word.contains(['/', '\\']) && (i == 0 || std::path::Path::new(&there).is_file()) {
-                there
-            } else {
-                word.clone()
-            }
+            let path = match i {
+                0 => word.contains(['/', '\\']),
+                _ => !word.starts_with('-') && std::path::Path::new(&there).is_file(),
+            };
+            if path { there } else { word.clone() }
         })
         .collect()
 }

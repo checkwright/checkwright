@@ -71,7 +71,7 @@ pub(crate) fn fired(words: &[String], roots: &[String], map: &[(String, String)]
 
 // spec: guard-kit/SPEC.md §The prior-art advisory — one note per section, its keys joined in the
 // order they fired, each reading the declaration canon-kit's reader finds on the page.
-pub(crate) fn notes(hits: &[Hit], top: &str) -> Vec<String> {
+pub(crate) fn notes(hits: &[Hit]) -> Vec<String> {
     let mut groups: Vec<(&str, Vec<&str>)> = Vec::new();
     for h in hits {
         match groups.iter_mut().find(|(s, _)| *s == h.section) {
@@ -83,7 +83,7 @@ pub(crate) fn notes(hits: &[Hit], top: &str) -> Vec<String> {
         .into_iter()
         .map(|(section, keys)| {
             let named: Vec<String> = keys.iter().map(|k| format!("`{}`", k)).collect();
-            format!("prior-art advisory ({}): {}", named.join(", "), body(section, top))
+            format!("prior-art advisory ({}): {}", named.join(", "), body(section))
         })
         .collect()
 }
@@ -91,11 +91,11 @@ pub(crate) fn notes(hits: &[Hit], top: &str) -> Vec<String> {
 // spec: guard-kit/SPEC.md §The prior-art advisory — the clause ending every note but the stale-entry one
 const FIRST: &str = "; if the section lacks the step, write it there first.";
 
-fn body(section: &str, top: &str) -> String {
+fn body(section: &str) -> String {
     let (file, heading) = section.split_once('§').unwrap_or((section, ""));
     let (file, heading) = (file.trim(), heading.trim());
     let stale = |what: String| format!("the {} entry `{}` is stale: {}; fix the entry or the page.", MAP_KNOB, section, what);
-    let text = match std::fs::read_to_string(format!("{}/{}", top, file)) {
+    let text = match std::fs::read_to_string(walk::anchored(file)) {
         Ok(t) => t,
         Err(e) => return stale(format!("`{}` cannot be read ({})", file, e)),
     };
@@ -127,7 +127,7 @@ pub fn note(host: &Host, call: &Call) -> Option<String> {
     }
     let read = call.segments.iter().filter(|s| s.read);
     let words: Vec<String> = read.flat_map(|s| &s.words).filter(|w| w.shut()).map(|w| w.value.clone()).collect();
-    let top = host.roots().cwd.clone();
+    let top = crate::hook::away_root().unwrap_or_else(|| host.roots().cwd.clone());
     let (home, cwd) = (super::host::home(), host.working_dir());
     let at = Anchors { home: home.as_deref(), top: &top, cwd: &cwd };
     let hits = fired(&words, &host.prior_art_roots, &host.prior_art_map, &at);
@@ -135,7 +135,7 @@ pub fn note(host: &Host, call: &Call) -> Option<String> {
         return None;
     }
     log_hits(&host.prior_art_log, &hits);
-    Some(notes(&hits, &top).join("\n"))
+    Some(notes(&hits).join("\n"))
 }
 
 fn log_hits(log: &str, hits: &[Hit]) {
@@ -218,11 +218,12 @@ mod tests {
     // section joined, and a missing page named as a stale entry
     #[test]
     fn notes_are_ordered_and_joined_by_section() {
+        let _knobs = crate::knobenv::lock();
         let m = map(&[("tag", "A.md§X"), ("Ship", "B.md§Y"), ("release", "A.md§X")]);
         let hits = fired(&s(&["grep", "ship-release-tag", "/hm/u/runs"]), &s(&["~/runs"]), &m, &AT);
         let verbs: Vec<&str> = hits.iter().map(|h| h.verb.as_str()).collect();
         assert_eq!(verbs, ["Ship", "release", "tag"]);
-        let n = notes(&hits, "/nonexistent-prior-art-top");
+        let n = notes(&hits);
         assert_eq!(n.len(), 2);
         assert!(n[0].starts_with("prior-art advisory (`Ship`): the GUARD_KIT_PRIOR_ART_MAP entry `B.md§Y` is stale"), "{}", n[0]);
         assert!(n[1].starts_with("prior-art advisory (`release`, `tag`):"), "{}", n[1]);
@@ -232,16 +233,16 @@ mod tests {
     // write a missing step into its section first
     #[test]
     fn each_found_section_note_says_to_write_a_missing_step_first() {
+        let _knobs = crate::knobenv::lock();
         let top = crate::walk::child(&std::env::temp_dir(), "checkwright-prior-art-first");
         std::fs::create_dir_all(&top).expect("the test directory must be creatable");
         let page = "## Cmd\nProcedure: `make ship`\n\n## Steps\nProcedure: steps\n\n## Plain\ntext\n";
         std::fs::write(crate::walk::child(&top, "P.md"), page).expect("the page must be writable");
-        let top = top.display().to_string();
         for heading in ["Cmd", "Steps", "Plain"] {
-            let b = body(&format!("P.md§{}", heading), &top);
+            let b = body(&format!("{}/P.md§{}", top.display(), heading));
             assert!(b.ends_with(FIRST) && b.contains(heading), "{}", b);
         }
-        assert!(!body("P.md§Gone", &top).contains(FIRST));
+        assert!(!body(&format!("{}/P.md§Gone", top.display())).contains(FIRST));
     }
 
     // spec: guard-kit/SPEC.md §The prior-art advisory — the hit line is its four inputs, tab-joined

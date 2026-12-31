@@ -150,10 +150,10 @@ if ($FailOpenArms -ccontains $lead) { $refused = 0; $unavailable = 0 }
 
 # spec: gate-sdk/SPEC.md §The harness-integration arm — a tree whose repository git refuses or skips runs no binary, so a fail-open arm declines there as on an absent binary
 function Exit-Refused {
-    param([string] $Line, [int] $Status)
+    param([string] $Line, [int] $Status, [string] $Notice = 'git refuses or skips the repository this session stands in, so every hook guard in this tree is off and each guarded call is allowed. git status prints its reason, or git --git-dir=<that .git> status for a skipped one')
     Write-StubError $Line
     if ($lead -ceq '--hook') {
-        Write-StubLine -Text '{"systemMessage":"run-gates: git refuses or skips the repository this session stands in, so every hook guard in this tree is off and each guarded call is allowed. git status prints its reason, or git --git-dir=<that .git> status for a skipped one"}'
+        Write-StubLine -Text ('{"systemMessage":"run-gates: ' + $Notice + '"}')
     }
     exit $Status
 }
@@ -185,7 +185,12 @@ function Enter-Tree {
 # spec: gate-sdk/SPEC.md §The harness-integration arm — with a project named, a fail-open arm asks git nothing about the call's directory
 # harness-binding: the project directory the shipped harness names to its hooks and its status line
 $project = if ($unavailable -eq 0) { $env:CLAUDE_PROJECT_DIR } else { $null }
-if (-not $project) { Enter-Tree }
+if (-not $project) {
+    Enter-Tree
+} elseif ($project -cnotmatch '^([/\\]|[A-Za-z]:[/\\])') {
+    # spec: gate-sdk/SPEC.md §The harness-integration arm — a relative project would be read from the call's directory, so it names none
+    Exit-Refused "run-gates: CLAUDE_PROJECT_DIR names '$project', which is not an absolute path" -Status $unavailable -Notice 'the project directory the harness names is a relative path, so no hook guard knows its project: every one is off and each guarded call is allowed. Set CLAUDE_PROJECT_DIR to the absolute path of the project'
+}
 $here = (Get-Location).ProviderPath
 [Environment]::CurrentDirectory = $here
 

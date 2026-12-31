@@ -44,10 +44,10 @@ for arm in $FAIL_OPEN_ARMS; do
 done
 
 # spec: gate-sdk/SPEC.md §The harness-integration arm — a tree whose repository git refuses or skips runs no binary, so a fail-open arm declines there as on an absent binary
-_run_gates_refuse() {  # <line> <leading arm> <status>
-    echo "$1" >&2
+_run_gates_refuse() {  # <line> <leading arm> <status> [<notice>]
+    printf '%s\n' "$1" >&2
     if [[ "$2" == --hook ]]; then
-        printf '%s\n' '{"systemMessage":"run-gates: git refuses or skips the repository this session stands in, so every hook guard in this tree is off and each guarded call is allowed. git status prints its reason, or git --git-dir=<that .git> status for a skipped one"}'
+        printf '{"systemMessage":"run-gates: %s"}\n' "${4:-git refuses or skips the repository this session stands in, so every hook guard in this tree is off and each guarded call is allowed. git status prints its reason, or git --git-dir=<that .git> status for a skipped one}"
     fi
     exit "$3"
 }
@@ -75,6 +75,8 @@ _run_gates_enter_tree() {  # <leading arm>
 # harness-binding: the project directory the shipped harness names to its hooks and its status line
 project=''
 if [[ "$ARM_UNAVAILABLE_STATUS" -eq 0 && -n "${CLAUDE_PROJECT_DIR:-}" ]]; then
+    # spec: gate-sdk/SPEC.md §The harness-integration arm — a relative project would be read from the call's directory, so it names none
+    gate_path_rooted "$CLAUDE_PROJECT_DIR" || _run_gates_refuse "run-gates: CLAUDE_PROJECT_DIR names '$CLAUDE_PROJECT_DIR', which is not an absolute path" "$1" "$ARM_UNAVAILABLE_STATUS" 'the project directory the harness names is a relative path, so no hook guard knows its project: every one is off and each guarded call is allowed. Set CLAUDE_PROJECT_DIR to the absolute path of the project'
     project="$(gate_project_top "$CLAUDE_PROJECT_DIR")"
 else
     _run_gates_enter_tree "${1-}"

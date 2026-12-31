@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the nine listed acts, in order, each judged on the state it
 // meets, with the primer's line for it
 use super::git::{self, ask, differing, options, Git};
-use super::host::{home, same_file, under, Held, Host, LiveRun};
+use super::host::{home, marked_top, same_file, under, Held, Host, LiveRun};
 use super::plain::{Call, Open, Segment, Shell, Word};
 use super::prior_art::Anchors;
 use super::untrusted::{self, Bundles};
@@ -562,7 +562,7 @@ fn root_loss(here: &str, path: &str, throwaway: impl Fn(&str) -> bool) -> Result
         return Ok(None);
     }
     let own = walk::work_tree_at(here, &[]);
-    if own.as_ref().is_some_and(|w| holds(&w.top)) {
+    if own.as_ref().is_some_and(|w| holds(&w.top)) || marked_top(here).is_some_and(|t| holds(&t)) {
         return Ok(Some("the checkout this call runs in".into()));
     }
     let free = throwaway(path) || throwaway(&real);
