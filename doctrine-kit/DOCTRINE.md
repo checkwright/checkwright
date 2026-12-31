@@ -190,7 +190,7 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
 
     *Stages:* build, validate
 
-21. **Wait on progress, bounded by its subject.** A test or a waiter waits on observable progress, such as a fifo, a file, an event or a child's output, and never on a sleep or on elapsed time. Every waiter is bounded by a timeout and by its subject's liveness, such as a pid or the watched path's directory. It never waits only for a file to appear. *Under agent work:* a sleep is the shortest wait to write. The one that passes on the author's machine flakes on a loaded runner and wastes its margin on an idle one, and a wait on a file alone hangs once its producer dies without writing it. *Enforced by:* convention, read at review.
+21. **Wait on progress, bounded by its subject.** A test or a waiter waits on observable progress, such as a fifo, a file, an event or a child's output, and never on a sleep or on elapsed time. Every waiter is bounded by a timeout and by its subject's liveness, such as a pid or the watched path's directory. It never waits only for a file to appear. A program started on generated input also gets a memory limit, where the platform has one, and a timeout that ends its descendants too. *Under agent work:* a sleep is the shortest wait to write. The one that passes on the author's machine flakes on a loaded runner and wastes its margin on an idle one, and a wait on a file alone hangs once its producer dies without writing it. *Enforced by:* convention, read at review.
 
     *Stages:* build, validate
 

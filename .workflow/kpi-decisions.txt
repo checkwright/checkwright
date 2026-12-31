@@ -20,3 +20,4 @@ decision: kpi-queue-net-delta none guard-reads-pass macos-binary-pass -1.0 - the
 guard-reads-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 guard-ahead-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 macos-stop-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
+guard-simplification-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting

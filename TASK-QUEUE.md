@@ -10,11 +10,11 @@
 
   **Build order (2026-12-30, spec; scope's three batches recut):** three batches, the new guard and the deletion in one. Keeping the old guard compiling beside the new would cost an allowance for dead code and two table formats, for one landing.
 
-  - **Batch 1, the file-tool hook and the verdict arm:** guard-kit/SPEC-confined-writes.md whole. It takes native/src/hook/write_confinement.rs, native/src/emit/guard_verdict.rs, a helper in native/src/guard/host.rs, the transcript builder in native/src/emit/run_guard_tests.rs, their two gate tests, one row of native/src/knobs/guard_kit.rs, and guard-kit/SPEC.md §The declared confinement root and §guard-verdict. It lands first, since batch 2 uses its helper and its flag.
-  - **Batch 2, the short list and the deletion, beside batch 1 in a worktree of its own, rebased on it before it lands:** guard-kit/SPEC-guard-short-list.md deltas 1 to 8 and 10 to 12, in two commits. The first adds the plain read, the list, the knob changes and the new table, and switches the hook. The second deletes. The replay runs after each, and the second may move no verdict. It takes native/src/guard/, the rest of guard-kit/, native/src/knobs/, the callers under native/src/emit/, native/src/gates/ and native/src/hook/, native/tests/, and gate-sdk/SPEC.md §The knob file. A line in another kit that reds a gate once a knob or rule is gone moves with it.
-  - **Batch 3, written beside batch 2 and landed right after it:** the same amendment's deltas 9 and 14: doctrine-kit/DOCTRINE.md, the other kits' SPECs and templates, .claude/commands/close.md and the docs reader's question.
+  All three landed, and both amendments are merged into guard-kit/SPEC.md and deleted.
 
-  Batch 3 shares no file with batch 2 but gate-sdk/SPEC.md, in another section. The release declarations, this file with the retired entries, and the generated projections are written at each landing. Delta 13 is the lead's edit, at batch 2's first commit.
+  - **Batch 1:** the file-tool hook and the verdict arm. It landed first, since batch 2 used its helper and its flag.
+  - **Batch 2:** the short list and the deletion of the old guard, in two commits. The first switched the hook, the second deleted.
+  - **Batch 3:** the doctrine, the other kits' SPECs and templates, .claude/commands/close.md and the docs reader's question.
 
   **Seam (2026-12-30, scope):** every unit is kit mechanism. Which refusals a consumer takes, the stricter set and the confinement reach are its choice by knob, and this repo's own values stay in scripts/guard-config.knobs. No adopter's name or figure enters tracked text.
 
@@ -182,16 +182,6 @@ The Spec Kit extension is listed in Spec Kit's community catalog, which is disco
 
 **Cost while deferred:** a catalog reader takes two extra steps, `info` then `add --from`, and the install form names an archive URL. About a tenth of a session for the ask, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from its build's inbox bullet; distinct from the done `companion-toolkit-profile`, whose community-catalog listing landed. Not fixed or forwarded at the drain: the first step is an outward ask the drain may not make. Owner lookup: `default catalog`, `catalog.json` in this file and the disposed-findings record, none; owner companion/SPEC.md.
 
-### catalog-refresh-full-form
-
-[cost: event/low] [surface: companion]
-
-`--emit catalog-refresh` prints only the lines a release moves, and RELEASING.md step 8 says the rest stay as listed, so nothing prints or checks the whole submission. The v0.102.0 refresh (github/spec-kit#5936) was filed with that output alone, without the form's other required fields or its testing details, and #5952 replaced it.
-
-**Deliverable:** feature, design-pending: the arm emits the complete form from the listed entry, the testing details left as one marked blank, or refuses a body missing a required heading.
-
-**Cost while deferred:** a release's refresh can be filed incomplete and asked for again, at most once per release. A quarter of a build session, inferred. Filed 2026-12-23 at scope from an inbox bullet of that day, handler-operands-pass' close; re-verified by reading the arm's `render`. Owner lookup: `catalog-refresh`, `submission form` in this file and the disposed-findings record, none live; owner companion/SPEC.md §The catalog refresh.
-
 ### docs-problem-examples
 
 [not-icebox-eligible: 2026-12-06 carries the operator direction, 2026-12-06, in its body] [cost: event/low] [surface: docs]
@@ -231,28 +221,6 @@ Adopters and this project under-adopt shipped features, and convention capture d
 **Draft catalog format (operator direction, 2026-12-16, on lead proposal):** sent to one adopter, non-binding. Schema `failure-pattern-catalog/v1`: product, product_version, and patterns of id, symptom, probe (on: operator-turn, agent-text, tool-call or tool-result; match; exclude), addressed_by, since, fix, product_fault. **Adopter input for the spec:** a second, opt-in probe form for adopted-but-never-run, naming a read-only product command (fixed argv, no shell, a timeout, a closed JSON answer, a failure read as unknown); a dialect without lookaround or backreferences, its match per line or whole text stated; a hook-output source, never counted as operator words; an optional `min_hits` per session, default 1; an optional tool name on tool-call. The adopter ships no entries until the spec lands.
 
 **First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster landed as `feature-adoption-audit`; whether an arm is used stays here.
-
-### reach-outside-member
-
-[cost: event/low] [surface: evidence-kit]
-
-A changed file under another workspace member, read by a test of a refined member, is neither named by the reach document nor flagged unscoped, so a stack merged under `--scoped-refined` can land it untested. evidence-kit/SPEC.md §The test-scope plan states it as an honest limit.
-
-**Deliverable:** feature: a reach document may name a path outside its member.
-
-**Trigger:** an adopter asks for it or meets it.
-
-**Cost while deferred:** a reader across members goes unrun under that option alone; the whole-package form is unchanged. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading the honest limit. Not fixed at the drain: it widens a document contract. Owner lookup: `reach document`, `scoped-refined` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test-scope plan.
-
-### baked-arm-bounds
-
-[cost: event/low] [surface: context-kit]
-
-Four bounds move an answer, and no knob sets them. `--clear-verdict` reads no where a consumer's state command prints past 4,000 bytes or runs past 30 seconds, and a handover note past 2,000 bytes is refused; context-kit/SPEC.md states these with no ground. `check-path-dialect` follows a value through 8 names (`DEPTH`, native/src/test_paths.rs) before leaving it unread, which gate-sdk/SPEC.md does not state.
-
-**Deliverable:** design-pending: for each, a ground beside the number (debt) or a knob holding today's value (feature). It also rules whether the baked-calibration audit row, which covers gates and templates, reaches an arm whose bound moves an answer.
-
-**Cost while deferred:** a consumer past a bound is refused with no way through and no reason given. A quarter of a build session, inferred. Filed 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close; re-verified by reading both SPECs. Owner lookup: `baked`, `DEPTH` in this file and the disposed-findings record, none; owners context-kit/SPEC.md and gate-sdk/SPEC.md §check-path-dialect.
 
 ### copied-session-transcripts
 
@@ -369,6 +337,36 @@ No report prices a top-level session in a tree without stage stamps. Run on made
 - A session copied whole under a second id counts twice, so [copied-session-transcripts](#copied-session-transcripts) is ruled with it.
 
 **Cost while deferred:** such a tree prices its leads through a scratch stamp file and a scratch log; the adopter ranked it third and nothing is blocked. One build session with a spec, under 450 lines, inferred. Filed 2026-12-30 by macos-stop-pass' close from its inbox bullet, not fixed at the drain: it is a feature. Re-verified by reading both arms. Owner lookup: `top-level session`, `stage-economics`, `price` in this file and the disposed-findings record, none on this; copied-session-transcripts owns the copies and not this report; owner drift-kit/SPEC.md §The stage-economics meter.
+
+### guard-off-outside-repository
+
+[cost: event/high] [surface: gate-sdk]
+
+Every hook guard is off where git gives no repository: no git on the path, a working directory outside one, or a repository git refuses. It is off although the harness names a project with a working binary, since both the front end and the binary decline before they look for the project. A downloaded repository whose `core.worktree` names a missing directory chooses that outcome, and a forced push or a recursive delete of the home directory then passes with a notice.
+
+**Deliverable:** feature, design-pending, an early candidate for the next scope: find the project before declining, and judge the call by the project's rules. The rules that need no git answer run first, and only those that ask git go unread. The spec stage rules what a rule that reads the call's own tree answers there. Cases: a plain directory, a refused repository, a missing `core.worktree`, no git on the path, and no project named, which declines as today.
+
+**Cost while deferred:** a session that enters a downloaded folder can lose every guard, by that folder's choice. One build session with a spec, inferred. Filed 2026-12-31 at guard-simplification-pass' close from two inbox bullets of that day, not fixed at the drain: it moves guard verdicts from pass to refuse. Re-verified by running the hook from a plain directory and from a repository with a missing `core.worktree`: both exit 0 with the notice. Owner lookup: `core.worktree`, `outside a repository`, `every hook guard` in this file and the disposed-findings record. The 2026-12-25 `rsync` record met the same limit and took it as stated; owner gate-sdk/SPEC.md §The harness-integration arm.
+
+### foreign-repository-hook-knobs
+
+[cost: event/low] [surface: gate-sdk]
+
+In a repository that is not the session's project, three hooks still read that repository's knobs: `agent-dispatch-guard`, `context-size-advisory` and `workflow-state-guard`. No knob of theirs is a program, so the repository starts nothing. It can loosen or tighten the three, and `workflow-state-guard` prints the door its knob file names, so an agent is told to run a command the repository chose.
+
+**Deliverable:** feature: `follows_project` in native/src/hook/mod.rs covers the three, or every member, so each takes the project's configuration. The honest limit in gate-sdk/SPEC.md §The harness-integration arm goes with it.
+
+**Cost while deferred:** a downloaded repository words one instruction an agent reads. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: it changes what three hooks decide. Re-verified by reading `follows_project` and the limit. Owner lookup: `follows_project`, `foreign`, `workflow-state-guard` in this file and the disposed-findings record, none on this; [guard-off-outside-repository](#guard-off-outside-repository) edits the same arm; owner gate-sdk/SPEC.md §The harness-integration arm.
+
+### scratch-run-use-measured
+
+[cost: event/low] [surface: guard-kit]
+
+`--scratch-run` let a multi-line script run where the shell guard refused its spellings. The guard no longer refuses a spelling, so that use is gone. Two grounds stay in guard-kit/SPEC.md §scratch-run: the front-end grant runs the script without a prompt, and the printed body leaves a record.
+
+**Deliverable:** design-pending: count its runs over the sessions that follow the new guard, beside the plain `bash <script>` calls that prompted. Then rule whether it stays or retires with its case file, its knob and its SPEC section.
+
+**Cost while deferred:** one arm, one knob and a long SPEC section are carried on a ground nobody has measured. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: sessions still ran it after the new guard landed, so retiring it wants the count first. Owner lookup: `scratch-run` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §scratch-run.
 
 ## Icebox
 
@@ -1198,28 +1196,17 @@ A reach for --run-validate's suite reuse derived from the crate's module edges w
 
 Under a second-repository designation the state file stamps the head of the repository holding it, so the subject-side readers of the iteration start (always-loaded growth, the validate run's mutation spawn, the drift report) find no start and take their no-start branch, the honest limit gate-sdk/SPEC.md §Layout and configuration states; the fix stamps both heads or records the subject head at entry, a change to the stamp grammar.
 
-## Done
+### catalog-refresh-full-form
 
-- confined-write-follows-links
-- confinement-reach-selector
-- verdict-child-declared-root
-- powershell-untrusted-reach
-- shell-body-heredoc
-- python-rewrite-data-constructs
-- powershell-switch-file-labels
-- guard-source-copies
-- background-launch-refusals
-- reader-walk-early-ends
-- quoted-bracket-walk
-- shift-parenthesis-time
-- statement-lane-reader-held
-- guard-generated-comparison
-- interpreter-option-tables
-- scan-prompts-truncation-quote-desync
-- guard-steer-grant-mismatch
-- probe-evidence-sufficiency
-- waiter-loop-condition-predicate-gap
-- expansion-rule-backtick-blind
-- consumer-ranked-guard-digest
-- guard-simplification
+The catalog refresh prints only the lines a release moves, so a release can file the Spec Kit form without its other required fields; reopened where a filed refresh is asked for again.
+
+### reach-outside-member
+
+A changed file under another workspace member, read by a test of a refined member, is not named by the reach document, so a stack merged under --scoped-refined can land it untested; an adopter who asks for it or meets it reopens it.
+
+### baked-arm-bounds
+
+Four fixed bounds move an answer and carry neither a knob nor a stated ground: three on --clear-verdict and the handover note in context-kit, and the 8 names check-path-dialect follows; a consumer refused past one reopens it.
+
+## Done
 

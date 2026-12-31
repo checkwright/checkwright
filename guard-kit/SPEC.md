@@ -340,7 +340,7 @@ The rules, in the roster's order. Each is read in both shells and in a Monitor c
 - **The scratch members** are the directories `GUARD_KIT_SCRATCH_DIRS` names, at the homes §Layout and configuration gives them.
 - **The child's environment.** A project command the guard runs (§Consumer rules) sees the call's working directory, or the session's project in another repository (§Layout and configuration), and none of the variables that would relocate a repository.
 
-**The guard allows one thing itself**, `ro_pipeline`, after the list and the consumer's rules have passed a call. It is none of the nine rules: the roster, the primer and `GUARD_KIT_OFF_RULES` do not name it. *It spares a decision on the calls a session makes most, where a harness asks for each or refuses what nothing allows.* The call is granted where all of this holds:
+**The guard allows one thing itself**, `ro_pipeline`, after the list and the consumer's rules have passed a call. It is no rule: the roster, the primer and `GUARD_KIT_OFF_RULES` do not name it. *It spares a decision on the calls a session makes most, where a harness asks for each or refuses what nothing allows.* The call is granted where all of this holds:
 
 - **The call** is a Bash call, and no segment of it has an open word, an assignment or a wrapper.
 - **The repository** the call runs in is the session's own project, the one the harness names to its hooks, or a linked work tree of it. The project's list of programs is its word for its own tree, and for no other. A harness that names no project gets no grant.
@@ -390,7 +390,7 @@ The rules, in the roster's order. Each is read in both shells and in a Monitor c
 - **`worktree_confinement`** — a write into the main checkout by a session held to another root (§The declared confinement root), outside the scratch members. *It prevents a dispatched child changing the tree it was kept out of.* It judges **write targets alone**, on the spelled and the landing path that section defines:
   - the target of an output redirect;
   - every operand of `rm`, `rmdir`, `mkdir`, `touch`, `tee`, `truncate`, `chmod`, `chown` and `mv`; the link `ln` makes; the destination of `cp`, `install`, `rsync` and `scp`; the file operands of `sed -i` and `perl -i`; `dd`'s `of=`;
-  - the work tree a `git` call of the first rule's set acts in.
+  - the work tree a `git` call of the `git_mutation_under_producer` set acts in.
 
   No other word is read: not a pattern, not a revision, not a path inside a git object, not a file a program reads. *Limits:* a write by any other program, a PowerShell cmdlet but `Remove-Item` among them, and one to an open word pass to the harness's decision. So a confined child may run a program that sits in the main checkout, by any path, and a write that program makes by itself is not seen. `rm` is judged where the link it removes sits, never where that link leads. A copy into a directory is judged at the directory, so a link already in it under the copied file's name is not seen.
 - **`untrusted_bundle_read`** — a read of a downloaded file (§Untrusted downloads), on only where the consumer lists what counts as one.
