@@ -615,6 +615,7 @@ fn rm_tracked(ctx: &Ctx) -> Vec<Found> {
         let mut paths = Vec::new();
         for w in &d.targets {
             match d.paths(w) {
+                None if w.open != Open::Unread && d.seg.dir.is_some() => {}
                 None => hidden.push(Found::Unread(w.raw.clone())),
                 Some(named) => paths.extend(named),
             }
@@ -929,19 +930,20 @@ mod tests {
     }
 
     // spec: guard-kit/SPEC.md §Testing — the rule asked whole for each spelling a Windows shell reads as a
-    // drive's root, a directory like any other elsewhere
+    // drive's root or as a share, a directory like any other elsewhere
     #[test]
     fn a_bare_drive_is_the_filesystem_root_on_windows_alone() {
         let _knobs = crate::knobenv::lock();
         let host = Host::load().expect("the guard's knobs load");
         let drives = ["rm -rf /c", "rm -rf /C", "rm -rf /c/", "rm -rf /c/.", "rm -rf /./c", "rm -rf /c/*", "rm -rf /c/.*"];
         let moved = ["cd /c && rm -rf .", "cd /c && rm -rf *", "cd / && rm -rf c", "find /c -delete"];
-        let others = ["rm -rf /cc", "rm -rf /c/no-such-entry", "rm -rf //c"];
+        let others = ["rm -rf /cc", "rm -rf /c/no-such-entry", "rm -rf //c", "rm -rf //host/share/x"];
         for cmd in drives.iter().chain(&moved).chain(&others) {
             let call = Call::read(cmd, Shell::Bash, &host.working_dir(), None);
             let found = delete_root(&Ctx { host: &host, call: &call, shell: Shell::Bash, payload: &Value::Null });
             let root = found.iter().any(|f| matches!(f, Found::Block(m) if m.contains("delete the filesystem root")));
-            assert_eq!(root, cfg!(windows) && !others.contains(cmd), "{cmd}: {found:?}");
+            let unread = matches!(found.as_slice(), [Found::Unread(_)]);
+            assert_eq!((root, unread), (cfg!(windows) && !others.contains(cmd), cfg!(windows) && cmd.contains("//host")), "{cmd}: {found:?}");
         }
     }
 }

@@ -289,7 +289,7 @@ impl Host {
     // payload's working directory where it is rooted, else the toplevel the arm entered
     pub fn working_dir(&self) -> String {
         match self.payload_cwd.as_deref().filter(|c| rooted(c)) {
-            Some(c) => lexical_against("", c),
+            Some(c) => walk::shell_word_at(Some(c), ".", cfg!(windows)).unwrap_or_default(),
             None => self.roots().cwd.clone(),
         }
     }

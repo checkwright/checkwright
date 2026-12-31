@@ -1363,12 +1363,38 @@ pub fn msys_drive(p: &str, windows: bool) -> String {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a word on its segment's directory, folded before a drive
-// is read, since `/./c` and a `c` under `/` name one too; a share or a `\`-led word names none
+// is read, since `/./c` and a `c` under `/` name one too; a `\`-led word names none, and `None` for a
+// share other than the directory's own, which nothing opens
 pub fn shell_word_at(dir: Option<&str>, value: &str, windows: bool) -> Option<String> {
-    let base = if root_on(value, windows).is_some() { "/" } else { dir? };
+    let value = if windows { unqualified(value) } else { value };
+    let rooted = root_on(value, windows).is_some();
+    let base = if rooted { "/" } else { dir? };
+    if let Some(share) = share_of(if rooted { value } else { base }, windows) {
+        let own = share_of(dir?, windows)?;
+        if !own.split(SEPS).map(str::to_ascii_lowercase).eq(share.split(SEPS).map(str::to_ascii_lowercase)) {
+            return None;
+        }
+        let at = if rooted { value.to_string() } else { format!("{}/{}", base, value) };
+        return Some(fold_from(&at, share, &SEPS).replace('\\', "/"));
+    }
     let at = lexical_on(base, value, windows);
-    let drives = !value.starts_with("//") && !value.starts_with('\\');
+    let drives = !value.starts_with('\\') && (!value.starts_with("//") || value.starts_with("///"));
     Some(msys_drive(&at, windows && drives))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the `//host/share` a path opens with on a Windows host, in
+// either separator; the `\\?\` and `\\.\` prefixes answer as the share of a host that is none
+fn share_of(p: &str, windows: bool) -> Option<&str> {
+    let host = p.strip_prefix(SEPS)?.strip_prefix(SEPS).filter(|_| windows)?;
+    let name = host[host.find(SEPS).filter(|n| *n > 0)?..].trim_start_matches(SEPS);
+    let end = p.len() - name.len() + name.find(SEPS).unwrap_or(name.len());
+    (!name.is_empty()).then(|| &p[..end])
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a path PowerShell's `FileSystem::` qualifies, less that prefix
+fn unqualified(value: &str) -> &str {
+    let named = |p: &str| p.rsplit('\\').next().is_some_and(|p| p.eq_ignore_ascii_case("filesystem"));
+    value.split_once("::").filter(|(p, _)| named(p)).map_or(value, |(_, at)| at)
 }
 
 fn bare_dir(p: &str) -> &str {
@@ -3433,7 +3459,6 @@ mod tests {
             ("C:/w", "/c/../d/a", "d:/a", "/d/a"),
             ("/", "c", "c:/", "/c"),
             ("C:/w", "/cc", "/cc", "/cc"),
-            ("C:/w", "//c/a", "/c/a", "/c/a"),
         ] {
             assert_eq!(shell_word_at(Some(dir), word, true).as_deref(), Some(on_windows), "{word}");
             assert_eq!(shell_word_at(Some(dir), word, false).as_deref(), Some(elsewhere), "{word}");
@@ -3442,6 +3467,37 @@ mod tests {
         assert_eq!(shell_word_at(Some("C:/w"), r"\c\a", true).as_deref(), Some("/c/a"));
         assert_eq!(shell_word_at(None, "/c", true).as_deref(), Some("c:/"));
         assert_eq!(shell_word_at(None, "c", true), None);
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — a share is read where the directory stands on it, however
+    // either is spelled, with no `..` climbing above it, and any other share is no path; two slashes name a
+    // path like any other elsewhere
+    #[test]
+    fn a_share_is_read_on_the_directory_s_own_share_alone() {
+        for (dir, word, on_windows) in [
+            ("C:/w", "//srv/x/a", None),
+            ("C:/w", r"\\srv\x\a", None),
+            ("C:/w", r"FileSystem::\\srv\x\a", None),
+            ("C:/w", r"Microsoft.PowerShell.Core\FileSystem::\\srv\x", None),
+            ("C:/w", r"\\?\UNC\srv\x\a", None),
+            ("C:/w", r"\\?\C:\w\a", None),
+            ("C:/w", "//srv/*", None),
+            ("C:/w", "//srv", Some("/srv")),
+            ("C:/w", "///c/a", Some("c:/a")),
+            ("C:/w", r"filesystem::D:\a", Some("D:/a")),
+            ("//srv/x/w", "//srv/x/a", Some("//srv/x/a")),
+            ("//srv/x/w", r"\\SRV\X\a", Some("//SRV/X/a")),
+            ("//srv/x/w", "a", Some("//srv/x/w/a")),
+            (r"\\srv\x\w", r"..\..\..\a", Some("//srv/x/a")),
+            ("//srv/x/w", "//srv/y/a", None),
+            ("//srv/x/w", "//other/x/a", None),
+            ("//srv/x/w", "C:/a", Some("C:/a")),
+        ] {
+            assert_eq!(shell_word_at(Some(dir), word, true).as_deref(), on_windows, "{word} from {dir}");
+        }
+        assert_eq!(shell_word_at(None, "//srv/x/a", true), None);
+        assert_eq!(shell_word_at(Some("/w"), "//srv/x/a", false).as_deref(), Some("/srv/x/a"));
+        assert_eq!(shell_word_at(Some("//srv/x"), "a", false).as_deref(), Some("/srv/x/a"));
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the moves step on disk as git's do, so a `..`
