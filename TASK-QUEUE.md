@@ -6,15 +6,7 @@
 
   **The unit set (2027-01-01, scope; lead decision, 2027-01-01):** seven units, one theme: a reader meets a form in real use, does not know it, and answers as if nothing were there. Three are debt, promoted: `git-bash-paths-unread`, `untrusted-read-link-spelling` and `copied-session-transcripts`. Four are features for spec to author and promote: `top-level-session-price`, `manual-ops-named-session`, `typed-turn-census` and `hook-registration-behind-cd`.
 
-  **Build order (2027-01-01, scope):** three batches.
-
-  - **Batch A, the guard:** `untrusted-read-link-spelling`, then `git-bash-paths-unread`. Both change one path reader. Spec turned the order round on 2027-01-01: a folded drive reads `c:` where the root may read `C:`, and the two compare equal only once the link unit asks for the path on disk.
-  - **Batch B, beside A:** `copied-session-transcripts` first, since the three after it count over its scan. Then `top-level-session-price`, which builds the shared time cut, `manual-ops-named-session` and `typed-turn-census`.
-  - **Batch C, beside A:** `hook-registration-behind-cd`. It lands before `typed-turn-census`, which also edits gate-sdk/SPEC.md.
-
-  **Cut line (2027-01-01, scope; lead decision, 2027-01-01):** `hook-registration-behind-cd` drops first, then `typed-turn-census`. The other five stay. No push is spent mid-iteration.
-
-  **The guard's lines (lead decision, 2027-01-01):** native/src/guard/ stays within 4,500 lines, so a guard unit pays there for what it adds. A new case may go to guard-kit/guard-tests/cases.tsv or guard-kit/gate-tests/. No existing test moves out only to free lines, and a build that cannot pay escalates.
+  **Landed (2027-01-01, close):** all seven, none cut. The amendments of the four that spec authored are merged into drift-kit/SPEC.md and gate-sdk/SPEC.md and deleted.
 
   **Release hold (lead-relayed, 2027-01-01):** no tag until the lead has read the adopter's trial counts, due 2027-01-02. Work is not held.
 
@@ -323,6 +315,16 @@ The turn-end hook holds a finished worktree batch for as long as a sibling batch
 **Deliverable:** debt: first run a recursive delete of a junction on Windows, in Git Bash and in PowerShell. Where one empties the target, the refusal is right on that host and stays. Then pass a path that is itself a link and that the command does not follow.
 
 **Cost while deferred:** one wasted turn, whose exit is `rm <link>`; the refusal's text says that work would be lost. A quarter of a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict from refuse to pass and waits on the Windows run. The refusal was reproduced. Owner lookup: `junction`, `link` with `delete_root` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### windows-download-path-misses
+
+[cost: event/low] [surface: guard-kit]
+
+The untrusted-read rule misses two forms on Windows and says nothing. A prefix hit on a share is folded to a local path, `//srv/x/a` to `/srv/x/a`, so the stat of the hit asks the local drive, finds nothing and drops it. A `GUARD_KIT_UNTRUSTED_ROOTS` entry written `/c/…` matches no call, since a call's word is read on its drive and a root as written.
+
+**Deliverable:** debt: run both on Windows first. Then keep a share through the fold, and judge a hit there without opening the share. Fold a root as a word is folded, or have the config validator refuse one that names no drive.
+
+**Cost while deferred:** a project that arms the rule on Windows can have a bundle read on a share, or under a root it believes is guarded. The rule is off by default, and its section says a root is written natively. A quarter of a build session, inferred. Filed 2027-01-01 at unread-forms-pass' close from three inbox bullets, not fixed at the drain: both fixes move a verdict from pass to refuse. Read from source, not run on Windows. Owner lookup: `untrusted`, `download` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
 
 ## Icebox
 
@@ -1165,12 +1167,4 @@ A changed file under another workspace member, read by a test of a refined membe
 Four fixed bounds move an answer and carry neither a knob nor a stated ground: three on --clear-verdict and the handover note in context-kit, and the 8 names check-path-dialect follows; a consumer refused past one reopens it.
 
 ## Done
-
-- hook-registration-behind-cd
-- copied-session-transcripts
-- top-level-session-price
-- untrusted-read-link-spelling
-- git-bash-paths-unread
-- manual-ops-named-session
-- typed-turn-census
 
