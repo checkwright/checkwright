@@ -8,7 +8,7 @@ The gate binary's one rewrite refuses to write through a link that leads out of 
 
 ### (1) The rewrite takes the marker writers' resolution
 
-`rewrite::write_over` resolves its path through `marker::target` (§lib/inject.sh) before it writes, and `rewrite::writable_all` asks the same of every path of an act over several files. So the refusal comes before the first write, and an act over several files leaves them all as they were. No second rule is written: the marker writers have held this one since they were made. {design-bearing} {user-facing: the lead's steer on `rewrite-containment`, 2027-01-01, in the set record of the queue's iteration header}
+`rewrite::write_over` resolves its path through `marker::target` (§lib/inject.sh) before it writes, and `rewrite::writable` asks the same. So `rewrite::writable_all` asks it of every path of an act over several files, and the validate run asks it of its manifest before the suite runs. The refusal comes before the first write, and an act over several files leaves them all as they were. No second rule is written: the marker writers have held this one since they were made. {design-bearing} {user-facing: the lead's steer on `rewrite-containment`, 2027-01-01, in the set record of the queue's iteration header}
 
 It refuses a link at the path that resolves outside the repository, to no file or to no regular file, and a linked directory on the way that leads outside. It passes a link that stays inside. It passes every path spelled without a link, one in another repository or in none included, because whoever set the knob or typed the operand named that place.
 
@@ -56,7 +56,7 @@ Each link case runs on unix, where the crate's other link tests run. {mechanical
 
 ### (5) The release declaration
 
-One `tightened` bullet under `## Behavior changes` in .workflow/release-declarations.md, naming §The bin/-tool contract. Its probe lists the links git tracks, `git ls-files -s` at mode 120000, and says that an untracked link, such as a measurement directory kept on another disk, is the reader's to look for. Its remedy is to name the real path in the knob, or to put the real file in the link's place. {mechanical} {user-facing: the lead's steer on `rewrite-containment`, 2027-01-01, in the set record of the queue's iteration header}
+Two bullets under `## Behavior changes` in .workflow/release-declarations.md. The `tightened` one names §The bin/-tool contract. Its probe lists the links git tracks, `git ls-files -s` at mode 120000, and says that an untracked link, such as a measurement directory kept on another disk, is the reader's to look for. Its remedy is to name the real path in the knob, or to put the real file in the link's place. The `loosened` one names §lib/inject.sh: a marker writer or installer verb no longer refuses a path spelled with `..` that leads elsewhere without a link, nor a file under a designated root that is a link (delta 2). {mechanical} {user-facing: the lead's steer on `rewrite-containment`, 2027-01-01, in the set record of the queue's iteration header}
 
 ## Producers and consumers
 
@@ -77,11 +77,11 @@ One `tightened` bullet under `## Behavior changes` in .workflow/release-declarat
 Roster from `git grep -n` for `a symlink stays one`, `marker::target` and `outside the repository` over the tracked tree.
 
 - `gate-sdk/SPEC.md` — §The bin/-tool contract and §lib/inject.sh (deltas 1 and 2).
-- `native/src/emit/rewrite.rs` — the two functions and their tests (deltas 1 and 4).
+- `native/src/emit/rewrite.rs` — the three functions and their tests (deltas 1 and 4).
 - `native/src/marker.rs` — the resolution, its messages and its tests (deltas 2 and 4).
 - `native/src/emit/foreign_run.rs` — the question before the spawn (delta 3).
 - `delegation-kit/SPEC.md` — §Resuming a session, one clause on that refusal (delta 3).
-- `.workflow/release-declarations.md` — the declaration (delta 5).
+- `.workflow/release-declarations.md` — the declarations (delta 5).
 
 ## Retired spellings
 

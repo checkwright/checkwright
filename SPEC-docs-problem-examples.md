@@ -19,9 +19,11 @@ Each of the 11 kit pages takes one shape, and its opening prose, *Install*, *Qui
 - one sentence on what an agent did, naming the check or command that answers it in code;
 - a `text` block of lines that program printed;
 - one or two sentences on what the kit does;
-- one line of links: the README's install section, the SPEC and the kit list.
+- one line of links: the README's install section (*Quick start* in gate-sdk's), the SPEC and the kit list.
 
-*Install* says the same on every page and points at the README. *Quick start* restates the README's command. The fence on the canon, queue, evidence and doctrine pages also runs from the README, and the command on the drift page is the one delta 4 runs.
+*Install* says the same on every page and points at the README. *Quick start* restates the README's command. The canon, evidence and doctrine READMEs run the same fence as their pages. The queue README runs its `--run-gate-tests` half, which tests `--emit queue-index`. The command on the drift page is the one delta 4 runs.
+
+A fact that only a page states moves to the kit's README before the page drops it: context-kit's pointer to context-kit/SPEC.md §The consumer footprint, and queue-kit's line that the queue needs no credential and no network.
 
 **Not yet applied.** docs/page-authoring.md gains one rule, after *Page length*:
 
@@ -94,6 +96,7 @@ Roster from `git ls-files 'docs/*/index.md' '*-kit/README.md' gate-sdk/README.md
 - `scripts/measured-claims.sh` — the key (delta 4).
 - `gate-sdk/README.md` and the README of each of the ten other kits (delta 5).
 - `docs/gate-sdk/README.md` and its ten sibling mirrors, `docs/llms.txt` and `docs/llms-full.txt`, regenerated (deltas 1, 2 and 5).
+- `docs/requirements.md` — the install-size block, regenerated where the shorter READMEs move it (delta 5).
 - `scripts/docs-reader-questions.md`, `scripts/docs-reader-held-problem.md` and `.workflow/docs-reader-record.txt` — the round (delta 6).
 
 ## Retired spellings
