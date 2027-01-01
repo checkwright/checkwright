@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-docs-problem-pass release deferred:v0.116.0 — operator direction, 2026-12-30: no release is cut until the lead has read the trial counts due 2027-01-02; the held release carries guard-simplification, delete-root-passes-on-windows, the hooks of guard-off-outside-repository and foreign-repository-hook-knobs, git-bash-paths-unread, hook-registration-behind-cd, the session and typed-turn readings of top-level-session-price, manual-ops-named-session and typed-turn-census, the link refusal of rewrite-containment and the named grounds of read-ground-line-pin, and its declarations stay for it

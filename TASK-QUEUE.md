@@ -1,14 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: docs-problem-pass
-
-  **Set record**
-
-  **The set (lead decision, 2027-01-01):** four units. The lead unit is `docs-problem-examples`, a feature (operator direction, 2026-12-25). One is debt: `macos-path-test-expectation`. Two are features of gate-sdk and the crate: `read-ground-line-pin` and `rewrite-containment`. All four landed.
-
-  **Release hold (lead-relayed, 2027-01-01):** no tag until the lead has read the adopter's trial counts, due 2027-01-02. Work is not held.
-
-  **Still due (2027-01-01, close):** the second-vendor review, since its vendor's tool does not resolve on this host.
+## Iteration: faults-before-release
 
 ---
 
