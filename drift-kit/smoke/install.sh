@@ -1521,6 +1521,36 @@ bfout="$(bcen 22223333)"
 [[ "$bfout" == "boundary=compact windows=2 context=300 before-work=0 no-work=1 refusal=0 error=0 correction=0
 $bfnone" ]] || fail "failure-census --boundary over a named session did not read its agent's compaction too: $bfout"
 
+# spec: drift-kit/SPEC.md §Testing — the typed-turn census: a marked turn placed and not quoted, the
+# counts alone under `--all`, `-` over a transcript with no mark, and a refused operand
+ttdir="$work/typed-sessions"; ttlead="$ttdir/44445555-aaaa-bbbb-cccc-000000000000"
+mkdir -p "$ttlead/subagents"
+printf '%s\n' \
+    '{"type":"user","uuid":"u1","origin":{"kind":"human"},"timestamp":"2026-01-02T10:00:00.500Z","message":{"role":"user","content":"periwinkle"}}' \
+    '{"type":"user","uuid":"u2","origin":{"kind":"peer"},"timestamp":"2026-01-02T10:01:00Z","message":{"role":"user","content":"x"}}' \
+    '{"type":"user","uuid":"u3","timestamp":"2026-01-02T10:02:00Z","message":{"role":"user","content":"<bash-input>x</bash-input>"}}' \
+    '{"type":"attachment","uuid":"u4","timestamp":"2026-01-03T10:00:00Z","attachment":{"type":"queued_command","prompt":"periwinkle","origin":{"kind":"human"}}}' > "$ttlead.jsonl"
+printf '%s\n' '{"type":"user","uuid":"u5","timestamp":"2026-01-02T10:00:00Z","message":{"role":"user","content":"periwinkle"}}' \
+    > "$ttlead/subagents/agent-ffff6666aa.jsonl"
+tt() { DRIFT_KIT_SESSIONS_DIR="$ttdir" bash "$DRIFT_ARM" --emit typed-turns "$@"; }
+ttun='typed-turns: 1 transcript(s) where the harness marked no origin, so a turn typed there is unknown'
+ttout="$(tt 44445555)"
+[[ "$ttout" == "44445555 - 2026-01-02T10:00:00Z line=1
+44445555 - 2026-01-03T10:00:00Z line=4
+typed-turns: 2 turn(s) in 2 transcript(s)
+typed-turns: not counted: 1 of another origin, 1 slash or shell command(s), 1 with no origin mark
+$ttun" ]] || fail "typed-turns over a named session lost a turn, a count or the unmarked transcript: $ttout"
+ttout="$(tt --all --since 2026-01-03)"
+[[ "$ttout" == "typed-turns: 1 turn(s) in 2 transcript(s)
+typed-turns: not counted: 0 of another origin, 0 slash or shell command(s), 0 with no origin mark
+$ttun" ]] || fail "typed-turns --all --since printed a line per turn or did not cut a count: $ttout"
+ttout="$(tt "$ttlead/subagents/agent-ffff6666aa.jsonl")"
+[[ "$ttout" == "typed-turns: - turn(s) in 1 transcript(s)
+typed-turns: not counted: 0 of another origin, 0 slash or shell command(s), 1 with no origin mark
+$ttun" ]] || fail "typed-turns answered a transcript with no mark as if it could tell: $ttout"
+ttbad=0; tt --since today >/dev/null 2>&1 || ttbad=$?
+[[ "$ttbad" -eq 2 ]] || fail "typed-turns took a word that is no day (exit $ttbad, want 2)"
+
 # spec: drift-kit/SPEC.md §Testing — the cache-TTL arm through its front end over its sandbox: the
 # fixture copied so its window reads fresh mtimes, a stamp resolving `alpha` to a stage, and `alpha`
 # declaring the TTL its costs read dearer

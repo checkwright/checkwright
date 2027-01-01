@@ -63,6 +63,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --emit compaction-census --split <date>[,<date>...]  # the compaction log's medians before and from each date: summary length, context after, wait
 "$gates" --emit failure-census [--all]     # per tool call: refusals, errors and corrections by context size and before or after a compaction
 "$gates" --emit failure-census --boundary --all     # the first calls after each compaction and each clear: the context they start at, the calls before the first work, and what failed
+"$gates" --emit typed-turns [--since <date>] [--all]  # where each turn a person typed stands in a transcript, and what was not counted, by the harness's own mark; never what a turn says
 "$gates" --task-economics [--manual-ops <task>]  # spend per task key × model, keyed by your own command instead of stamps
 "$gates" --task-economics --item-limits [--consult]  # which work items are past the spend or failed-round limit you set; --consult files each once, or hands it to your command
 "$gates" --cache-ttl       # each dispatched agent type's spend re-priced at both prompt-cache TTLs, the cheaper suggested
@@ -81,6 +82,8 @@ To weigh a docs edit by whether fresh readers answer from the page, follow [`tem
 `--emit overhead-meter` is the overhead meter ([drift-kit/SPEC.md §The overhead meter](SPEC.md#the-overhead-meter)): a byte-proxy over a session transcript that reports what fraction of the volume was governance versus task work, logging one line per session for `kpi-overhead` — the methodology's own cost, measured so efficiency claims cut both ways. Advisory and content-free: it emits counts only, never transcript text.
 
 `--emit compaction-census` is the compaction census ([drift-kit/SPEC.md §The compaction census](SPEC.md#the-compaction-census)): it logs one line per compaction a transcript recorded, its trigger, the context before and after it, the length of its summary, how long it waited and how many turns followed, into `DRIFT_KIT_COMPACTION_LOG` under your metric dir, so a compaction rule, or a request for shorter summaries, is argued from counts. Run it at close beside the overhead meter. After a change to what your summaries keep, `--split <date>` prints the medians before and from that day. Advisory and content-free.
+
+`--emit typed-turns` is the typed-turn census ([drift-kit/SPEC.md §The typed-turn census](SPEC.md#the-typed-turn-census)): it prints the session, the agent, the time and the line of each turn your harness marks as a person's, then counts the records it did not count and why. A transcript your harness left unmarked prints `-` and not 0. It prints no text under any flag, and logs nothing.
 
 The `trajectory` emit arm is the published-evidence extractor ([drift-kit/SPEC.md §The published-evidence extractor](SPEC.md#the-published-evidence-extractor)): a pure function of committed git history that emits one row per closed iteration — stages run, commit shape, amendment latency, validate attestations, gate-roster growth — for a consumer to pin behind a freshness gate.
 

@@ -22,20 +22,6 @@
 
 ## New Features
 
-### typed-turn-census
-
-[spec: drift-kit/SPEC-typed-turn-census.md]
-
-No drift-kit arm reports the turns a person typed into a session. The exclusions the hook reader holds overcount on their own, since they name what is not a typed turn and miss each new kind.
-
-**Deliverable:** feature, accepted from an adopter and reshaped: a print-only census over a session or a transcript, with a `--since <date>` cut.
-
-- One line per typed turn gives its time and its line number, then a count. No text is printed, not even behind a flag, since an agent's stdout is stored in its own transcript.
-- It reads the harness's own mark, `origin.kind` `human`, on user records and on `queued_command` attachments. The mark becomes a row in gate-sdk/SPEC.md §The hook contract.
-- User records with no origin mark are counted on a line of their own, and so are slash and shell commands.
-
-**Cost while deferred:** an adopter counts operator turns with a script of its own. [adoption-health-survey](#adoption-health-survey) needs the same reader. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it is a feature. Re-verified: no arm reads the mark. Owner lookup: `typed turn`, `origin.kind` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The compaction census, whose reader it shares.
-
 ## Technical Debt
 
 ## Deferred
@@ -1186,4 +1172,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 - untrusted-read-link-spelling
 - git-bash-paths-unread
 - manual-ops-named-session
+- typed-turn-census
 

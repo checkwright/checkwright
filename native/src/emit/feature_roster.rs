@@ -89,6 +89,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--emit-manual-ops", "the operations an iteration's sessions, or a named session, repeated by hand, ranked"),
     ("--emit-compaction-census", "the compactions per transcript, logged and summarized; `--split` prints the log's medians by date"),
     ("--emit-failure-census", "per tool call, refusals, errors and corrections by context and compaction phase, or after each compaction and clear"),
+    ("--emit-typed-turns", "where each turn a person typed stands in a transcript, and what was not counted; no text"),
     ("--emit-reader-run", "per docs reader, its calls outside the corpus and the words it read"),
     ("--emit-context-census", "per dispatched agent, its peak context, per-class tokens and wall time"),
     ("--emit-queue-flow", "the per-iteration inflow and drain of the design-pending pool"),

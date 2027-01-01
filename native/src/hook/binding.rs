@@ -161,6 +161,22 @@ pub const META_WORKTREE: &str = "worktreePath";
 pub const NOTIFICATION: &str = "task-notification";
 pub const NOTIFICATION_TASK_ID: &str = "task-id";
 pub const NOTIFICATION_PREAMBLE: &str = "[SYSTEM NOTIFICATION";
+pub const RECORD_UUID: &str = "uuid";
+// spec: gate-sdk/SPEC.md §The hook contract — the harness's mark of who a record came from, a person's
+// kind apart from the others the row names
+pub const RECORD_ORIGIN: &str = "origin";
+pub const ORIGIN_KIND: &str = "kind";
+pub const ORIGIN_PERSON: &str = "human";
+pub const ORIGIN_PEER: &str = "peer";
+pub const ORIGIN_COORDINATOR: &str = "coordinator";
+pub const ORIGIN_CONTINUATION: &str = "auto-continuation";
+pub const ORIGIN_UNCLASSIFIED: &str = "unclassified";
+pub const ORIGINS_OTHER: &[&str] = &[ORIGIN_PEER, ORIGIN_COORDINATOR, NOTIFICATION, ORIGIN_CONTINUATION, ORIGIN_UNCLASSIFIED];
+// spec: gate-sdk/SPEC.md §The hook contract — the elements that open a slash command the harness answers
+// itself and a shell command run from the prompt, neither of which carries an origin
+pub const COMMAND_SLASH: &str = "command-name";
+pub const COMMAND_SHELL: &str = "bash-input";
+pub const COMMAND_TAGS: &[&str] = &[COMMAND_SLASH, COMMAND_SHELL];
 pub const TOOL_TASK_STOP: &str = "TaskStop";
 pub const STOP_TASK_ID: &str = "task_id";
 pub const STOP_NOT_RUNNING: &str = "is not running";
@@ -251,6 +267,7 @@ pub const UNREAD: &[&str] = &[
     "startup",
     "resume",
     "fork",
+    "command-message",
 ];
 
 // spec: gate-sdk/SPEC.md §The hook contract — the allow list a settings document carries, `None`
@@ -361,6 +378,7 @@ mod tests {
         "- Transcript:",
         "- Transcript launches:",
         "- Transcript notices:",
+        "- Transcript origins:",
         "- Permission rules:",
         "- Settings keys:",
     ];

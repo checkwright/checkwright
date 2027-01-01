@@ -7,7 +7,12 @@
 // spec: gate-sdk/SPEC.md §lib/gate.sh — nothing here reads the environment. Every input arrives on
 // `Inputs`, so each *arm* resolves its own kit's knobs and hands the answer in, and this module
 // declares no knob roster of its own.
-use crate::hook::binding::{CONFIG_HOME_DEFAULT, PROJECTS_DIR, SUBAGENTS_DIR, TRANSCRIPT_SUFFIX};
+use crate::hook::binding::{
+    content_text, message_blocks, ATTACHMENT_PROMPT, ATTACHMENT_QUEUED, COMMAND_TAGS, CONFIG_HOME_DEFAULT, ORIGINS_OTHER,
+    ORIGIN_KIND, ORIGIN_PERSON, PROJECTS_DIR, RECORD_ATTACHMENT, RECORD_CONTENT, RECORD_MESSAGE, RECORD_ORIGIN, RECORD_TIME,
+    RECORD_TYPE, RECORD_USER, RECORD_UUID, SUBAGENTS_DIR, TOOL_RESULT_BLOCK, TRANSCRIPT_SUFFIX,
+};
+use serde_json::Value;
 use std::time::SystemTime;
 
 // spec: lifecycle-kit/SPEC.md §bin/session-id.sh — every input the derivation order reads, taken
@@ -434,6 +439,77 @@ pub fn compactions(body: &str) -> Vec<Compaction> {
         .filter(|(_, l)| l.contains(COMPACT_SUBTYPE))
         .filter_map(|(n, l)| compaction(n, l))
         .collect()
+}
+
+// spec: drift-kit/SPEC.md §The typed-turn census — who a record came from, by the harness's mark alone;
+// `Unnamed` is a mark whose kind the hook contract does not name
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Sender {
+    Person,
+    Other,
+    Unnamed,
+    Command,
+    Unmarked,
+}
+
+impl Sender {
+    pub fn is_marked(self) -> bool {
+        !matches!(self, Sender::Command | Sender::Unmarked)
+    }
+}
+
+pub struct Turn {
+    pub sender: Sender,
+    pub time: Option<String>,
+    pub uuid: Option<String>,
+    pub line: usize,
+}
+
+fn sender(origin: Option<&str>, said: Option<&Value>) -> Sender {
+    match origin {
+        Some(ORIGIN_PERSON) => Sender::Person,
+        Some(k) if ORIGINS_OTHER.contains(&k) => Sender::Other,
+        Some(_) => Sender::Unnamed,
+        None => {
+            let said = content_text(said).unwrap_or_default();
+            let tag = said.strip_prefix('<').and_then(|s| s.split_once('>')).map_or("", |(tag, _)| tag);
+            if COMMAND_TAGS.contains(&tag) { Sender::Command } else { Sender::Unmarked }
+        }
+    }
+}
+
+// spec: drift-kit/SPEC.md §The typed-turn census — the one reader of who a record came from, over the
+// `user` lines and the queued turns; an unmarked tool result is the model's own traffic and no member
+pub fn turns(body: &str) -> Vec<Turn> {
+    let [user, queued, mark, result] =
+        [RECORD_USER, ATTACHMENT_QUEUED, RECORD_ORIGIN, TOOL_RESULT_BLOCK].map(|word| format!("\"{}\"", word));
+    let text = |v: &Value, key: &str| v.get(key).and_then(Value::as_str).map(str::to_string);
+    let read = |(n, l): (usize, &str)| {
+        if !(l.contains(&user) || l.contains(&queued)) || (l.contains(&result) && !l.contains(&mark)) {
+            return None;
+        }
+        let v: Value = serde_json::from_str(l).ok()?;
+        let (holder, said) = match v.get(RECORD_TYPE)?.as_str()? {
+            RECORD_USER => (&v, v.get(RECORD_MESSAGE).and_then(|m| m.get(RECORD_CONTENT))),
+            RECORD_ATTACHMENT => {
+                let a = v.get(RECORD_ATTACHMENT).filter(|a| text(a, RECORD_TYPE).as_deref() == Some(ATTACHMENT_QUEUED))?;
+                (a, a.get(ATTACHMENT_PROMPT))
+            }
+            _ => return None,
+        };
+        let origin = holder.get(RECORD_ORIGIN).and_then(|o| text(o, ORIGIN_KIND));
+        if origin.is_none() && message_blocks(&v).iter().any(|b| text(b, RECORD_TYPE).as_deref() == Some(TOOL_RESULT_BLOCK)) {
+            return None;
+        }
+        let instant = text(&v, RECORD_TIME).filter(|t| t.ends_with('Z')).and_then(|t| crate::emit::kpi::date_epoch(&t));
+        Some(Turn {
+            sender: sender(origin.as_deref(), said),
+            time: instant.map(crate::hook::utc_stamp),
+            uuid: text(&v, RECORD_UUID),
+            line: n + 1,
+        })
+    };
+    body.lines().enumerate().filter_map(read).collect()
 }
 
 fn compaction(line: usize, text: &str) -> Option<Compaction> {

@@ -137,6 +137,7 @@ pub mod run_validate;
 pub mod scratch_run;
 pub mod session_id;
 pub mod trajectory;
+pub mod typed_turns;
 pub mod unregistered_report;
 pub mod update_notice;
 pub mod upgrade_smoke;
@@ -892,6 +893,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-failure-census",
         Arm::Emit(failure_census::emit, Grammar::Parsed(failure_census::USAGE)),
         failure_census::KNOBS,
+    ),
+    // spec: drift-kit/SPEC.md §The typed-turn census — an `Arm::Emit` on the compaction census's own
+    // test: a report, so no `1` is load-bearing
+    (
+        "--emit-typed-turns",
+        Arm::Emit(typed_turns::emit, Grammar::Parsed(typed_turns::USAGE)),
+        typed_turns::KNOBS,
     ),
     // spec: drift-kit/SPEC.md §The docs reader measure — an `Arm::Emit` on the compaction census's
     // own test: a stray is a reading, so no `1` is load-bearing

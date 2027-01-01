@@ -612,6 +612,7 @@ The dates are UTC calendar days in rising order. A word that is no such day, a d
 - The census reads what a compaction recorded. It does not judge whether the compaction came too late. That judgment is the consumer's rule.
 - Its delegation-kit sibling flags a dispatched agent that passed a configured size and ran on until the harness compacted it (delegation-kit/SPEC.md).
 - Whether a session fails more after a compaction is §The failure census's to count.
+- Which turns a person typed is §The typed-turn census's to count, over the same transcripts.
 - `prepared=yes` does not say the wait was short, and `wait` does not say when the summary was written. A prepared compaction can wait over a minute.
 - `prepared=-` says the record did not state it. A harness that writes the field only where it prepared the summary reads `-` for every compaction it did not, so `no` appears only where the record says so.
 - `turns` counts messages and not work: it falls when a session ends soon after a compaction. It counts a message whose usage counts nothing, which §The task-economics arm does not take for a request.
@@ -655,6 +656,45 @@ A summary line follows: `failure-census: <n> call(s) in <t> transcript(s), <k> a
 A clear is read off the session-start record a hook leaves, so a tree that registers no session-start hook shows none.
 
 **Honest limits:** an interrupt and a correction written in prose are not read. A refusal that a harness renders without the block prefix counts as an error.
+
+## The typed-turn census
+
+**`--emit typed-turns [--since <date>] [--all | transcript.jsonl | session8]`** prints where each turn a person typed stands, and never what it says. It reads transcripts as §The compaction census does, with the same operand grammar and the same notices. It takes no knob of its own.
+
+**A typed turn** is a `user` line, or a turn queued while the agent worked, whose origin the harness marks as a person's (gate-sdk/SPEC.md §The hook contract, the transcript-origins row). The mark is believed alone, with no test on the text. A count by exclusion would run high at each new kind of record a harness writes.
+
+**The line** is `<session8> <agent8|-> <time|-> line=<n>`, in transcript order. The time is formatted from the instant read, in UTC to the second, and never copied from the record; `-` is a time that cannot be read. `line` counts from 1, so an editor opens the record it names. With `--all` only the closing lines print, as the compaction census does.
+
+**The closing lines** open with two that always print:
+
+- `typed-turns: <n|-> turn(s) in <t> transcript(s)`;
+- `typed-turns: not counted: <o> of another origin, <c> slash or shell command(s), <u> with no origin mark`.
+
+The three counts are disjoint and range over the same two record shapes. A command is known by the element its content opens with, which the arm compares and does not print. An unmarked tool result is in no count, being the model's own traffic. A line follows for each of these that is not zero:
+
+- the records of another origin whose kind the hook contract does not name, so a harness's new word is seen;
+- the transcripts with no origin mark;
+- the typed turns the period leaves out for want of a readable time;
+- the records passed over as another transcript's;
+- the copied agent transcripts left out under `--all` (§The stage-economics meter).
+
+**No mark is not no turn.** A transcript cannot answer when none of its `user` lines or queued turns carries an origin with a kind, and its own line counts it. Where every transcript read is one, or none was read, `<n>` prints `-` and never 0.
+
+**The period** is `--since`, by §The stage-economics meter's grammar, and it cuts every count. Whether a transcript carries the mark is asked of the whole transcript, before the cut.
+
+**A copied session.** A record whose `uuid` an earlier transcript held is passed over, so a turn that a resumed or forked session repeats is counted once.
+
+**No text, under any flag.** The arm's stdout is stored in the transcript of the agent that runs it, so a printed turn would be kept a second time. Exit is as the failure census's, and it writes no log.
+
+**One reader.** `turns`, beside the compaction reader in `native/src/sessions.rs`, returns each record's sender, time, `uuid` and line, so a later reader of a person's turns does not spell the mark again.
+
+**Honest limits:**
+
+- The arm repeats what the harness recorded, so a turn the harness marks wrongly is counted wrongly.
+- A prompt sent through the headless mode carries no mark, and a session driven that way reads as unknown.
+- A slash command the harness answers itself is counted apart, and one that runs a skill is a typed turn, as the harness marks them.
+- A dispatched agent's transcript can carry the person's mark on a record the harness wrote. It is counted, and `<agent8>` shows it.
+- The mark was read off the versions the hook contract's row names, and off no other.
 
 ## The task-economics arm
 
@@ -1185,6 +1225,7 @@ The arms and the fixture-stable members, each over purpose-built inputs:
   - Each usage error exits 2 with its message: an operand that names no transcript, no operand, `--all`, `--since` alone, and a file as the iteration. The same name after `--` is read as an iteration.
 - **The compaction census** runs through its arm over `smoke/compaction-fixture/`, a sandbox sessions dir: one top-level transcript holding two compactions, a child under its `subagents/` holding one, and a second child holding none. The smoke asserts the log grammar, the `-` agent column for the lead, the per-transcript ordinals, the stdout counts and the summary. The log lines carry `summary`, `wait`, `prepared` and `turns` over a summary set apart from its boundary, a wait of `0` and a record holding neither metadata field, and no summary text reaches the log or stdout. A re-measure rewrites in place a line that lacks the four, and keeps such a line of a transcript it did not read. A second one leaves the log byte-identical, `--all` prints the summary alone, a transcript the dir does not hold prints the missing-transcript notice, and a malformed operand exits 2. A split of that log prints every period and kind, leaves the log byte-identical, prints its notice over an absent log, and exits 3 on a log that is a directory and 2 on a day no calendar holds. The reader's record cases are its crate tests.
 - **The failure census** is held by crate tests over a synthetic transcript. Each failed-result shape sorts to its outcome. A call lands by its message's reading and its phase with every row printed, a call with no reading takes the nearest earlier one, and a context at a boundary falls in the bucket above it. A repeated call id counts once, and a call on a line that is not the assistant's not at all. For `--boundary`, a window is cut at its size and at the next boundary, `--since` leaves out what it cannot date, and a kind with no window prints dashes. The smoke runs the arm where an agent's compaction sits beside its session's, and `--all` counts the session's alone.
+- **The typed-turn census** is held by made-up records in crate tests. A marked turn of each shape prints with its time and line, and no word of it is in the output. Each record that is no typed turn falls in its count, in both shapes, and a kind the contract does not name is said. A transcript with no mark prints `-`, a renamed mark included, where one marked record of any kind lets it print 0. `--since` cuts every count and leaves out a typed turn it cannot date. A `uuid` two transcripts hold counts once. The smoke runs the arm by session and by `--all`, over an unmarked transcript, and with an operand it refuses.
 - **The cache-TTL arm** runs through the front end over `smoke/cache-ttl-fixture/`, a sandbox sessions dir with its own state file, agent dir and price tables. One lead holds three dispatched transcripts. Type `alpha` records `5m` writes, with a request after a two-minute gap and one after a ten-minute gap. Type `beta` records `1h` writes after a ten-minute gap. A third transcript has no meta record. A stamp resolves `alpha`'s transcript to a stage. `alpha`'s definition declares the TTL its costs read dearer, and `beta` has none. The smoke asserts:
   - each type's two costs against hand-computed sums: the carried part at `1h` for `alpha`'s ten-minute gap, the rewrite at `5m` for `beta`'s;
   - `suggest`, the `dearer` flag, the `<type>/<stage>` sub-row, the `-` type and the `recorded … where declared …` line;
