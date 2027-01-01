@@ -42,21 +42,21 @@ enum Scope {
 }
 
 // spec: drift-kit/SPEC.md §The compaction census — a `.jsonl` or existing path is read alone, a
-// session8 is eight characters of an id, and anything else is refused
+// session8 is eight characters of an id, and anything else names no transcript
+fn operand(word: &str) -> Option<Scope> {
+    if word.ends_with(TRANSCRIPT_SUFFIX) || std::path::Path::new(word).is_file() {
+        return Some(Scope::Alone(word.to_string()));
+    }
+    crate::sessions::is_session8(word).then(|| Scope::Family(Some(word.to_string())))
+}
+
 fn scope(name: &str, usage: &str, args: &[String]) -> Result<Scope, Fault> {
     match args {
         [] => Ok(Scope::Family(None)),
         [a] if a == ALL => Ok(Scope::All),
-        [a] if a.ends_with(TRANSCRIPT_SUFFIX) || std::path::Path::new(a).is_file() => {
-            Ok(Scope::Alone(a.clone()))
-        }
-        [a] if crate::sessions::is_session8(a) => {
-            Ok(Scope::Family(Some(a.clone())))
-        }
-        [a] => Err(Fault::usage(format!(
-            "{}: '{}' is neither a transcript path, a session8 nor --all\n{}",
-            name, a, usage
-        ))),
+        [a] => operand(a).ok_or_else(|| {
+            Fault::usage(format!("{}: '{}' is neither a transcript path, a session8 nor --all\n{}", name, a, usage))
+        }),
         _ => Err(Fault::usage(usage)),
     }
 }
@@ -186,7 +186,16 @@ pub(crate) enum Read {
 }
 
 pub(crate) fn read(name: &str, usage: &str, args: &[String]) -> Result<Read, Fault> {
-    let scope = scope(name, usage, args)?;
+    resolved(name, scope(name, usage, args)?)
+}
+
+// spec: drift-kit/SPEC.md §The manual-operation meter — one word read as an operand of the census,
+// none where it is neither a transcript path nor a session8
+pub(crate) fn named(name: &str, word: &str) -> Result<Option<Read>, Fault> {
+    operand(word).map(|scope| resolved(name, scope)).transpose()
+}
+
+fn resolved(name: &str, scope: Scope) -> Result<Read, Fault> {
     let i = super::overhead_meter::inputs()?;
     let dir = crate::sessions::sessions_dir(&i);
     Ok(match scope {

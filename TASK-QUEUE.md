@@ -22,21 +22,6 @@
 
 ## New Features
 
-### manual-ops-named-session
-
-[spec: drift-kit/SPEC-manual-ops-named-session.md]
-
-`--emit manual-ops` reads transcripts by an iteration alone, so a project that keys its work otherwise cannot rank the repeated hand steps of a session it names. An operand that names an existing file is taken as an iteration name, and the report reads 0 calls at exit 0.
-
-**Deliverable:** feature, accepted from an adopter and reshaped: a flag naming a session or a transcript file, read through the reader the compaction and failure censuses share, with a `--since <date>` cut.
-
-- Each call falls in the period by its own record's time, and a call with no readable time is counted apart.
-- It prints only, since the log counts iterations.
-- An operand that names an existing file is refused, and the refusal gives the flag's spelling.
-- The time cut takes one grammar with `top-level-session-price` and [typed-turn-census](#typed-turn-census). Whichever lands first builds it.
-
-**Cost while deferred:** such a project counts its hand steps by a script of its own, and a mistaken operand reads as a clean report. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it is a feature. The 0-call report was reproduced. Owner lookup: `manual-ops`, `named session` in this file and the disposed-findings record, none on this; owner drift-kit/SPEC.md §The manual-operation meter.
-
 ### typed-turn-census
 
 [spec: drift-kit/SPEC-typed-turn-census.md]
@@ -1200,4 +1185,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 - top-level-session-price
 - untrusted-read-link-spelling
 - git-bash-paths-unread
+- manual-ops-named-session
 

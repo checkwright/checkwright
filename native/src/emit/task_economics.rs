@@ -4,7 +4,7 @@
 // sources are consumer commands that may reach the network, and the `--emit-` family is
 // fence-safe.
 use super::item_limits::{self, Limits};
-use super::manual_ops::Ranking;
+use super::manual_ops::{Count, Ranking};
 use super::price_coverage::{consumer_argv, spawn_cause};
 use super::stage_economics::{self as se, Prices, Tokens};
 use crate::exit::{self, Fault};
@@ -680,7 +680,7 @@ fn report(task: Option<&str>) -> Result<String, Fault> {
     };
     if let Some((task, ranking, mlog)) = ranking {
         out.push_str(&match joined {
-            Ok(j) => ranking.report(task, &j.sessions(task), &mlog, false)?,
+            Ok(j) => ranking.logged(task, &Count::attributed(&j.sessions(task)), &mlog, false)?,
             Err(notice) => notice,
         });
     }

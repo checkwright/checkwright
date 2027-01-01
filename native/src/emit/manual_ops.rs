@@ -1,9 +1,11 @@
-// spec: drift-kit/SPEC.md §The manual-operation meter — the operations an iteration's sessions
-// repeated by hand, ranked, over the transcripts the stage-economics meter attributes to it.
+// spec: drift-kit/SPEC.md §The manual-operation meter — the operations repeated by hand, ranked, over
+// the transcripts the stage-economics meter attributes to an iteration or the ones `--session` names.
 // spec: gate-sdk/SPEC.md §The non-gate arm — an arm table member because it reads consumer knobs,
 // and `Arm::Emit` because exit is always 0 bar a usage error, so no `1` is load-bearing.
+use super::compaction_census::Read;
+use super::period::{self, Period};
 use crate::exit::Fault;
-use crate::hook::binding::{COMMAND, EDIT_TOOLS, TOOL_BASH, TOOL_POWERSHELL, TOOL_USE_BLOCK, WORKING_DIR};
+use crate::hook::binding::{COMMAND, EDIT_TOOLS, TOOL_BASH, TOOL_POWERSHELL, TOOL_USE_BLOCK, RECORD_TIME, WORKING_DIR};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub const KNOBS: &[&str] = &[
@@ -17,8 +19,15 @@ pub const KNOBS: &[&str] = &[
     "DRIFT_KIT_MANUAL_OPS_TOP",
 ];
 
-pub const USAGE: &str = "usage: --emit manual-ops [iteration]\n  bare: the iteration the last stamp \
-                         in DRIFT_KIT_STATE_FILE names";
+pub const USAGE: &str = "usage: --emit manual-ops [iteration]\n       \
+                         --emit manual-ops --session <transcript.jsonl | session8> [--since <date>]\n  \
+                         bare: the iteration the last stamp in DRIFT_KIT_STATE_FILE names\n  \
+                         --session: a transcript alone, or a session with its agents' transcripts; it writes no log\n  \
+                         --since: the calls from this UTC day on, YYYY-MM-DD";
+
+const NAME: &str = "manual-ops";
+
+const SESSION: &str = "--session";
 
 // spec: drift-kit/SPEC.md §The manual-operation meter — the harness's transcript vocabulary: its
 // shell tools, and the file-writing tools of the binding's one roster
@@ -54,9 +63,12 @@ fn edit_key(path: &str, cwd: Option<&str>, top: Option<&str>) -> String {
     OUTSIDE.to_string()
 }
 
+type Key = (Kind, String);
+
 // spec: drift-kit/SPEC.md §The manual-operation meter — the operations: one `tool_use` block on an
-// assistant line is one call, a block id repeated across a streaming transcript counted once
-fn calls(body: &str, top: Option<&str>) -> Vec<(Kind, String)> {
+// assistant line is one call, a block id repeated across a streaming transcript counted once; each
+// beside the day of its record, none where the record carries no readable time
+fn calls(body: &str, top: Option<&str>) -> Vec<(Key, Option<String>)> {
     let mut seen: HashSet<String> = HashSet::new();
     let mut out = Vec::new();
     for line in body.lines() {
@@ -67,6 +79,7 @@ fn calls(body: &str, top: Option<&str>) -> Vec<(Kind, String)> {
             continue;
         }
         let cwd = v.get(WORKING_DIR).and_then(|c| c.as_str()).filter(|c| !c.is_empty());
+        let day = period::day(v.get(RECORD_TIME).and_then(|t| t.as_str()));
         let Some(blocks) = v.pointer("/message/content").and_then(|c| c.as_array()) else {
             continue;
         };
@@ -96,7 +109,7 @@ fn calls(body: &str, top: Option<&str>) -> Vec<(Kind, String)> {
             } else {
                 None
             };
-            out.extend(call);
+            out.extend(call.map(|c| (c, day.clone())));
         }
     }
     out
@@ -112,11 +125,11 @@ struct Tally {
 // spec: drift-kit/SPEC.md §The manual-operation meter — the ranking: ignored keys dropped, then
 // calls descending, sessions descending, key ascending, the first `top` kept
 fn ranked(
-    tally: &HashMap<(Kind, String), Tally>,
+    tally: &HashMap<Key, Tally>,
     ignore: &[String],
     top: usize,
-) -> Vec<(Kind, String)> {
-    let mut keys: Vec<&(Kind, String)> =
+) -> Vec<Key> {
+    let mut keys: Vec<&Key> =
         tally.keys().filter(|(_, k)| !ignore.contains(k)).collect();
     keys.sort_by(|a, b| {
         let (ta, tb) = (&tally[*a], &tally[*b]);
@@ -175,10 +188,22 @@ fn last_stamped(state_file: &str) -> Option<String> {
 }
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
+    let usage = |why: String| Fault::usage(format!("{}: {}\n{}", NAME, why, USAGE));
+    if let Some((word, period)) = named(args).map_err(usage)? {
+        return ranked_by_name(&word, &period);
+    }
     let given = super::file_survey::positionals(args, "iteration")
         .map_err(|e| Fault::usage(format!("{}\n{}", e, USAGE)))?;
     if given.len() > 1 {
         return Err(Fault::usage(USAGE));
+    }
+    // spec: drift-kit/SPEC.md §The manual-operation meter — a file is no iteration name, and a word
+    // after `--` is one whatever the disk holds
+    if let Some(file) = given.first().filter(|g| args[0] != "--" && std::path::Path::new(g).is_file()) {
+        return Err(usage(format!(
+            "'{0}' is a file, not an iteration — rank a transcript with {1} {0}, or pass an iteration of that name after \"--\"",
+            file, SESSION
+        )));
     }
     let state_file = crate::walk::knob_scalar("DRIFT_KIT_STATE_FILE").map_err(Fault::refused)?;
     let log = crate::walk::knob_scalar("DRIFT_KIT_MANUAL_OPS_LOG").map_err(Fault::refused)?;
@@ -205,7 +230,100 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         .filter(|a| a.iterations.contains(&iteration))
         .map(|a| (a.transcript, a.row))
         .collect();
-    ranking.report(&iteration, &sessions, &log, true)
+    ranking.logged(&iteration, &Count::attributed(&sessions), &log, true)
+}
+
+// spec: drift-kit/SPEC.md §The manual-operation meter — `--session`'s own grammar: one transcript or
+// session8 and a period, and `None` where the arguments name an iteration
+fn named(args: &[String]) -> Result<Option<(String, Period)>, String> {
+    if args.first().is_some_and(|a| a == "--") || !args.iter().any(|a| a == SESSION || a == period::SINCE) {
+        return Ok(None);
+    }
+    let (period, mut rest) = period::take(args, &[period::SINCE])?;
+    let Some(at) = rest.iter().position(|a| a == SESSION) else {
+        return Err(format!("{} reads with {} alone", period::SINCE, SESSION));
+    };
+    rest.remove(at);
+    if rest.iter().any(|a| a == SESSION) {
+        return Err(format!("{} given twice", SESSION));
+    }
+    if rest.get(at).map_or(true, |w| w.starts_with('-')) {
+        return Err(format!("{} takes a transcript path or a session8", SESSION));
+    }
+    let word = rest.remove(at);
+    match rest.first() {
+        Some(other) => Err(format!("{} takes one operand, and no other beside it: '{}'", SESSION, other)),
+        None => Ok(Some((word, period))),
+    }
+}
+
+// spec: drift-kit/SPEC.md §The manual-operation meter — the named sessions' ranking: the census's
+// reader finds the transcripts, and neither the state file nor the log is opened
+fn ranked_by_name(word: &str, period: &Period) -> Result<String, Fault> {
+    let ranking = Ranking::knobs()?;
+    let read = super::compaction_census::named(NAME, word)?.ok_or_else(|| {
+        Fault::usage(format!("{}: '{}' is neither a transcript path nor a session8\n{}", NAME, word, USAGE))
+    })?;
+    let scan = match read {
+        Read::Transcripts(scan, _) => scan,
+        Read::Report(notice) => return Err(Fault::usage(notice)),
+    };
+    let top_dir = crate::walk::toplevel_opt().ok().flatten();
+    let mut count = Count::default();
+    for t in &scan.transcripts {
+        count.add(t, "", &super::failure_census::body(t)?, top_dir.as_deref(), period);
+    }
+    Ok(ranking.printed(word, &count, period))
+}
+
+// spec: drift-kit/SPEC.md §The manual-operation meter — the count over the transcripts read: each
+// key's calls, and apart from them the calls a period cannot place
+#[derive(Default)]
+pub struct Count {
+    tally: HashMap<Key, Tally>,
+    calls: u64,
+    transcripts: usize,
+    undated: u64,
+}
+
+impl Count {
+    // spec: drift-kit/SPEC.md §The manual-operation meter — the attributed transcripts, each
+    // `(transcript, row)`; one that cannot be read is passed over
+    pub fn attributed(sessions: &[(String, String)]) -> Count {
+        let top_dir = crate::walk::toplevel_opt().ok().flatten();
+        let mut out = Count::default();
+        for (transcript, row) in sessions {
+            match std::fs::read(transcript) {
+                Ok(b) => out.add(transcript, row, &String::from_utf8_lossy(&b), top_dir.as_deref(), &Period::default()),
+                Err(_) => out.transcripts += 1,
+            }
+        }
+        out
+    }
+
+    fn add(&mut self, transcript: &str, row: &str, body: &str, top: Option<&str>, period: &Period) {
+        self.transcripts += 1;
+        for (key, day) in calls(body, top) {
+            match day {
+                _ if period.is_open() => {}
+                Some(day) if period.holds(&day) => {}
+                Some(_) => continue,
+                None => {
+                    self.undated += 1;
+                    continue;
+                }
+            }
+            let t = self.tally.entry(key).or_default();
+            t.calls += 1;
+            t.sessions.insert(transcript.to_string());
+            t.rows.insert(row.to_string());
+            self.calls += 1;
+        }
+    }
+
+    fn head(&self, subject: &str, period: &Period) -> String {
+        format!("{}: {} — {} call(s) in {} transcript(s){}\n", NAME, subject, self.calls, self.transcripts, period.text())
+    }
 }
 
 // spec: drift-kit/SPEC.md §The manual-operation meter — the ranking's two knobs, read before any
@@ -225,37 +343,32 @@ impl Ranking {
         Ok(Ranking { ignore, top })
     }
 
-    // spec: drift-kit/SPEC.md §The manual-operation meter — the ranking over the given sessions,
-    // each `(transcript, row)`, logged under `subject`; §The task-economics arm prints no `<rows>`
-    pub fn report(
-        &self,
-        subject: &str,
-        sessions: &[(String, String)],
-        log: &str,
-        show_rows: bool,
-    ) -> Result<String, Fault> {
-        let top_dir = crate::walk::toplevel_opt().ok().flatten();
-        let mut tally: HashMap<(Kind, String), Tally> = HashMap::new();
-        let mut counted = 0u64;
-        for (transcript, row) in sessions {
-            let Ok(body) = std::fs::read(transcript) else {
-                continue;
-            };
-            for (kind, key) in calls(&String::from_utf8_lossy(&body), top_dir.as_deref()) {
-                let t = tally.entry((kind, key)).or_default();
-                t.calls += 1;
-                t.sessions.insert(transcript.clone());
-                t.rows.insert(row.clone());
-                counted += 1;
-            }
+    // spec: drift-kit/SPEC.md §The manual-operation meter — the named sessions' rows, which carry no
+    // iterations column and no `<rows>`
+    fn printed(&self, subject: &str, count: &Count, period: &Period) -> String {
+        let mut out = count.head(subject, period);
+        let keys = ranked(&count.tally, &self.ignore, self.top);
+        for (kind, key) in &keys {
+            let t = &count.tally[&(*kind, key.clone())];
+            out.push_str(&format!("  {} {} {} {}\n", t.calls, t.sessions.len(), kind.name(), key));
         }
-        let mut out = format!(
-            "manual-ops: {} — {} call(s) in {} transcript(s)\n",
-            subject,
-            counted,
-            sessions.len()
-        );
-        let printed = ranked(&tally, &self.ignore, self.top);
+        out.push_str(if keys.is_empty() {
+            "  no candidate\n"
+        } else {
+            "  (calls sessions kind key — a candidate, never a verdict: a high count can be the work itself)\n"
+        });
+        if count.undated > 0 {
+            out.push_str(&format!("  {} call(s) with no readable time — ranked nowhere, since no day places them\n", count.undated));
+        }
+        out
+    }
+
+    // spec: drift-kit/SPEC.md §The manual-operation meter — the ranking logged under `subject`;
+    // §The task-economics arm prints no `<rows>`
+    pub fn logged(&self, subject: &str, count: &Count, log: &str, show_rows: bool) -> Result<String, Fault> {
+        let tally = &count.tally;
+        let mut out = count.head(subject, &Period::default());
+        let printed = ranked(tally, &self.ignore, self.top);
         if printed.is_empty() {
             out.push_str("  no candidate — nothing logged\n");
             return Ok(out);
@@ -320,6 +433,69 @@ mod tests {
         )
     }
 
+    fn keys(body: &str) -> Vec<Key> {
+        calls(body, None).into_iter().map(|(k, _)| k).collect()
+    }
+
+    fn words(raw: &[&str]) -> Vec<String> {
+        raw.iter().map(|s| s.to_string()).collect()
+    }
+
+    // spec: drift-kit/SPEC.md §The manual-operation meter — `--session` takes one operand and a
+    // period, and a call after `--` or with neither flag names an iteration
+    #[test]
+    fn the_named_form_takes_one_operand_and_refuses_the_rest() {
+        let since = Period { since: Some("2026-02-01".to_string()), until: None };
+        assert_eq!(named(&words(&["aaaabbbb"])), Ok(None));
+        assert_eq!(named(&words(&["--", SESSION])), Ok(None));
+        assert_eq!(named(&words(&[SESSION, "aaaabbbb"])), Ok(Some(("aaaabbbb".to_string(), Period::default()))));
+        for raw in [&[SESSION, "a.jsonl", "--since", "2026-02-01"], &["--since", "2026-02-01", SESSION, "a.jsonl"]] {
+            assert_eq!(named(&words(raw)), Ok(Some(("a.jsonl".to_string(), since.clone()))), "{:?}", raw);
+        }
+        for (raw, why) in [
+            (&[SESSION][..], "--session takes a transcript path or a session8"),
+            (&[SESSION, "--since", "2026-02-01"], "--session takes a transcript path or a session8"),
+            (&[SESSION, "--all"], "--session takes a transcript path or a session8"),
+            (&["it-1", SESSION], "--session takes a transcript path or a session8"),
+            (&[SESSION, "aaaabbbb", "--all"], "--session takes one operand, and no other beside it: '--all'"),
+            (&["it-1", SESSION, "aaaabbbb"], "--session takes one operand, and no other beside it: 'it-1'"),
+            (&[SESSION, "aaaabbbb", SESSION, "aaaabbbb"], "--session given twice"),
+            (&["--since", "2026-02-01", "it-1"], "--since reads with --session alone"),
+            (&[SESSION, "aaaabbbb", "--since", "today"], "--since takes a UTC date, YYYY-MM-DD"),
+        ] {
+            assert_eq!(named(&words(raw)), Err(why.to_string()), "{:?}", raw);
+        }
+    }
+
+    // spec: drift-kit/SPEC.md §The manual-operation meter — a period cuts by each call's own day, and
+    // a call with no readable time is ranked nowhere and counted, and ranked where nothing is cut
+    #[test]
+    fn a_period_cuts_by_the_calls_day_and_counts_the_undated() {
+        let on = |id: &str, time: &str| {
+            line("/r", &tool(id, "Bash", "{\"command\":\"make\"}")).replacen('{', &format!("{{{}", time), 1)
+        };
+        let body = [
+            on("a", "\"timestamp\":\"2026-02-01T23:59:59Z\","),
+            on("b", "\"timestamp\":\"2026-02-02T00:00:00Z\","),
+            on("c", ""),
+        ]
+        .join("\n");
+        let ranking = Ranking { ignore: Vec::new(), top: 5 };
+        let report = |period: &Period| {
+            let mut count = Count::default();
+            count.add("t", "", &body, None, period);
+            ranking.printed("s", &count, period)
+        };
+        let cut = report(&Period { since: Some("2026-02-02".to_string()), until: None });
+        assert!(cut.starts_with("manual-ops: s — 1 call(s) in 1 transcript(s) since 2026-02-02\n  1 1 shell make\n"), "{}", cut);
+        assert!(cut.ends_with("  1 call(s) with no readable time — ranked nowhere, since no day places them\n"), "{}", cut);
+        let whole = report(&Period::default());
+        assert!(whole.starts_with("manual-ops: s — 3 call(s) in 1 transcript(s)\n  3 1 shell make\n"), "{}", whole);
+        assert!(!whole.contains("no readable time"), "{}", whole);
+        let none = report(&Period { since: Some("2026-02-03".to_string()), until: None });
+        assert!(none.contains(" 0 call(s) in 1 transcript(s) since 2026-02-03\n  no candidate\n  1 call(s)"), "{}", none);
+    }
+
     // spec: drift-kit/SPEC.md §The manual-operation meter — a shell call keys through the
     // prompt-friction ranking key, so the two channels name a shape alike
     #[test]
@@ -333,7 +509,7 @@ mod tests {
             ),
         );
         assert_eq!(
-            calls(&body, None),
+            keys(&body),
             vec![
                 (Kind::Shell, "git status".to_string()),
                 (Kind::Shell, "bash gate-sdk/bin/run-gates.sh".to_string())
@@ -363,7 +539,7 @@ mod tests {
             line("/r", &format!("{},{}", w, tool("x", "Read", "{\"file_path\":\"/r/q.md\"}"))),
             line("/r", &w)
         );
-        assert_eq!(calls(&body, None), vec![(Kind::Edit, "q.md".to_string())]);
+        assert_eq!(keys(&body), vec![(Kind::Edit, "q.md".to_string())]);
     }
 
     fn tally_of(rows: &[(Kind, &str, u64, &[&str])]) -> HashMap<(Kind, String), Tally> {

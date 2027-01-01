@@ -1351,6 +1351,38 @@ grep -q ' edit zeta.md ' <<<"$moig" || fail "the ignore set dropped a key it doe
 [[ "$(DRIFT_KIT_MANUAL_OPS_TOP=2 mops | grep -cE '^  [0-9]+ ')" -eq 2 ]] \
     || fail "DRIFT_KIT_MANUAL_OPS_TOP did not bound the ranking"
 
+# spec: drift-kit/SPEC.md §Testing — a named session: a path alone and a session8 with its agent, a
+# period that cuts by each call's day, the log's bytes unmoved, and each usage error at 2 by its message
+mndir="$work/mn-sessions"; mkdir -p "$mndir/mnlead01/subagents"
+mncall() { printf '{"type":"assistant",%s"cwd":"/mo-root","message":{"id":"%s","model":"test-model","content":[{"type":"tool_use","id":"%s","name":"Bash","input":{"command":"%s"}}],"usage":{"input_tokens":1}}}\n' "$1" "$2" "$2" "$3"; }
+{ mncall '"timestamp":"2025-02-01T23:59:59Z",' n1 'git status'; mncall '"timestamp":"2025-02-02T00:00:00Z",' n2 'git status'
+  mncall '' n3 'git status'; } > "$mndir/mnlead01.jsonl"
+mncall '"timestamp":"2025-02-03T00:00:00Z",' n4 'git status' > "$mndir/mnlead01/subagents/agent-mnkid1.jsonl"
+mops_named() { DRIFT_KIT_STATE_FILE="$work/mo-state.txt" DRIFT_KIT_SESSIONS_DIR="$mndir" \
+    DRIFT_KIT_MANUAL_OPS_LOG="$molog" bash "$DRIFT_ARM" --emit manual-ops "$@"; }
+cp "$molog" "$work/mo-log.named"
+grep -qx '  3 1 shell git status' <<<"$(mops_named --session "$mndir/mnlead01.jsonl")" \
+    || fail "manual-ops --session did not rank one transcript alone"
+mnout="$(mops_named --session mnlead01)"
+grep -qx '  4 2 shell git status' <<<"$mnout" || fail "manual-ops --session did not read a session8 with its agent: $mnout"
+mnout="$(mops_named --session mnlead01 --since 2025-02-02)"
+grep -qx '  2 2 shell git status' <<<"$mnout" && grep -q '^  1 call(s) with no readable time ' <<<"$mnout" \
+    || fail "manual-ops --since did not cut by the call's day and count the undated: $mnout"
+cmp -s "$work/mo-log.named" "$molog" || fail "manual-ops --session wrote the log"
+mnbad() {   # $1 = the message, $2... = the arguments
+    local want="$1" got rc; shift
+    set +e; got="$(mops_named "$@" 2>&1)"; rc=$?; set -e
+    [[ "$rc" -eq 2 ]] || fail "manual-ops $* exited $rc, not the usage error's 2: $got"
+    grep -qF -- "$want" <<<"$got" || fail "manual-ops $* did not say \"$want\": $got"
+}
+mnbad 'no transcript to read: nosuch01' --session nosuch01
+mnbad '--session takes a transcript path or a session8' --session
+mnbad '--session takes a transcript path or a session8' --session --all
+mnbad '--since reads with --session alone' --since 2025-02-02
+mnbad "--session $mndir/mnlead01.jsonl" "$mndir/mnlead01.jsonl"
+grep -q ' 0 call(s) in 0 transcript(s)$' <<<"$(mops_named -- "$mndir/mnlead01.jsonl")" \
+    || fail "manual-ops did not read a name after -- as an iteration"
+
 # spec: drift-kit/SPEC.md §The manual-operation meter — no stamp, or no sessions dir: a 0-exit
 # notice and no log written
 rm -f "$molog"; : > "$work/mo-empty-state.txt"

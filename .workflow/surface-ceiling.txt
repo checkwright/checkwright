@@ -195,7 +195,7 @@
 3019cp docs/upgrade.md
 2523cp docs/value.md
 44204cp doctrine-kit/SPEC.md
-250578cp drift-kit/SPEC.md
+252589cp drift-kit/SPEC.md
 670cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 5982cp drift-kit/templates/docs-reader.md
