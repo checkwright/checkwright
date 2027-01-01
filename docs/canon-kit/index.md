@@ -14,6 +14,6 @@ check-task-path-claim: 2 path(s) a ticked task names that do not exist:
   work/tasks.md:4: `src/export.py` does not exist, in: * [X] T002 Add the exporter in src/export.py
 ```
 
-canon-kit gives each component one spec and each fact one home, and a planned change lives in a short file that is merged and deleted when it is built. Its checks also catch a document that names a missing path, command or section, a passage copied between documents and a stated figure that has gone stale.
+canon-kit gives each component one spec and each fact one home, and a planned change lives in a short file that is merged and deleted when it is built. Its checks also catch a document that names a missing path (`check-docs-cmd`), command (`check-command-liveness`) or section (`check-spec-pointer`), a passage copied between documents (`check-duplicate-text`) and a stated figure that has gone stale (`check-measured-claim`).
 
 [Install](README.md#install) · [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/canon-kit/SPEC.md#the-spec-model) · [All kits](../kits.md)

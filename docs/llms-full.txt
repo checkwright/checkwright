@@ -2204,7 +2204,7 @@ tree/leak.txt:1: [HOME-PATH]
 tree/terms.txt:1: [CODENAME]
 ```
 
-gate-sdk runs every kit's checks, and the ones you write, at commit and in CI, and it proves each check on a case it must pass and a case it must fail. Its own checks also cover shell scripts, CI workflows and generated files that have gone stale.
+gate-sdk runs every kit's checks, and the ones you write, at commit and in CI, and it proves each check on a case it must pass and a case it must fail. Its own checks also cover shell scripts (`check-shellcheck`), CI workflows (`check-action-pinning` and others) and generated text that has gone stale (`check-marked-block-fresh`).
 
 [Install](https://checkwright.dev/gate-sdk/README.html#quick-start) · [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-gate-model) · [All kits](https://checkwright.dev/kits.html)
 
@@ -2236,7 +2236,7 @@ yet mechanically pickable as 'first unblocked':
   TASK-QUEUE.md:7: ### precondition-latent
 ```
 
-queue-kit keeps your tasks in one Markdown file in the repository, where tags tell an agent which task is ready and which is blocked. Its checks also catch a task that vanished, two tasks with one name and a link to a retired task, and it can publish a roadmap from the same file.
+queue-kit keeps your tasks in one Markdown file in the repository, where tags tell an agent which task is ready and which is blocked. Its checks also catch a task that vanished (`check-task-conservation`), two tasks with one name (`check-task-names`) and a link to a retired task (`check-queue-slug-liveness`), and it can publish a roadmap from the same file.
 
 [Install](https://checkwright.dev/queue-kit/README.html#install) · [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/queue-kit/SPEC.md#the-queue-format) · [All kits](https://checkwright.dev/kits.html)
 
@@ -2252,7 +2252,7 @@ check-task-path-claim: 2 path(s) a ticked task names that do not exist:
   work/tasks.md:4: `src/export.py` does not exist, in: * [X] T002 Add the exporter in src/export.py
 ```
 
-canon-kit gives each component one spec and each fact one home, and a planned change lives in a short file that is merged and deleted when it is built. Its checks also catch a document that names a missing path, command or section, a passage copied between documents and a stated figure that has gone stale.
+canon-kit gives each component one spec and each fact one home, and a planned change lives in a short file that is merged and deleted when it is built. Its checks also catch a document that names a missing path (`check-docs-cmd`), command (`check-command-liveness`) or section (`check-spec-pointer`), a passage copied between documents (`check-duplicate-text`) and a stated figure that has gone stale (`check-measured-claim`).
 
 [Install](https://checkwright.dev/canon-kit/README.html#install) · [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/canon-kit/SPEC.md#the-spec-model) · [All kits](https://checkwright.dev/kits.html)
 
@@ -2297,7 +2297,7 @@ SURFACE-RATCHET: 2 governed surface(s) past their ceiling in surface-ceiling.txt
   CLAUDE.md — 214cp, above its committed ceiling of 150cp
 ```
 
-context-kit measures what every session loads before it starts work and holds it to sizes you commit. It also opens each session with a short brief, prints the outline or one section of a long file, and keeps the agent's own untracked memory switched off.
+context-kit measures what every session loads before it starts work and holds it to sizes you commit. It also opens each session with a short brief, prints the outline or one section of a long file, and keeps the agent's own untracked memory switched off (`check-memory-off`).
 
 [Install](https://checkwright.dev/context-kit/README.html#install) · [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/context-kit/SPEC.md#the-surface-ratchet) · [All kits](https://checkwright.dev/kits.html)
 
@@ -2341,7 +2341,7 @@ check-docs-collapsible: 5 collapsible region finding(s) on the docs pages:
   docs/regions.md:3: region opens without markdown="1" — the Pages parser prints its body raw
 ```
 
-site-kit checks a docs site served from your repository: it renders each page as GitHub Pages will, and catches garbled output, a template error that would stop the build and a link to an old host name. A workflow you copy watches the live site.
+site-kit checks a docs site served from your repository: it renders each page as GitHub Pages will, and catches garbled output (`check-docs-render-fidelity`), a template error that would stop the build (`check-docs-liquid-parse`) and a link to an old host name (`check-docs-cname-parity`). A workflow you copy watches the live site.
 
 [Install](https://checkwright.dev/site-kit/README.html#install) · [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/site-kit/SPEC.md#check-docs-collapsible) · [All kits](https://checkwright.dev/kits.html)
 

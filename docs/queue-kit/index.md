@@ -15,6 +15,6 @@ yet mechanically pickable as 'first unblocked':
   TASK-QUEUE.md:7: ### precondition-latent
 ```
 
-queue-kit keeps your tasks in one Markdown file in the repository, where tags tell an agent which task is ready and which is blocked. Its checks also catch a task that vanished, two tasks with one name and a link to a retired task, and it can publish a roadmap from the same file.
+queue-kit keeps your tasks in one Markdown file in the repository, where tags tell an agent which task is ready and which is blocked. Its checks also catch a task that vanished (`check-task-conservation`), two tasks with one name (`check-task-names`) and a link to a retired task (`check-queue-slug-liveness`), and it can publish a roadmap from the same file.
 
 [Install](README.md#install) · [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/queue-kit/SPEC.md#the-queue-format) · [All kits](../kits.md)
