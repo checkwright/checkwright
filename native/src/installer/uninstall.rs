@@ -762,41 +762,87 @@ fn hooks_line(root: &str, hooks_dir: Option<&std::path::Path>) -> Result<HooksLi
     }
 }
 
-// spec: installer/SPEC.md §uninstall — another worktree or local branch whose manifest records an
-// install; the residue over kept files carries no version
+// spec: installer/SPEC.md §uninstall — why the hooks stay: another worktree or local branch whose
+// manifest records an install, the residue over kept files carrying no version, or one that cannot be
+// read and may hold one
 fn other_install(root: &std::path::Path) -> Option<String> {
-    let trees = super::git_capture(root, &["worktree", "list", "--porcelain"]).unwrap_or_default();
+    let holds = |who: String| format!("{} still holds an install, and uninstalling there removes them", who);
+    let unread = |who: &str, why: String| format!("{} cannot be read ({}) and may hold an install", who, why);
+    let trees = match git_read(root, &["worktree", "list", "--porcelain"]) {
+        Ok(t) => t,
+        Err(why) => return Some(unread("this clone's list of worktrees", why)),
+    };
     let tree = trees.lines().filter_map(|l| l.strip_prefix("worktree ")).find(|t| {
         let at = std::path::Path::new(t);
         !crate::emit::hook_launcher::same_dir(at, root)
             && lock::Manifest::read(&lock::path(at)).is_some_and(|m| !m.field("version").is_empty())
     });
     if let Some(t) = tree {
-        return Some(format!("the worktree {}", t));
+        return Some(holds(format!("the worktree {}", t)));
     }
-    let listed = super::git_capture(root, &["for-each-ref", "--format=%(HEAD)%(refname)", "refs/heads"]).unwrap_or_default();
-    let refs: Vec<String> = listed.lines().filter_map(|l| l.strip_prefix(' ')).map(str::to_string).collect();
-    super::chunks(&refs).into_iter().find_map(|some| {
-        let mut args = vec!["grep", "-l", "-F", "\"version\":"];
-        args.extend(some.iter().map(String::as_str));
-        args.extend(["--", lock::FILE]);
-        let found = super::git_capture(root, &args).unwrap_or_default();
-        let name = found.lines().next()?.strip_prefix("refs/heads/")?.rsplit_once(':')?.0;
-        Some(format!("the branch {}", name))
-    })
+    let (out, mut left) = match git_streams(root, &["for-each-ref", "--format=%(HEAD)%(refname)", "refs/heads"]) {
+        Ok((_, out, said)) => (out, (!said.is_empty()).then(|| unread("a branch", said))),
+        Err(why) => return Some(unread("this clone's list of branches", why)),
+    };
+    let refs: Vec<String> = out.lines().filter_map(|l| l.strip_prefix(' ')).map(str::to_string).collect();
+    for some in super::chunks(&refs) {
+        let found = match installs_in(root, some) {
+            Ok(found) => found,
+            Err(_) => some.iter().find_map(|one| match installs_in(root, std::slice::from_ref(one)) {
+                Ok(found) => found,
+                Err(why) => {
+                    left.get_or_insert_with(|| unread(&format!("the branch {}", one.trim_start_matches("refs/heads/")), why));
+                    None
+                }
+            }),
+        };
+        if let Some(name) = found {
+            return Some(holds(format!("the branch {}", name)));
+        }
+    }
+    left
 }
 
-fn kept_hooks(holder: &str, dir: &std::path::Path, line: &HooksLine) -> String {
+// spec: installer/SPEC.md §uninstall — the first of `refs` whose manifest records an install; a ref git
+// cannot read ends the batch or is named on stderr, and either is the error
+fn installs_in(root: &std::path::Path, refs: &[String]) -> Result<Option<String>, String> {
+    let mut args = vec!["grep", "--no-color", "-z", "-l", "-F", "\"version\":"];
+    args.extend(refs.iter().map(String::as_str));
+    args.extend(["--", lock::FILE]);
+    let (code, out, said) = git_streams(root, &args)?;
+    let named = crate::listing::decode(out.as_bytes()).map_err(crate::listing::Refusal::text)?;
+    let first = named.first().and_then(|f| f.strip_prefix("refs/heads/")?.rsplit_once(':'));
+    match first {
+        Some((name, _)) => Ok(Some(name.to_string())),
+        None if code == 1 && said.is_empty() => Ok(None),
+        None => Err(if said.is_empty() { format!("git grep exited {}", code) } else { said }),
+    }
+}
+
+// spec: installer/SPEC.md §uninstall — a git read's status, its stdout and the first line of its stderr
+fn git_streams(root: &std::path::Path, args: &[&str]) -> Result<(i32, String, String), String> {
+    let root = root.to_string_lossy();
+    let mut argv = vec!["-C", root.as_ref()];
+    argv.extend_from_slice(args);
+    let done = crate::proc::run(&crate::programs::GIT, &argv)?;
+    let (out, err) = done.streams();
+    let said = String::from_utf8_lossy(err).lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or_default().to_string();
+    Ok((done.reported_code(), String::from_utf8_lossy(out).into_owned(), said))
+}
+
+fn git_read(root: &std::path::Path, args: &[&str]) -> Result<String, String> {
+    match git_streams(root, args)? {
+        (0, out, _) => Ok(out),
+        (code, _, said) => Err(if said.is_empty() { format!("git exited {}", code) } else { said }),
+    }
+}
+
+fn kept_hooks(reason: &str, dir: &std::path::Path, line: &HooksLine) -> String {
     let undo = match line {
         Some(Ok(l)) => format!(" run: {}\n  then", l),
         _ => String::new(),
     };
-    format!(
-        "the placed git hooks: {} still holds an install, and uninstalling there removes them. To stop them now,{} delete {}",
-        holder,
-        undo,
-        dir.display()
-    )
+    format!("the placed git hooks: {}. To stop them now,{} delete {}", reason, undo, dir.display())
 }
 
 // spec: installer/SPEC.md §uninstall — read before the directory's removal: the file of the directory

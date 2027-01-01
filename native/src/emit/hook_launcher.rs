@@ -425,6 +425,28 @@ pub fn starts_ours(dir: &Path, live: &[String], hooks_dir: &Path) -> Result<Opti
     names_hooks(dir, hooks_dir)
 }
 
+// spec: installer/SPEC.md §doctor — the first file directly in `dir`, or in husky's own directory above
+// its `_`, whose first 1 MiB mentions the hooks directory's name or the `--git-hook` arm, as plain text
+pub fn mentions_ours(dir: &Path) -> Option<PathBuf> {
+    use std::io::Read;
+    let above = dir.parent().filter(|_| dir.file_name().is_some_and(|n| n == "_"));
+    [Some(dir), above].into_iter().flatten().find_map(|d| {
+        let names = walk::list_dir(d).unwrap_or_default();
+        names.iter().map(|(name, _)| d.join(name)).filter(|f| f.is_file()).find(|f| {
+            let mut bytes = Vec::new();
+            let read = std::fs::File::open(f).and_then(|f| f.take(POINTER_READ).read_to_end(&mut bytes));
+            let text = String::from_utf8_lossy(&bytes);
+            read.is_ok() && (text.contains(DIR) || text.contains("--git-hook"))
+        })
+    })
+}
+
+// spec: installer/SPEC.md §doctor — the served hooks placed with no executable bit, which git passes
+// over on a host that has the bit
+pub fn inert(dir: &Path) -> Vec<String> {
+    SERVED.iter().map(|h| file_name(h)).filter(|f| dir.join(f).is_file() && !proc::is_executable(&dir.join(f))).collect()
+}
+
 // spec: installer/SPEC.md §doctor — the directory git starts hooks from where it keeps the key, with
 // its file naming ours; a hooks path that does not resolve names none
 pub fn pointer(root: &str, hooks_dir: &Path) -> Result<Option<(PathBuf, String)>, String> {

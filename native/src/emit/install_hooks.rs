@@ -536,13 +536,20 @@ fn plan(here: &str, hooks_dir: &Path, bin: &str, refuse: bool, force: bool) -> R
 }
 
 // spec: gate-sdk/SPEC.md §install-hooks — the directory a key names where it is another clone's hooks
-// directory of ours, or this clone's own before it moved
+// directory of ours, or this clone's own before it moved: an absolute path whose parent is a git
+// directory or, gone, is spelled as one
 fn strayed(prior: &Prior) -> Option<&Path> {
-    let (Prior::Quiet { dir, set: Some(_) } | Prior::Live { dir, set: Some(_), .. }) = prior else {
+    let (Prior::Quiet { dir, set: Some(key) } | Prior::Live { dir, set: Some(key), .. }) = prior else {
         return None;
     };
-    let ours = dir.file_name()? == hook_launcher::DIR && (!dir.exists() || crate::walk::child(dir.parent()?, "HEAD").is_file());
-    ours.then_some(dir)
+    walk::path_root(key)?;
+    let git = dir.parent().filter(|_| dir.file_name().is_some_and(|n| n == hook_launcher::DIR))?;
+    let clone = if git.exists() {
+        walk::child(git, "HEAD").is_file()
+    } else {
+        git.components().any(|c| c.as_os_str() == ".git") || git.to_string_lossy().ends_with(".git")
+    };
+    clone.then_some(dir)
 }
 
 // spec: gate-sdk/SPEC.md §install-hooks — such a key is re-pointed: this clone's own record is kept, a
@@ -576,15 +583,25 @@ fn plan_strayed(top: &str, was: &Path, hooks_dir: &Path, bin: &str, force: bool)
     Ok(Plan { earlier, ..plan })
 }
 
-// spec: installer/SPEC.md §doctor — the value that keeps git from the placed hooks, and the arguments
-// that point git back at them
-pub(crate) fn passed_over(root: &str, hooks_dir: &Path) -> Option<(String, &'static str)> {
+pub(crate) enum Elsewhere {
+    Mentioned(PathBuf),
+    PassedOver { value: String, strayed: bool },
+}
+
+// spec: installer/SPEC.md §doctor — the key that keeps git from the placed hooks, or the file beside
+// the hooks it starts instead that mentions ours; `strayed` is a key a bare run re-points
+pub(crate) fn elsewhere(root: &str, hooks_dir: &Path) -> Option<Elsewhere> {
     let top = walk::toplevel_in_opt(root).ok()?.unwrap_or_else(|| root.to_string());
     let prior = clone_prior(&top, hooks_dir).ok()?;
-    let args = if strayed(&prior).is_some() { "--install-hooks" } else { "--install-hooks --force" };
+    let strayed = strayed(&prior).is_some();
     match prior {
-        Prior::Live { dir, names, .. } if matches!(hook_launcher::starts_ours(&dir, &names, hooks_dir), Ok(Some(_))) => None,
-        Prior::Quiet { set: Some(value), .. } | Prior::Live { set: Some(value), .. } => Some((value, args)),
+        Prior::Live { dir, names, set } if !strayed && hook_launcher::uncovered(&names).len() < hook_launcher::SERVED.len() => {
+            match hook_launcher::mentions_ours(&dir) {
+                Some(file) => Some(Elsewhere::Mentioned(file)),
+                None => set.map(|value| Elsewhere::PassedOver { value, strayed }),
+            }
+        }
+        Prior::Quiet { set: Some(value), .. } | Prior::Live { set: Some(value), .. } => Some(Elsewhere::PassedOver { value, strayed }),
         _ => None,
     }
 }

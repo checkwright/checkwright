@@ -428,6 +428,7 @@ struct Roster {
     unwritten: Vec<String>,
     kept_page: bool,
     private: Option<String>,
+    unstaged: Vec<String>,
 }
 
 impl Roster {
@@ -440,6 +441,7 @@ impl Roster {
             unwritten: Vec::new(),
             kept_page: false,
             private: None,
+            unstaged: Vec::new(),
         }
     }
 
@@ -462,7 +464,19 @@ impl Roster {
 // install or missing from a clone of one, is the adopter's own text: never staged, and no row
 fn private_agent(root: &Path, agent: &str) -> Option<String> {
     let before = !agent.is_empty() && (root.join(agent).is_file() || lock::path(root).is_file());
-    (before && super::git_code(root, &["check-ignore", "-q", "--", agent]) == Some(0)).then(|| agent.to_string())
+    (before && ignored_untracked(root, agent)).then(|| agent.to_string())
+}
+
+// spec: installer/SPEC.md §init — `check-ignore` reads the index too, so a tracked path answers no
+fn ignored_untracked(root: &Path, rel: &str) -> bool {
+    super::git_code(root, &["check-ignore", "-q", "--", rel]) == Some(0)
+}
+
+// spec: installer/SPEC.md §init — any other file of the adopter's own that init writes lines into, git
+// ignoring it and not tracking it, keeps its row and is never staged
+fn keep_unstaged(rel: &str, r: &mut Roster) {
+    println!("note: {} is ignored by your project and held lines of yours before this run, so it is not staged: a clone lacks it until you commit it.", rel);
+    r.unstaged.push(rel.to_string());
 }
 
 fn say_private(agent: &str) {
@@ -1455,8 +1469,12 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         dry: f.dry,
     };
     let recorded = install::Recorded::read(&lock_path).map_err(|e| refuse(e, "", exit::INPUT))?;
-    if !prior.contains_key(&seam) {
-        if let Ok(existing) = std::fs::read_to_string(root.join(&seam)) {
+    if let Ok(existing) = std::fs::read_to_string(root.join(&seam)) {
+        let ours: Vec<String> = seam_add.iter().chain(&seam_retire).cloned().collect();
+        if !personal && install::seam_holds_others(&existing, &ours) && ignored_untracked(&root, &seam) {
+            keep_unstaged(&seam, &mut r);
+        }
+        if !prior.contains_key(&seam) {
             let text = install::seam_text_with(Some(&existing), &seam_bin, &declared, &seam_retire, &seam_add);
             let set = merged_knobs(&existing, &text, &declared);
             if !set.is_empty() {
@@ -1655,9 +1673,13 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     stage.push(lock::FILE.to_string());
     if let Some(kept) = &kept_registry {
         if declare_new(&root, &gates_list, kept, &fresh, &artifact_dest, &version)? {
+            if !personal && ignored_untracked(&root, &gates_list) {
+                keep_unstaged(&gates_list, &mut r);
+            }
             stage.push(gates_list.clone());
         }
     }
+    stage.retain(|p| !r.unstaged.contains(p));
 
     report_kept_files(&r, false);
     print!("{}", outside_listing(&outside, &chosen, personal));

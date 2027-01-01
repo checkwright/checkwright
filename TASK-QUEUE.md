@@ -347,8 +347,12 @@ The untrusted-read rule misses two forms on Windows and says nothing. A prefix h
 - The served shell installer calls a good package unattested where `gh` holds a token and cannot verify.
 - A second `init` at the same version, after the coupling graph was regenerated, makes a commit that changes one line of the lock.
 - A lock that is not JSON, such as one holding merge-conflict markers, is reported as another release's, with the advice to upgrade. Run again at scope.
+- After an `uninstall` that keeps the hooks for another branch, a tree whose own registry predates the install refuses every commit with "cannot start the gate binary".
+- `doctor` reads clean where the other directory starts only our `commit-msg`, and reads "not opted in" for an empty `core.hooksPath`.
+- With a global or an earlier `core.hooksPath`, running the printed `Disable with:` command produces the `doctor` hooks finding.
+- A directory at a vendored path makes `init` exit 3 after earlier files are written.
 
-**Deliverable:** debt, each with a test that is red first: `init` succeeds over the kept knob file; `--without-gate` names the file and the line to delete; the shell installer names the failed verification as the cause; a run with nothing to change makes no commit; a lock that is not JSON is called that.
+**Deliverable:** debt, each with a test that is red first: `init` succeeds over the kept knob file; `--without-gate` names the file and the line to delete; the shell installer names the failed verification as the cause; a run with nothing to change makes no commit; a lock that is not JSON is called that; a tree without the install commits after that `uninstall`; `doctor` tells the three hook states apart; `init` refuses the directory before its first write.
 
 **Cost while deferred:** each sends a user to a remedy that cannot work, or reports a choice that did not take. Half a build session, inferred. Filed 2027-01-01 at scope. Owner lookup: `uninstall`, `without-gate`, `attestation`, `lock` in this file and the disposed-findings record, none on these; owner installer/SPEC.md §init.
 
@@ -416,10 +420,10 @@ Small faults in how an arm reads its input or words its help, each reproduced:
 
 - `--emit file-gap` and `--emit file-survey` accept a line break in a field and write a record their own gate refuses.
 - A scan root with a trailing slash drops every root-relative prune, so a gate is red on `sub/` and not on `sub` (`dir_prune_matches`, native/src/walk.rs).
-- `--enter-stage` on a state file with no final newline glues its stamp to the last line and says the cursor moved, though it did not.
+- The seam writer rewrites a CRLF knob file as LF (`seam_text_with` and its neighbour, native/src/install.rs).
 - The help line of `check-stage-evidence` prints a literal `$stage` where the stage's name belongs.
 
-**Deliverable:** debt: refuse the line break before writing, strip the slash where the root is read, end the last line before the stamp, and print the stage's name, each with a test.
+**Deliverable:** debt: refuse the line break before writing, strip the slash where the root is read, keep the knob file's line ends, and print the stage's name, each with a test.
 
 **Cost while deferred:** a red to undo by hand, or a help line that names no command. A fifth of a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close, the last two added at the next scope. The CRLF queue rewrite moved to `line-endings-tolerated`. Owner lookup: `CRLF`, `newline`, `trailing slash` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §The committed gap inbox, gate-sdk/SPEC.md §check-reads-couples and queue-kit/SPEC.md.
 

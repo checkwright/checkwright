@@ -373,54 +373,91 @@ fn latest_line(r: &crate::emit::update_notice::Reading) -> String {
 
 // spec: installer/SPEC.md §doctor — the hook state on one line, none of it a failure
 pub(super) fn hooks_line(hooks: &Hooks) -> String {
-    let (lead, missing) = match hooks {
+    let (lead, state) = match hooks {
         Hooks::Out => return "not opted in".to_string(),
-        Hooks::PassedOver { value, args } => {
-            return format!("placed, and git does not start them: core.hooksPath names {} — run {}", value, args)
-        }
-        Hooks::Keyed { missing } => ("opted in".to_string(), missing),
-        Hooks::Named { dir, file, missing } => {
-            (format!("{} names the hooks directory in {}", dir.display(), file), missing)
-        }
+        Hooks::PassedOver { value, .. } => return format!("placed; {}", passed_over(value)),
+        Hooks::Mentioned { file } => return format!("{} mentions the gate hooks, so its directory is read as starting them", file.display()),
+        Hooks::Keyed { state } => ("opted in".to_string(), state),
+        Hooks::Named { dir, file, state } => (format!("{} names the hooks directory in {}", dir.display(), file), state),
     };
-    if missing.is_empty() {
-        format!("{}, both hooks present", lead)
+    if !state.missing.is_empty() {
+        format!("{}, {} missing — run --install-hooks", lead, state.missing.join(" and "))
+    } else if !state.inert.is_empty() {
+        format!("{}, {}", lead, inert(&state.inert))
     } else {
-        format!("{}, {} missing — run --install-hooks", lead, missing.join(" and "))
+        format!("{}, both hooks present", lead)
     }
 }
 
+fn passed_over(value: &str) -> String {
+    format!("git starts the hooks of {}, so no gate runs unless they start ours", value)
+}
+
+fn inert(files: &[String]) -> String {
+    let (verb, them) = if files.len() == 1 { ("is", "it") } else { ("are", "them") };
+    format!("{} {} not executable, so git passes over {}", files.join(" and "), verb, them)
+}
+
+#[derive(Default)]
+pub(super) struct Placed {
+    missing: Vec<String>,
+    inert: Vec<String>,
+}
+
 // spec: installer/SPEC.md §doctor — how this clone reaches the placed hooks: not at all, by its own
-// key, or by a file of the directory git starts hooks from; or they are placed and the key passes them over
+// key, by a file of the directory git starts hooks from that names or mentions them; or they are
+// placed and the key passes them over
 pub(super) enum Hooks {
     Out,
-    PassedOver { value: String, args: &'static str },
-    Keyed { missing: Vec<String> },
-    Named { dir: std::path::PathBuf, file: String, missing: Vec<String> },
+    PassedOver { value: String, strayed: bool },
+    Mentioned { file: std::path::PathBuf },
+    Keyed { state: Placed },
+    Named { dir: std::path::PathBuf, file: String, state: Placed },
 }
 
 impl Hooks {
     pub(super) fn opted_in(&self) -> bool {
-        matches!(self, Hooks::Keyed { .. } | Hooks::Named { .. })
+        matches!(self, Hooks::Keyed { .. } | Hooks::Named { .. } | Hooks::Mentioned { .. })
+    }
+
+    // spec: installer/SPEC.md §doctor — the finding and its remedy, `bin` the gate binary to run: a
+    // call from the other directory's hooks comes ahead of taking the key from it
+    fn finding(&self, bin: &str) -> Option<(String, String)> {
+        match self {
+            Hooks::PassedOver { value, strayed: true } => Some((passed_over(value), format!("run {} --install-hooks", bin))),
+            Hooks::PassedOver { value, strayed: false } => Some((
+                passed_over(value),
+                format!(
+                    "where they do not, call '{} --git-hook pre-commit' from its pre-commit and '{} --git-hook commit-msg \"$1\"' from its commit-msg, or run {} --install-hooks --force",
+                    bin, bin, bin
+                ),
+            )),
+            Hooks::Keyed { state } | Hooks::Named { state, .. } if !state.inert.is_empty() => {
+                Some((inert(&state.inert), format!("run chmod +x {} && {} --install-hooks", bin, bin)))
+            }
+            _ => None,
+        }
     }
 }
 
 // spec: installer/SPEC.md §doctor — the hooks reading, or the cause the read refused on, which stays a
 // finding
 pub(super) fn hooks_reading(root: &std::path::Path) -> Result<Hooks, String> {
-    use crate::emit::hook_launcher;
+    use crate::emit::{hook_launcher, install_hooks, install_hooks::Elsewhere};
     let root = root.to_string_lossy();
     let Some(dir) = hook_launcher::hooks_dir(&root)? else { return Ok(Hooks::Out) };
-    let missing = hook_launcher::missing(&dir);
+    let state = Placed { missing: hook_launcher::missing(&dir), inert: hook_launcher::inert(&dir) };
     if hook_launcher::opted_in(&root, &dir)? {
-        return Ok(Hooks::Keyed { missing });
+        return Ok(Hooks::Keyed { state });
     }
-    Ok(match hook_launcher::pointer(&root, &dir)? {
-        Some((dir, file)) => Hooks::Named { dir, file, missing },
-        None => Some(&dir)
-            .filter(|d| hook_launcher::holds_served(d))
-            .and_then(|d| crate::emit::install_hooks::passed_over(&root, d))
-            .map_or(Hooks::Out, |(value, args)| Hooks::PassedOver { value, args }),
+    if let Some((dir, file)) = hook_launcher::pointer(&root, &dir)? {
+        return Ok(Hooks::Named { dir, file, state });
+    }
+    let elsewhere = if hook_launcher::holds_served(&dir) { install_hooks::elsewhere(&root, &dir) } else { None };
+    Ok(match elsewhere {
+        Some(Elsewhere::Mentioned(file)) => Hooks::Mentioned { file },
+        Some(Elsewhere::PassedOver { value, strayed }) => Hooks::PassedOver { value, strayed },
+        None => Hooks::Out,
     })
 }
 
@@ -436,7 +473,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
     let mut err = String::new();
     let mut artifact_finding = String::new();
     let mut kit_root_finding = String::new();
-    let mut hooks_help = String::new();
+    let (mut hooks_finding_text, mut hooks_help) = (String::new(), String::new());
 
     // spec: installer/SPEC.md §doctor — the reach a report renders comes from the selection where
     // there is one, since that is the tree the kits were resolved in; a bare report derives over
@@ -582,11 +619,9 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
 
             let hooks = hooks_reading(&root);
             let _ = writeln!(out, "  {:<12} {}", "hooks", hooks_finding(&hooks));
-            if let Ok(Hooks::PassedOver { args, .. }) = hooks {
-                let seam = manifest.own_file(&format!("{}/gate-sdk-config.knobs", gates_dir));
-                let bin = super::host_binary(&root, &seam).unwrap_or_else(|| "the gate binary with".to_string());
-                hooks_help = format!("run {} {}", bin, args);
-            }
+            let seam = manifest.own_file(&format!("{}/gate-sdk-config.knobs", gates_dir));
+            let bin = super::host_binary(&root, &seam).unwrap_or_else(|| "<gate binary>".to_string());
+            (hooks_finding_text, hooks_help) = hooks.ok().and_then(|h| h.finding(&bin)).unwrap_or_default();
             if caller == Caller::Bare {
                 if let (_, Err(cause)) = tree_kit_roots(&root) {
                     let _ = writeln!(out, "  {:<12} refused — {}", "kit roots", cause);
@@ -623,7 +658,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
     let findings: Vec<(&str, &str, &str)> = [
         ("artifact", artifact_finding.as_str(), "re-run init; it re-verifies the published digest and rewrites the binary"),
         ("kit-root", kit_root_finding.as_str(), "restore the kit, or drop it from GATE_SDK_KIT_DIRS; the battery refuses until then"),
-        ("hooks", if hooks_help.is_empty() { "" } else { "git does not start the placed hooks, so no gate runs at a commit" }, hooks_help.as_str()),
+        ("hooks", hooks_finding_text.as_str(), hooks_help.as_str()),
     ]
     .into_iter()
     .filter(|(_, f, _)| !f.is_empty())
@@ -854,11 +889,12 @@ mod tests {
     // spec: installer/SPEC.md §doctor — each hook state, a missing hook naming its remedy
     #[test]
     fn the_hook_line_names_each_state_and_the_remedy_for_a_missing_hook() {
-        let named = |missing| Hooks::Named { dir: "/r/managed".into(), file: "downstream.txt".into(), missing };
+        let placed = |missing: Vec<String>| Placed { missing, inert: Vec::new() };
+        let named = |missing| Hooks::Named { dir: "/r/managed".into(), file: "downstream.txt".into(), state: placed(missing) };
         assert_eq!(hooks_line(&Hooks::Out), "not opted in");
-        assert_eq!(hooks_line(&Hooks::Keyed { missing: Vec::new() }), "opted in, both hooks present");
+        assert_eq!(hooks_line(&Hooks::Keyed { state: Placed::default() }), "opted in, both hooks present");
         assert_eq!(
-            hooks_line(&Hooks::Keyed { missing: vec!["commit-msg".to_string()] }),
+            hooks_line(&Hooks::Keyed { state: placed(vec!["commit-msg".to_string()]) }),
             "opted in, commit-msg missing — run --install-hooks"
         );
         assert_eq!(hooks_line(&named(Vec::new())), "/r/managed names the hooks directory in downstream.txt, both hooks present");

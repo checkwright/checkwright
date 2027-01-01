@@ -870,3 +870,179 @@ fn a_file_an_ended_run_left_behind_is_no_conflict() {
     std::fs::write(s.repo.join("a-kit").join("x.txt"), "x\n").expect("the kit's file");
     lands_whole(&s, &["--init"], "a-kit/x.txt");
 }
+
+// spec: installer/SPEC.md §init — a file of yours that git ignores and does not track takes init's
+// lines and is never staged, on the install, a re-run, an update and the uninstall
+#[test]
+fn an_ignored_seam_of_yours_stays_out_of_the_index() {
+    const SEAM: &str = "scripts/gate-sdk-config.knobs";
+    const YOURS: &str = "# mine alone\n";
+    let s = scratch("private-seam");
+    ignoring(&s, &format!("{}\n", SEAM));
+    std::fs::create_dir_all(s.repo.join("scripts")).expect("the gates directory");
+    std::fs::write(s.repo.join(SEAM), YOURS).expect("your knob file");
+    let unstaged = |out: &str, said: usize| {
+        assert_eq!(out.matches(&format!("note: {} is ignored by your project", SEAM)).count(), said, "{}", out);
+        assert_eq!(git(&s, &["ls-files", SEAM]), "", "the file was staged");
+        assert_eq!(git(&s, &["log", "--format=%h", "--all", "-S", "mine alone"]), "", "the file was committed");
+        assert!(std::fs::read_to_string(s.repo.join(SEAM)).expect("your file").starts_with(YOURS));
+    };
+    for run in ["--init", "--init", "--update"] {
+        if run == "--update" {
+            std::fs::write(s.dir.join("pkg").join("package.json"), "{\"name\":\"scratch\",\"version\":\"1.2.4\"}\n").expect("package.json");
+        }
+        let (code, out, err) = verb(&s, &s.bin, &[run]);
+        assert_eq!(code, Some(0), "{}: {}{}", run, out, err);
+        unstaged(&out, 1);
+        assert!(std::fs::read_to_string(s.repo.join(SEAM)).expect("your file").contains("GATE_SDK_NATIVE_BIN = scripts/"), "{}", run);
+    }
+    assert!(doctor(&s).contains("(verified in place)"), "{}", doctor(&s));
+    let (code, out, err) = verb(&s, &s.bin, &["--uninstall"]);
+    assert_eq!(code, Some(0), "{}{}", out, err);
+    unstaged(&out, 0);
+}
+
+// spec: installer/SPEC.md §init — a seam holding only init's own lines is init's, ignored or not
+#[test]
+fn an_ignored_seam_of_ours_alone_is_staged() {
+    let s = scratch("our-seam");
+    ignoring(&s, "*.knobs\n");
+    let (code, out, err) = verb(&s, &s.bin, &["--init", "--no-commit"]);
+    assert_eq!(code, Some(0), "{}{}", out, err);
+    git(&s, &["rm", "-q", "--cached", "scripts/gate-sdk-config.knobs"]);
+    let (code, out, err) = verb(&s, &s.bin, &["--init", "--no-commit"]);
+    assert_eq!(code, Some(0), "{}{}", out, err);
+    assert!(staged(&s).iter().any(|p| p == "scripts/gate-sdk-config.knobs"), "{:?}", staged(&s));
+}
+
+// spec: installer/SPEC.md §init — a registry of yours that an update declares new members in, the same
+#[test]
+fn an_ignored_registry_of_yours_stays_out_of_the_index() {
+    const LIST: &str = "scripts/gates.list";
+    let s = scratch("private-registry");
+    kit_file(&s, "checks/check-fresh.gate", "# gate: check-fresh\n");
+    ignoring(&s, &format!("{}\n", LIST));
+    std::fs::create_dir_all(s.repo.join("scripts")).expect("the gates directory");
+    std::fs::write(s.repo.join(LIST), "# mine alone\ncheck-gate-substrate-parity\n").expect("your registry");
+    let (code, out, err) = verb(&s, &s.bin, &["--init"]);
+    assert_eq!(code, Some(0), "{}{}", out, err);
+    let text = std::fs::read_to_string(s.repo.join(LIST)).expect("your registry");
+    assert!(text.starts_with("# mine alone\n") && text.contains("# unregistered: check-fresh"), "{}", text);
+    assert_eq!(git(&s, &["ls-files", LIST]), "", "the registry was staged");
+    assert_eq!(out.matches("note: scripts/gates.list is ignored by your project").count(), 1, "{}", out);
+}
+
+// spec: installer/SPEC.md §doctor — the other directory's files mention ours in a form that holds no
+// absolute path: doctor reports no finding, and a commit with the gate binary gone is refused
+fn reached_by_a_mention(case: &str, hooks_path: &str, files: &[(&str, &str)]) {
+    let s = installed(case);
+    opted_in(&s);
+    for (rel, body) in files {
+        let at = s.repo.join(rel);
+        std::fs::create_dir_all(at.parent().expect("a parent")).expect("the other tool's directory");
+        let bin = Path::new("scripts").join(s.bin.file_name().expect("a name")).display().to_string();
+        let text = format!("#!/bin/sh\n{}\n", body.replace("BIN", &bin));
+        by_a_child("printf '%s' \"$1\" > \"$2\" && chmod 755 \"$2\"", &[OsStr::new(&text), at.as_os_str()]);
+    }
+    git(&s, &["config", "core.hooksPath", hooks_path]);
+    let said = doctor(&s);
+    assert!(said.ends_with(CLEAN) && said.contains("mentions the gate hooks"), "{}", said);
+    std::fs::remove_file(s.repo.join("scripts").join(s.bin.file_name().expect("a name"))).expect("the gate binary");
+    let (landed, said) = commit(&s);
+    assert!(!landed, "the other tool's hook starts no gate: {}", said);
+}
+
+#[test]
+fn a_husky_hook_that_calls_ours_is_no_finding() {
+    let ours = "exec \"$(git rev-parse --git-common-dir)/gate-hooks/pre-commit\"";
+    reached_by_a_mention("mention-husky", ".husky/_", &[(".husky/_/pre-commit", ". \"${0%/*}/h\""), (".husky/_/h", "sh -e \".husky/${0##*/}\""), (".husky/pre-commit", ours)]);
+}
+
+#[test]
+fn a_hook_that_asks_git_for_our_directory_is_no_finding() {
+    let ours = "exec \"$(git rev-parse --git-common-dir)/gate-hooks/pre-commit\"";
+    reached_by_a_mention("mention-common-dir", ".managed", &[(".managed/pre-commit", ours)]);
+}
+
+#[test]
+fn a_hook_that_calls_the_binary_is_no_finding() {
+    reached_by_a_mention("mention-git-hook", ".managed", &[(".managed/pre-commit", "exec BIN --git-hook pre-commit")]);
+}
+
+// spec: installer/SPEC.md §doctor — a hook that starts ours out of doctor's sight: the line claims only
+// what holds either way, and names calling ours from it ahead of taking the key back
+#[test]
+fn a_hook_doctor_cannot_read_is_reported_without_a_guess() {
+    let s = installed("mention-none");
+    opted_in(&s);
+    let dir = managed(&s, "exec sh ./start-gates \"$@\"").display().to_string();
+    git(&s, &["config", "core.hooksPath", &dir]);
+    let said = doctor(&s);
+    assert!(said.contains(&format!("git starts the hooks of {}, so no gate runs unless they start ours", dir)), "{}", said);
+    let (call, force) = (said.find("--git-hook pre-commit"), said.find("--install-hooks --force"));
+    assert!(call.is_some() && call < force, "{}", said);
+}
+
+// spec: installer/SPEC.md §doctor — git passes over a hook with no executable bit, so the gates it
+// would start are reported, and the command named restores it, the hook a link to the binary or a copy
+#[test]
+fn a_placed_hook_without_the_executable_bit_is_named_and_repaired() {
+    for (case, script) in [("linked", "chmod 644 \"$1\""), ("copied", "cp \"$1\" \"$1.n\" && chmod 644 \"$1.n\" && mv -f \"$1.n\" \"$1\"")] {
+        let s = installed(&format!("hooks-inert-{}", case));
+        opted_in(&s);
+        let hook = s.repo.join(".git").join("gate-hooks").join("pre-commit");
+        by_a_child(script, &[hook.as_os_str()]);
+        let said = doctor(&s);
+        assert!(said.contains("not executable, so git passes over") && !said.ends_with(CLEAN), "{}", said);
+        let fix = said.split("help: run ").nth(1).and_then(|h| h.trim_end().strip_suffix('.')).expect("a command");
+        assert!(fix.contains("--install-hooks"), "{}", said);
+        by_a_child("cd \"$1\" && eval \"$2\"", &[s.repo.as_os_str(), OsStr::new(fix)]);
+        assert!(doctor(&s).ends_with(CLEAN), "{}", doctor(&s));
+    }
+}
+
+// spec: installer/SPEC.md §uninstall — git's colours and another setting of its `grep` hide no branch
+#[test]
+fn an_uninstall_keeps_the_hooks_under_any_git_setting() {
+    for (at, (name, value)) in [("color.ui", "always"), ("color.grep", "always"), ("submodule.recurse", "true")].into_iter().enumerate() {
+        let s = installed(&format!("hooks-setting-{}", at));
+        opted_in(&s);
+        git(&s, &["branch", "still-installed"]);
+        git(&s, &["config", name, value]);
+        kept_for(&s, "the branch still-installed still holds an install");
+    }
+}
+
+// spec: installer/SPEC.md §uninstall — a branch git cannot read may hold an install, so the hooks stay
+// and the line says which; one it can read beside it is still found
+#[test]
+fn an_uninstall_keeps_the_hooks_where_a_branch_cannot_be_read() {
+    let gone = "1111111111111111111111111111111111111111\n";
+    for (case, body) in [("missing", gone), ("garbled", "not a commit\n")] {
+        let s = installed(&format!("hooks-unread-{}", case));
+        opted_in(&s);
+        std::fs::write(s.repo.join(".git").join("refs").join("heads").join("broken"), body).expect("a branch of no commit");
+        kept_for(&s, "broken");
+        let s = installed(&format!("hooks-unread-beside-{}", case));
+        opted_in(&s);
+        git(&s, &["branch", "still-installed"]);
+        std::fs::write(s.repo.join(".git").join("refs").join("heads").join("broken"), body).expect("a branch of no commit");
+        kept_for(&s, "the branch still-installed still holds an install");
+    }
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — only an absolute path whose parent is, or is spelled as, a
+// clone's git directory is another clone's: any other key is the project's own choice, missing or not
+#[test]
+fn a_key_that_could_name_no_clone_is_the_projects_own() {
+    for (at, named) in ["tools/gate-hooks", "ABS/tools/gate-hooks", "ABS/gone/gate-hooks"].into_iter().enumerate() {
+        let s = installed(&format!("hooks-not-a-clone-{}", at));
+        std::fs::create_dir_all(s.repo.join("tools")).expect("the tools directory");
+        let set = named.replace("ABS", &s.repo.display().to_string());
+        git(&s, &["config", "core.hooksPath", &set]);
+        let bin = s.repo.join("scripts").join(s.bin.file_name().expect("a binary name"));
+        let (code, out, err) = verb_with(&s, &bin, &["--install-hooks"], &[("GATE_SDK_HOOKS_FOREIGN_PATH", "refuse")]);
+        assert_eq!(code, Some(2), "{}: {}{}", named, out, err);
+        assert_eq!(key(&s), set, "the key was moved");
+    }
+}
