@@ -162,3 +162,34 @@
 2026-12-27 second note Limit: one model, twelve questions and two readers for each. The round says nothing of how a person fares. No no-docs arm ran, so what the model knew unaided is not measured, though the fact behind each right answer stood on a page that its reader had opened.
 2026-12-27 second note Limit: whoever wrote the page plan had also written the held-back questions. The pages were edited by a session that had not seen them, and this round was run by another.
 2026-12-27 second note Limit: a reader's standing context holds the recent commit subjects, and those differ between the rounds. The files the rule holds fixed did not change.
+2027-01-01 problem-first q61 1 verdict=r words=8258 pages=11
+2027-01-01 problem-first q61 2 verdict=r words=8264 pages=12
+2027-01-01 problem-first q62 1 verdict=r words=10972 pages=12
+2027-01-01 problem-first q62 2 verdict=r words=9411 pages=10
+2027-01-01 problem-first q63 1 verdict=r words=1996 pages=4
+2027-01-01 problem-first q63 2 verdict=r words=973 pages=3
+2027-01-01 problem-first q64 1 verdict=r words=2042 pages=4
+2027-01-01 problem-first q64 2 verdict=r words=2042 pages=4
+2027-01-01 problem-first q65 1 verdict=r words=1954 pages=4
+2027-01-01 problem-first q65 2 verdict=r words=1954 pages=4
+2027-01-01 problem-first q66 1 verdict=r words=942 pages=3
+2027-01-01 problem-first q66 2 verdict=r words=942 pages=3
+2027-01-01 problem-first q67 1 verdict=r words=1954 pages=4
+2027-01-01 problem-first q67 2 verdict=r words=1954 pages=4
+2027-01-01 problem-first q68 1 verdict=r words=1687 pages=4
+2027-01-01 problem-first q68 2 verdict=r words=1687 pages=4
+2027-01-01 problem-first q69 1 verdict=r words=4105 pages=6
+2027-01-01 problem-first q69 2 verdict=r words=4105 pages=6
+2027-01-01 problem-first q70 1 verdict=r words=5620 pages=7
+2027-01-01 problem-first q70 2 verdict=r words=5620 pages=7
+2027-01-01 problem-first q71 1 verdict=r words=1870 pages=4
+2027-01-01 problem-first q71 2 verdict=r words=1870 pages=4
+2027-01-01 problem-first q72 1 verdict=x words=2486 pages=4
+2027-01-01 problem-first q72 2 verdict=x words=2486 pages=4
+2027-01-01 problem-first set questions=12 held=4 class=mechanical strayed=0 disagreed=0
+2027-01-01 problem-first note Right 22 of 24: the open eight 16 of 16, the held-back four 6 of 8. The median reader read 2019 words. The median of the twelve costs is 1998, and the two wrong answers cost 40000 each. The pages are as commit 9901a0391 holds them.
+2027-01-01 problem-first note Both wrong answers are to one held-back question. Each names a right check first and adds one that its key calls wrong, so the committed rule for reading a key makes it wrong. With both counted right it is 24 of 24.
+2027-01-01 problem-first note On the open questions most readers took the same path: the front page, the kit list, one kit's page and that kit's README. The README is more than half of the words on it. q61 and q62 took ten pages or more.
+2027-01-01 problem-first note The two scorers agreed on all 24 answers. No reader strayed and none was replaced. One trial reader with a question outside the set went through the whole path first and is not counted.
+2027-01-01 problem-first note The writer of the questions had not seen the plan for the change. Before any reader ran, the session that runs the round had seen that plan, and it corrected five keys from its own runs of the kits and from their docs: it added forms that are right too and cut claims that were not.
+2027-01-01 problem-first note Limit: a reader's standing context holds CLAUDE.md, which names some of this repo's checks. It is the same in both rounds. Most answers are a kit's or a check's name, so a reader could lean on it.
