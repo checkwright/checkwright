@@ -82,7 +82,7 @@ _mc_example_output() {  # <kit> <command>
     if [[ "$2" == check-* ]]; then
         case_dir="$1/gate-tests/$2/bad"
         [[ ! -f "$case_dir/args" ]] || read -r -d '' -a args < <(grep -v '^#' "$case_dir/args")
-        (cd "$case_dir" && "$_mc_bin" "$2" "${args[@]}") 2>&1
+        (cd "$case_dir" && env -u GATE_SDK_PROJECT "$_mc_bin" "$2" "${args[@]}") 2>&1
     else
         eval "args=($2)"
         "$_mc_bin" "${args[@]}" 2>&1

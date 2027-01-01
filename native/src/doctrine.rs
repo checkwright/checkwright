@@ -505,7 +505,7 @@ mod tests {
         std::fs::write(dir.join("doctrine-kit/DOCTRINE.md"), DOCTRINE).expect("cannot seed doctrine");
         std::fs::write(dir.join("AGENTS.md"), "# AGENTS.md\n").expect("cannot seed the agent file");
         std::os::unix::fs::symlink("AGENTS.md", dir.join("CLAUDE.md")).expect("cannot link");
-        std::os::unix::fs::symlink("gone.md", dir.join("GONE.md")).expect("cannot link");
+        std::os::unix::fs::symlink("missing.md", dir.join("GONE.md")).expect("cannot link");
         install_in(&dir, "CLAUDE.md", "doctrine-kit/DOCTRINE.md", None).expect("the install refused");
         assert!(std::fs::symlink_metadata(dir.join("CLAUDE.md")).expect("stat").file_type().is_symlink());
         let got = std::fs::read_to_string(dir.join("AGENTS.md")).expect("cannot read the agent file");
