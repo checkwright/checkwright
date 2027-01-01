@@ -193,3 +193,38 @@
 2027-01-01 problem-first note The two scorers agreed on all 24 answers. No reader strayed and none was replaced. One trial reader with a question outside the set went through the whole path first and is not counted.
 2027-01-01 problem-first note The writer of the questions had not seen the plan for the change. Before any reader ran, the session that runs the round had seen that plan, and it corrected five keys from its own runs of the kits and from their docs: it added forms that are right too and cut claims that were not.
 2027-01-01 problem-first note Limit: a reader's standing context holds CLAUDE.md, which names some of this repo's checks. It is the same in both rounds. Most answers are a kit's or a check's name, so a reader could lean on it.
+2027-01-01 problem-second q61 1 verdict=r words=6978 pages=10
+2027-01-01 problem-second q61 2 verdict=r words=7914 pages=11
+2027-01-01 problem-second q62 1 verdict=r words=734 pages=3
+2027-01-01 problem-second q62 2 verdict=r words=2761 pages=4
+2027-01-01 problem-second q63 1 verdict=r words=1762 pages=4
+2027-01-01 problem-second q63 2 verdict=r words=1762 pages=4
+2027-01-01 problem-second q64 1 verdict=r words=1965 pages=4
+2027-01-01 problem-second q64 2 verdict=r words=1965 pages=4
+2027-01-01 problem-second q65 1 verdict=r words=1887 pages=4
+2027-01-01 problem-second q65 2 verdict=r words=1887 pages=4
+2027-01-01 problem-second q66 1 verdict=r words=729 pages=3
+2027-01-01 problem-second q66 2 verdict=r words=729 pages=3
+2027-01-01 problem-second q67 1 verdict=r words=4469 pages=6
+2027-01-01 problem-second q67 2 verdict=r words=1887 pages=4
+2027-01-01 problem-second q68 1 verdict=r words=721 pages=3
+2027-01-01 problem-second q68 2 verdict=r words=721 pages=3
+2027-01-01 problem-second q69 1 verdict=r words=3587 pages=4
+2027-01-01 problem-second q69 2 verdict=r words=3587 pages=4
+2027-01-01 problem-second q70 1 verdict=r words=4652 pages=6
+2027-01-01 problem-second q70 2 verdict=r words=2648 pages=5
+2027-01-01 problem-second q71 1 verdict=r words=1822 pages=4
+2027-01-01 problem-second q71 2 verdict=r words=1822 pages=4
+2027-01-01 problem-second q72 1 verdict=r words=732 pages=3
+2027-01-01 problem-second q72 2 verdict=r words=732 pages=3
+2027-01-01 problem-second set questions=12 held=4 class=mechanical strayed=0 disagreed=0
+2027-01-01 problem-second note A miss by the committed rule: the median fall in cost is 11.2%, and the rule asks for 20%. Its other two conditions hold. Right answers went from 22 to 24 of 24, and 10 of the 12 questions cost less. The pages are as commit 772bf9d10 holds them.
+2027-01-01 problem-second note Two fresh blind scorers judged all 48 answers on one shuffled sheet and agreed on every one. The first round counts 22 there too, by the same two wrong answers. No right answer was lost.
+2027-01-01 problem-second note The falls, q61 to q72: 9.9%, 82.9%, a rise of 18.7%, 3.8%, 3.4%, 22.6%, a rise of 62.6%, 57.3%, 12.6%, 35.1%, 2.6%, 98.2%. The median of the twelve costs went from 1998 to 1854.5.
+2027-01-01 problem-second note The held-back four did better than the open eight. Open: 16 to 16 right of 16, a median fall of 6.8%, 6 of 8 cheaper. Held back: 6 to 8 right of 8, a median fall of 23.8%, 4 of 4 cheaper. q72 carries much of that, since its two first answers were wrong and cost 40000 each. With both counted right its fall is 70.6%, and the median of the twelve stays 11.2%.
+2027-01-01 problem-second note Words read whatever the verdict: 85194 to 58453 over the 24 readers. The median reader went from 2019 to 1887.
+2027-01-01 problem-second note Where the words are: 42% in the kits' READMEs, 17% on the front page, 14% in docs/enforcement.md, 9% in the kit list and 4% on the kit pages. Before, the READMEs held 45% and the kit pages 7%. Seventeen readers still opened a README, against 21 before. The other seven stopped at the kit page after about 730 words, and each of those pages opens on the very check that answers the question (q62, q66, q68, q72).
+2027-01-01 problem-second note The two rises: for q63, one first-round reader had stopped at the site-kit page, which then named the check. It now says what the check catches and not its name, so both readers went on to the README. For q67, one reader went on past the README to two more pages to see which comments the check refuses.
+2027-01-01 problem-second note No reader strayed and none was replaced. The questions' writer was a fresh agent, the pages were edited by a session that had not seen the held-back four, and both rounds were run by one session that had.
+2027-01-01 problem-second note Limit: one model, twelve questions and two readers for each. The round says nothing of how a person fares. No no-docs arm ran, and CLAUDE.md, which every reader carries, names some of the checks.
+2027-01-01 problem-second note Limit: a reader's standing context holds the recent commit subjects, and those differ between the rounds. The files the rule holds fixed did not change.
