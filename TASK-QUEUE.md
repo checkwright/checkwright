@@ -25,54 +25,6 @@
 
 ## Technical Debt
 
-### installed-hooks-stop-silently
-
-Installed hooks can stop running and nothing says so. Each case was reproduced on 2027-01-01 over a real install, and in the first, third and fourth the install's `doctor` ends `DOCTOR: clean`:
-
-- **Moved.** `--install-hooks` writes `core.hooksPath` as an absolute path, so a clone that is moved commits with no gate.
-- **Copied.** A copied clone runs the first clone's hooks, and its own `--install-hooks` is refused with remedies that do not fit.
-- **Uninstalled elsewhere.** An uninstall on one branch or worktree removes the clone-wide hooks that other installed branches still use.
-- **Reset by another tool.** A hook manager's own install step points `core.hooksPath` at its directory, and the gates stop.
-
-**Deliverable:** debt: each case works, or `doctor` names it with a remedy that fits:
-
-- The path stays absolute. A relative one was run: a linked worktree then commits with no gate, as gate-sdk/SPEC.md §install-hooks says.
-- `doctor` names a clone whose hooks are placed while git starts other ones or none, with the one command that repairs it, and its last line is then no plain `DOCTOR: clean`. The finding takes the class of an artifact finding, so the exit status does not move.
-- It is no finding where the hooks were never placed, where `core.hooksPath` is unset (the printed off switch), or where the other directory starts ours.
-- In a moved clone a bare `--install-hooks` already repairs the path. In a copied one it does the same: a path naming another clone's hooks directory of ours is re-pointed, not refused.
-- An uninstall keeps the hooks while another worktree or local branch of the clone holds an install, and says which one and how to remove them. Kept hooks are harmless in a tree with no registry: a commit there prints one line and passes, run.
-- One test per case.
-
-In native/src/emit/install_hooks.rs, native/src/installer/uninstall.rs and native/src/installer/doctor.rs.
-
-**Honest limit to state:** only `doctor` reports it, so a user who never runs `doctor` still learns nothing.
-
-**Cost while deferred:** a project believes its commits are checked and they are not. Half a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close, the last case added the same day at scope. Owner lookup: `hooksPath`, `install-hooks` in this file and the disposed-findings record: the 2026-10-25 record rules that the path compares resolve physically, another question; owners gate-sdk/SPEC.md §install-hooks, installer/SPEC.md §doctor and §uninstall.
-
-### chained-hook-without-shebang
-
-A project's earlier hook with no shebang line blocks every commit once `--install-hooks` chains it. Git runs such a file through `sh`. The hook launcher starts it directly and fails with "Exec format error", reproduced.
-
-**Deliverable:** debt: run the chained hook through `sh` where the host answers that it is no executable format, as git does, with a test that chains one. In native/src/emit/hook_launcher.rs, and the sentence of gate-sdk/SPEC.md §install-hooks that says the prior hook starts directly, as git does.
-
-**Cost while deferred:** a project with such a hook cannot commit after the install, until someone reads the error and adds the line. A tenth of a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close. Owner lookup: `shebang`, `hook_launcher` in this file and the disposed-findings record, none on this; owner gate-sdk/SPEC.md §git-hook.
-
-### install-under-ignore-rules
-
-An install fails or loses a file where the project already has something at a vendored path. Each case was reproduced on 2027-01-01 with a packed payload:
-
-- **Ignored path.** Where `.gitignore` matches a vendored path, and `bin/` is enough, `init` and `update` write every file and then exit 3 at `git add`. Hundreds of files stay half staged, and no re-run gets out.
-- **The project's own file.** A file the project keeps at a vendored path is overwritten and never named. It happens to an ignored file, and under `--no-commit` to any untracked one. Git holds no copy of either.
-
-**Deliverable:** debt, two rules:
-
-- `init` and `update` stage their own roster whatever the ignore rules say, at each of the four `git add` calls in native/src/installer/init.rs, and say once that an ignored path was added. The same call in native/src/installer/uninstall.rs takes the same form.
-- **The agent file (lead decision, 2027-01-01):** text a project chose to ignore is never staged by us. An agent file that was there before, is untracked and is ignored gets its block, stays out of the index and is named in one line. `update` and `--doctrine-reference` follow the same rule. One that `init` seeds itself is added like the rest. Where `doctor` or `update` reports damage or refuses in a fresh clone, which lacks that file, the lock holds no row for it.
-- An untracked file at a vendored path, with other bytes and no row in the lock, is refused before the first write. The refusal names it, and `--force` overwrites it as it does any file `init` protects.
-- Tests: with `bin/` ignored, `init` and `update` each exit 0 with one commit and every path in the lock tracked. The refused case leaves the tree as it was.
-
-**Cost while deferred:** a project with a stock ignore file for .NET, Go or Java fails on its first command, or loses a file it kept out of git. A third of a build session, inferred. Filed 2027-01-01 at scope. Owner lookup: `gitignore`, `check-ignore` in this file and the disposed-findings record, none on this; owner installer/SPEC.md §init.
-
 ## Deferred
 
 ### spare-budget-advice
@@ -1315,4 +1267,7 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 
 - boundary-wipe-bounds
 - line-endings-tolerated
+- installed-hooks-stop-silently
+- chained-hook-without-shebang
+- install-under-ignore-rules
 
