@@ -293,7 +293,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         let text = std::fs::read_to_string(std::path::Path::new(top.unwrap_or("")).join(&r.path)).map_err(|e| Fault::input(format!("cannot read {}: {}", r.path, e)))?;
         let mut held: Vec<String> = Vec::new();
         let fixed = hold.as_ref().and_then(|h| h.keys(&r.path).map(|keys| (keys, h.commit.as_str())));
-        for (i, line) in text.lines().enumerate() {
+        for (i, line) in knobfile::lines(&text).enumerate() {
             match key_of(&r.format, line, &r.path, i + 1) {
                 Ok(Some(k)) => {
                     if let Some((_, at)) = fixed.filter(|(keys, _)| !keys.contains(&k)) {

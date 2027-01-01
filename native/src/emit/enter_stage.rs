@@ -4,6 +4,7 @@
 // stamp or a no-op, 1 a refusal, 2 a usage or configuration refusal, 3 a tool error.
 use crate::ere::EreCapture;
 use crate::exit::{self, Fault};
+use crate::marker::{bare, eol};
 use crate::proc;
 use crate::programs::{self, Program};
 use crate::registry;
@@ -699,7 +700,7 @@ fn rewrite_header(text: &str, name: &str) -> String {
     let mut out = String::new();
     for l in lines_with_ends(text) {
         if !done && l.starts_with("## Iteration:") {
-            out.push_str(&format!("## Iteration: {}\n", name));
+            out.push_str(&format!("## Iteration: {}{}", name, eol(text)));
             done = true;
             continue;
         }
@@ -744,7 +745,7 @@ fn drop_set_record(text: &str) -> (String, bool) {
     let mut out = String::new();
     for (i, l) in lines.iter().enumerate() {
         if i == last && gap {
-            out.push('\n');
+            out.push_str(eol(text));
         }
         if i < from || i >= last {
             out.push_str(l);
@@ -760,7 +761,7 @@ fn rewrite_column_one(text: &str, name: &str) -> String {
     let mut out = String::new();
     let mut below = false;
     for l in lines_with_ends(text) {
-        let bare = l.strip_suffix('\n').unwrap_or(l);
+        let bare = l.trim_end_matches(['\n', '\r']);
         if !below {
             out.push_str(l);
             if is_separator(bare) {
@@ -775,7 +776,7 @@ fn rewrite_column_one(text: &str, name: &str) -> String {
         let mut f: Vec<&str> = bare.split_whitespace().collect();
         f[0] = name;
         out.push_str(&f.join(" "));
-        out.push('\n');
+        out.push_str(eol(text));
     }
     out
 }
@@ -932,9 +933,10 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
         .as_ref()
         .filter(|_| !already_waived)
         .map(|_| format!("{} {} {} {} {}", stamp_iter, c.waiver_token, id, today, head_at));
+    let end = eol(&state_text);
     let appended = match &waiver_line {
-        Some(w) => format!("{}\n{}", w, stamp_line),
-        None => stamp_line.clone(),
+        Some(w) => format!("{}{end}{}{end}", w, stamp_line),
+        None => format!("{}{end}", stamp_line),
     };
 
     let scratch = Scratch::new(&c.tmpdir, "", say.sim)?;
@@ -955,15 +957,14 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
         new_queue_boundary = rewrite_header(&kept, UNNAMED);
         write_file(&tmpqueue, &new_queue_boundary)?;
         let header_only = through_separator(&state_text);
-        write_file(&tmpstate, &format!("{}\n\n{}\n", header_only, stamp_line))?;
+        write_file(&tmpstate, &format!("{}{end}{end}{}{end}", header_only, stamp_line))?;
         &tmpqueue
     } else {
         let mut s = state_text.clone();
         if !s.is_empty() && !s.ends_with('\n') {
-            s.push('\n');
+            s.push_str(end);
         }
         s.push_str(&appended);
-        s.push('\n');
         write_file(&tmpstate, &s)?;
         &c.queue
     };
@@ -1475,7 +1476,7 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
         // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the live stamp is an append, never a
         // rewrite of the pre-flight temp copy: a concurrent session's stamp landing between the
         // copy and the write would be lost by a whole-file move
-        append_line(&c.state, &appended)?;
+        append_raw(&c.state, &appended)?;
     }
     scratch.clear();
     let discharged = match discharge_marker(c, &stage) {
@@ -1902,7 +1903,7 @@ fn consume_valve_line(body: &str, n: usize) -> String {
                 f[2] = "used";
             }
             out.push_str(&f.join(" "));
-            out.push('\n');
+            out.push_str(eol(body));
         } else {
             out.push_str(l);
         }
@@ -2121,14 +2122,14 @@ fn worktree_loss(p: &str, h: &str) -> String {
 }
 
 fn through_separator(text: &str) -> String {
-    let mut out: Vec<&str> = Vec::new();
-    for l in text.lines() {
-        out.push(l);
-        if is_separator(l) {
+    let mut out = String::new();
+    for l in lines_with_ends(text) {
+        out.push_str(l);
+        if is_separator(l.trim_end_matches(['\n', '\r'])) {
             break;
         }
     }
-    out.join("\n")
+    bare(out.strip_suffix('\n').unwrap_or(&out)).to_string()
 }
 
 fn is_separator(l: &str) -> bool {
@@ -2503,6 +2504,22 @@ mod tests {
             got,
             "# c\narmed-iteration build used a reason armed twice\narmed-iteration close armed another\n"
         );
+    }
+
+    // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — each writer keeps the line ends its file has:
+    // on a CRLF text it gives its LF twin's result with every line ended CRLF
+    #[test]
+    fn a_writer_keeps_crlf_line_ends() {
+        let crlf = |t: &str| t.replace('\n', "\r\n");
+        let state = "# head\n\n---\nold build a b\n\nold close c d\n";
+        assert_eq!(rewrite_column_one(&crlf(state), "new"), crlf(&rewrite_column_one(state, "new")));
+        let queue = "# q\n\n## Iteration: old\n\n  A preamble.\n  **Set record**\n  **Push need (2026-06-01, inside the budget):** the closing push.\n---\n\n## Done\n";
+        assert_eq!(rewrite_header(&crlf(queue), "new"), crlf(&rewrite_header(queue, "new")));
+        assert_eq!(drop_set_record(&crlf(queue)).0, crlf(&drop_set_record(queue).0));
+        let led = "# c\ndemo build armed a reason\n";
+        assert_eq!(consume_valve_line(&crlf(led), 2), crlf(&consume_valve_line(led, 2)));
+        let inbox = "# inbox\n\n# more\n\n- a gap\n";
+        assert_eq!(stages::truncate_to_header(&crlf(inbox)), crlf(&stages::truncate_to_header(inbox)));
     }
 
     // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the journal-written predicate tells the

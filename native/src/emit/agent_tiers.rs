@@ -2,6 +2,7 @@
 // definition's bindings determine: `model:` and a bound `effort:` from the tier binding,
 // `cacheTtl:` and `autoCompactWindow:` from the context binding, and each variant's file whole
 use crate::exit::Fault;
+use crate::marker::eol;
 use crate::spec;
 use crate::walk;
 use std::path::Path;
@@ -188,13 +189,6 @@ fn bare(l: &str) -> &str {
     l.trim_end_matches(['\n', '\r'])
 }
 
-fn eol(l: &str) -> &'static str {
-    if l.ends_with("\r\n") {
-        "\r\n"
-    } else {
-        "\n"
-    }
-}
 
 fn is_key(l: &str, key: &str) -> bool {
     l.strip_prefix(key).is_some_and(|r| r.starts_with(':'))

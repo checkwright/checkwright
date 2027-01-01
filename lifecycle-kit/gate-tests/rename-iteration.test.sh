@@ -174,6 +174,32 @@ out="$(run_rename "$held" --rename first)"; rc=$?
 out="$(run_rename "$held" --rename third)"; rc=$?
 [[ "$rc" -eq 0 ]] || note held-own "a name only this iteration carried: want exit 0, got $rc -- $out"
 
+# --- a CRLF pair comes back CRLF from every writer, and says what its LF twin says ---
+all_crlf() { [[ -s "$1" && "$(tr -dc '\r' <"$1" | wc -c)" -eq "$(tr -dc '\n' <"$1" | wc -c)" ]]; }
+for act in '--rename new-name' build scope; do
+    label="crlf[$act]"
+    rm -rf "$SANDBOX/twin-lf" "$SANDBOX/twin-crlf"
+    for eol in lf crlf; do
+        tw="$SANDBOX/twin-$eol"
+        seed "$tw" old-name old-name
+        printf 'old-name close dddddddd 2026-06-04 none\n' >>"$tw/.workflow/WORKFLOW-STATE.txt"
+        printf '# the gap inbox\n\n- a gap\n' >"$tw/inbox.md"
+        printf 'LIFECYCLE_KIT_BOUNDARY_TRUNCATE[] = inbox.md\n' >"$tw/twin.knobs"
+        if [[ "$eol" == crlf ]]; then
+            for f in TASK-QUEUE.md .workflow/WORKFLOW-STATE.txt inbox.md; do
+                sed $'s/$/\r/' "$tw/$f" >"$tw/converted" && cat "$tw/converted" >"$tw/$f"
+            done
+        fi
+        # shellcheck disable=SC2086 # the act is a word list on purpose
+        out="$(LIFECYCLE_KIT_SESSION_ID=deadbeef01 LIFECYCLE_KIT_KNOB_FILE="$tw/twin.knobs" run_rename "$tw" $act)"; rc=$?
+        [[ "$rc" -eq 0 ]] || note "$label-$eol" "want exit 0, got $rc -- $out"
+    done
+    for f in TASK-QUEUE.md .workflow/WORKFLOW-STATE.txt inbox.md; do
+        all_crlf "$SANDBOX/twin-crlf/$f" || note "$label-ends" "$f lost its line ends: $(od -c "$SANDBOX/twin-crlf/$f" | tail -4)"
+        cmp -s "$SANDBOX/twin-lf/$f" <(tr -d '\r' <"$SANDBOX/twin-crlf/$f") || note "$label-text" "$f reads otherwise than its LF twin: $(cat "$SANDBOX/twin-crlf/$f")"
+    done
+done
+
 [[ "$fails" -eq 0 ]] || { echo "rename-iteration.test: $fails assertion(s) failed"; exit 1; }
 echo "rename-iteration.test: clean (--rename writes both surfaces with columns 2 through NF proved unchanged, heals a half-landed rename from either side, no-ops idempotently, refuses empty/non-slug/placeholder/arity, a name its history holds where a measure is bound, and a red pre-flight with nothing written, and simulates read-only under its prefix)"
 exit 0

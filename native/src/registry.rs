@@ -4,8 +4,15 @@
 // spec: gate-sdk/SPEC.md §The non-gate arm — a universal layer, so no `.gate` descriptor couples
 // it: an edit here can change every member's verdict, which is what §check-crate-arms and the
 // binary's source stamp hold, exactly as they hold `walk.rs` and `proc.rs`
-use crate::fresh;
+use crate::{fresh, marker};
 use std::path::Path;
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the registry's lines, read the same with CRLF
+// ends or a leading byte-order mark as without
+fn rows(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    let lines = fresh::file_lines(text.strip_prefix('\u{feff}').unwrap_or(text));
+    lines.into_iter().enumerate().map(|(i, l)| (i + 1, marker::bare(l)))
+}
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — `gates_list_members`: every line that is neither blank
 // nor a comment, in file order
@@ -16,12 +23,7 @@ pub fn members(text: &str) -> Vec<String> {
 // spec: gate-sdk/SPEC.md §run-gates — each member with its 1-based registry line, the location a
 // green member's result, and a red member's with no finding line of its own, takes in the SARIF log
 pub fn member_lines(text: &str) -> Vec<(usize, &str)> {
-    fresh::file_lines(text)
-        .into_iter()
-        .enumerate()
-        .filter(|(_, l)| !l.trim_start().starts_with('#') && !l.trim().is_empty())
-        .map(|(i, l)| (i + 1, l))
-        .collect()
+    rows(text).filter(|(_, l)| !l.trim_start().starts_with('#') && !l.trim().is_empty()).collect()
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — each member line that holds a blank and resolves in
@@ -40,13 +42,11 @@ pub fn malformed(list: &str, text: &str, dirs: &[String]) -> Vec<(String, String
 // spec: gate-sdk/SPEC.md §run-gates — each `# omitted: <name> <reason>` line with its own 1-based
 // line, the name and the reason token (the fourth whitespace field)
 pub fn omissions(text: &str) -> Vec<(usize, &str, &str)> {
-    fresh::file_lines(text)
-        .into_iter()
-        .enumerate()
+    rows(text)
         .filter_map(|(i, l)| {
             let mut f = l.split_whitespace();
             match (f.next(), f.next(), f.next(), f.next()) {
-                (Some("#"), Some("omitted:"), Some(n), Some(r)) => Some((i + 1, n, r)),
+                (Some("#"), Some("omitted:"), Some(n), Some(r)) => Some((i, n, r)),
                 _ => None,
             }
         })
@@ -62,7 +62,7 @@ pub const UNREGISTERED_READERS: &[&str] = &["check-gate-substrate-parity"];
 // read, and invisible to `members` above because every reader of that one drops comment lines.
 pub fn unregistered_declarations(text: &str) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
-    for l in fresh::file_lines(text) {
+    for (_, l) in rows(text) {
         let Some(rest) = l.trim_start().strip_prefix('#') else {
             continue;
         };
@@ -1403,15 +1403,30 @@ pub fn expand_couples(field: &str, kit_roots_rel: &[String]) -> Result<String, S
 mod tests {
     use super::*;
 
-    // spec: gate-sdk/SPEC.md §Layout and configuration — a tag, a pad and a carriage return are each a
-    // blank, a comment is no member, and a line that resolves as it stands is not malformed
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a CRLF registry, with a byte-order mark before
+    // its first line or without one, reads as its LF twin does
+    #[test]
+    fn a_crlf_or_marked_registry_reads_as_its_lf_twin() {
+        let lf = "check-a\n# omitted: check-b why\n\n# unregistered: check-c — a reason\ncheck-d\n";
+        for twin in [lf.replace('\n', "\r\n"), format!("\u{feff}{}", lf), format!("\u{feff}{}", lf.replace('\n', "\r\n"))] {
+            assert_eq!(member_lines(&twin), member_lines(lf), "{:?}", twin);
+            assert_eq!(omissions(&twin), omissions(lf), "{:?}", twin);
+            assert_eq!(unregistered_declarations(&twin), unregistered_declarations(lf), "{:?}", twin);
+            assert!(malformed("g.list", &twin, &[]).is_empty(), "{:?}", twin);
+        }
+        assert!(members("\u{feff}# a comment\r\n").is_empty());
+        assert_eq!(omissions("\u{feff}# omitted: check-b why\n"), [(1, "check-b", "why")]);
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a tag, a pad and a carriage return inside the
+    // line are each a blank, a comment is no member, and a line that resolves as it stands is not malformed
     #[test]
     fn a_member_line_holding_a_blank_is_malformed_where_it_resolves_nowhere() {
         let d = crate::scratch::temp(format!("checkwright-malformed.{}", std::process::id()));
         std::fs::create_dir_all(&*d).expect("scratch");
         std::fs::write(d.join("check spaced.gate"), "").expect("write");
         let dirs = [d.display().to_string()];
-        let text = "# a comment\ncheck-a [tag]\n\ncheck-b\ncheck-c \ncheck-d\r\ncheck spaced\n";
+        let text = "# a comment\ncheck-a [tag]\n\ncheck-b\ncheck-c \ncheck-d\r\r\ncheck spaced\n";
         let got: Vec<String> = malformed("g.list", text, &dirs).into_iter().map(|(_, why)| why).collect();
         let line = |n: u32, l: &str| format!("g.list:{}: malformed line '{}': a registry line is one gate name and holds no blank", n, l);
         assert_eq!(got, [line(2, "check-a [tag]"), line(5, "check-c "), line(6, "check-d\\r")]);

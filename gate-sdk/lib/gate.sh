@@ -40,9 +40,11 @@ gate_exe_suffix() {
 
 # spec: gate-sdk/SPEC.md §lib/gate.sh — one knob file's scalar line for a name, into <outvar>; returns 1 when the file names none. The binary refuses a malformed line at its first gate-sdk read, so this read skips one
 _gate_prebinary_file_value() {  # <file> <NAME> <outvar>
-    local _gpf_file="$1" _gpf_name="$2" _gpf_line _gpf_head
+    local _gpf_file="$1" _gpf_name="$2" _gpf_line _gpf_head _gpf_mark=$'\xef\xbb\xbf'
     [[ -f "$_gpf_file" ]] || return 1
     while IFS= read -r _gpf_line || [[ -n "$_gpf_line" ]]; do
+        _gpf_line="${_gpf_line#"$_gpf_mark"}" _gpf_mark=''
+        _gpf_line="${_gpf_line%$'\r'}"
         _gpf_line="${_gpf_line#"${_gpf_line%%[![:blank:]]*}"}"
         [[ -n "$_gpf_line" && "$_gpf_line" != \#* && "$_gpf_line" == *=* ]] || continue
         _gpf_head="${_gpf_line%%=*}"
@@ -268,7 +270,7 @@ gate_path_pruned() {
 }
 
 gates_list_members() {
-    grep -Ev '^[[:space:]]*(#|$)' "$1" || true
+    sed $'1s/^\xef\xbb\xbf//; s/\r$//' "$1" | grep -Ev '^[[:space:]]*(#|$)' || true
 }
 
 # spec: gate-sdk/SPEC.md §lib/gate.sh — resolve a gate name to its *declaration* path: the file whose text carries the `# graph:` manifest and the `# spec:`/`# assertion` directives. Dirs are tried consumer-first and `.sh` beats `.gate` within a dir, so a consumer shadowing a ported gate with its own shell script still wins. A dir carrying both spellings for one name is ambiguous dispatch, caught by check-gate-substrate-parity assertion A rather than silently ordered here.

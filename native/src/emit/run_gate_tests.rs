@@ -522,7 +522,7 @@ fn case_unset(casedir: &str) -> Result<Vec<String>, String> {
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
                 Err(e) => return Err(format!("{}: {}", file, e)),
             };
-            for (idx, line) in text.lines().enumerate() {
+            for (idx, line) in knobfile::lines(&text).enumerate() {
                 if let Ok(Some(entry)) = knobfile::parse_line(line, &file, idx + 1) {
                     if entry.form == knobfile::Form::Scalar { names.push(entry.name); }
                 }

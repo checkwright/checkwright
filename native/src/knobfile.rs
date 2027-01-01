@@ -39,9 +39,14 @@ fn refuse(file: &str, lno: usize, what: &str) -> String {
     )
 }
 
+// spec: gate-sdk/SPEC.md §The knob file — the file's lines, a leading byte-order mark dropped
+pub fn lines(text: &str) -> std::str::Lines<'_> {
+    text.strip_prefix('\u{feff}').unwrap_or(text).lines()
+}
+
 pub fn parse(text: &str, file: &str) -> Result<Vec<Entry>, String> {
     let mut out: Vec<Entry> = Vec::new();
-    for (idx, line) in text.lines().enumerate() {
+    for (idx, line) in lines(text).enumerate() {
         if let Some(e) = parse_line(line, file, idx + 1)? {
             out.push(e);
         }
@@ -148,6 +153,17 @@ mod tests {
         for line in ["A_BC = x", "A_B_C = x", "A_B2 = x", "# A_B = x", "X = A_B", ""] {
             assert!(!names(line, "A_B"), "{}", line);
         }
+    }
+
+    // spec: gate-sdk/SPEC.md §The knob file — a CRLF file, or one with a byte-order mark before its
+    // first line, parses as its LF twin; a mark on a later line is no blank
+    #[test]
+    fn a_crlf_or_marked_file_parses_as_its_lf_twin() {
+        let lf = "A_B = x y\nC[] = z\n# c\n";
+        for twin in [lf.replace('\n', "\r\n"), format!("\u{feff}{}", lf), format!("\u{feff}{}", lf.replace('\n', "\r\n"))] {
+            assert_eq!(parse(&twin, "f"), parse(lf, "f"), "{:?}", twin);
+        }
+        assert!(parse("A = x\n\u{feff}B = y\n", "f").is_err());
     }
 
     #[test]

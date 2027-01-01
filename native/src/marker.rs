@@ -10,6 +10,15 @@ pub fn bare(line: &str) -> &str {
     line.strip_suffix('\r').unwrap_or(line)
 }
 
+// spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the end a written line takes, the text's first
+pub fn eol(text: &str) -> &'static str {
+    if text.split_inclusive('\n').next().is_some_and(|l| l.ends_with("\r\n")) {
+        "\r\n"
+    } else {
+        "\n"
+    }
+}
+
 fn is(line: &str, marker: &str) -> bool {
     bare(line) == marker
 }

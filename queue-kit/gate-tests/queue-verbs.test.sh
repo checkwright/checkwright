@@ -205,6 +205,19 @@ out="$(verb "done" def-a)"; rc=$?
 [[ "$rc" -eq 0 ]] || note outcome-move "a recorded result did not take the move (exit $rc): $out"
 grep -qx -- '- def-a' "$SANDBOX/TASK-QUEUE.md" || note outcome-done "def-a is not in the done section: $(cat "$SANDBOX/TASK-QUEUE.md")"
 
+# --- a CRLF queue comes back CRLF, reading as its LF twin does under the same verb ---------
+checks=$((checks + 1))
+cp "$SANDBOX/TASK-QUEUE.md" "$SANDBOX/before.md"
+out="$(verb recur def-d 2026-07-01)"; rc=$?
+[[ "$rc" -eq 0 ]] || note crlf-twin "recur on the LF file exited $rc: $out"
+cp "$SANDBOX/TASK-QUEUE.md" "$SANDBOX/twin.md"
+sed $'s/$/\r/' "$SANDBOX/before.md" >"$SANDBOX/TASK-QUEUE.md"
+out="$(verb recur def-d 2026-07-01)"; rc=$?
+[[ "$rc" -eq 0 ]] || note crlf-exit "recur on the CRLF file exited $rc: $out"
+sed $'s/$/\r/' "$SANDBOX/twin.md" | cmp -s - "$SANDBOX/TASK-QUEUE.md" \
+    || note crlf-ends "the CRLF queue came back with other line ends: $(od -c "$SANDBOX/TASK-QUEUE.md" | head -3)"
+cp "$SANDBOX/twin.md" "$SANDBOX/TASK-QUEUE.md"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "queue-verbs.test.sh: $fails case(s) failed"
     exit 1

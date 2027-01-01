@@ -282,21 +282,22 @@ fn done(doc: &Doc, sec: &Sections) -> Vec<String> {
     queue::done_slugs(&doc.text(), sec)
 }
 
-// spec: queue-kit/SPEC.md §The queue verbs — the file as lines, its final newline kept
+// spec: queue-kit/SPEC.md §The queue verbs — the file as lines, its line ends and final newline kept
 struct Doc {
     lines: Vec<String>,
     nl: bool,
+    eol: &'static str,
 }
 
 impl Doc {
     fn parse(text: &str) -> Doc {
-        Doc { lines: text.lines().map(str::to_string).collect(), nl: text.ends_with('\n') }
+        Doc { lines: text.lines().map(str::to_string).collect(), nl: text.ends_with('\n'), eol: crate::marker::eol(text) }
     }
 
     fn text(&self) -> String {
-        let mut t = self.lines.join("\n");
+        let mut t = self.lines.join(self.eol);
         if self.nl && !self.lines.is_empty() {
-            t.push('\n');
+            t.push_str(self.eol);
         }
         t
     }

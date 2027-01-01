@@ -99,6 +99,10 @@ printf '# comment\n\ncheck-one\ncheck-two\n' > "$list"
 got="$(gates_list_members "$list" | paste -sd, -)"
 [[ "$got" == 'check-one,check-two' ]] \
     || { echo "  FAIL: gates_list_members returned '$got' (want 'check-one,check-two')"; fails=$((fails + 1)); }
+printf '\xef\xbb\xbf# comment\r\n\r\ncheck-one\r\ncheck-two\r\n' > "$sandbox/crlf.list"
+got="$(gates_list_members "$sandbox/crlf.list" | paste -sd, -)"
+[[ "$got" == 'check-one,check-two' ]] \
+    || { printf '  FAIL: gates_list_members read a CRLF registry with a byte-order mark as %q\n' "$got"; fails=$((fails + 1)); }
 
 mkdir -p "$sandbox/a" "$sandbox/b"
 : >"$sandbox/b/check-one.sh"
@@ -173,6 +177,18 @@ got="$(gate_command check-rs "$sandbox/a" | paste -sd' ' -)"
 ( GATE_SDK_NATIVE_BIN="$sandbox/notexec" gate_command check-ported "$sandbox/a" "$sandbox/b" >/dev/null 2>&1 )
 [[ "$?" -eq 3 ]] \
     || { echo "  FAIL: gate_command did not exit 3 on a non-executable native binary"; fails=$((fails + 1)); }
+
+# a knob file saved with CRLF line ends and a byte-order mark names the binary its LF twin does, on this read before the binary too
+mkdir -p "$sandbox/prebin"
+printf 'GATE_SDK_NATIVE_BIN = vendor/a b/gates\nGATE_SDK_TMP_DIR = .scratch\n' >"$sandbox/prebin/lf.knobs"
+{ printf '\xef\xbb\xbf'; sed 's/$/\r/' "$sandbox/prebin/lf.knobs"; } >"$sandbox/prebin/crlf.knobs"
+for knob in GATE_SDK_NATIVE_BIN GATE_SDK_TMP_DIR; do
+    lf="" crlf=""
+    _gate_prebinary_file_value "$sandbox/prebin/lf.knobs" "$knob" lf
+    _gate_prebinary_file_value "$sandbox/prebin/crlf.knobs" "$knob" crlf
+    [[ -n "$lf" && "$crlf" == "$lf" ]] \
+        || { echo "  FAIL: the pre-binary read of $knob gave $(printf '%q' "$crlf") from a CRLF file (want '$lf')"; fails=$((fails + 1)); }
+done
 
 if [[ "$fails" -gt 0 ]]; then
     echo "lib-gate.test: $fails assertion(s) failed"

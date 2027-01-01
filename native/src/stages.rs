@@ -391,17 +391,18 @@ fn is_header_line(l: &str) -> bool {
 pub fn truncate_to_header(text: &str) -> String {
     let mut out = String::new();
     let mut pend = String::new();
-    for l in text.lines() {
+    for l in text.split_inclusive('\n') {
+        let end = if l.ends_with('\n') { "" } else { crate::marker::eol(text) };
         if l.trim().is_empty() {
             pend.push_str(l);
-            pend.push('\n');
+            pend.push_str(end);
             continue;
         }
         if is_header_line(l) {
             out.push_str(&pend);
             pend.clear();
             out.push_str(l);
-            out.push('\n');
+            out.push_str(end);
             continue;
         }
         break;

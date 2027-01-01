@@ -75,6 +75,15 @@ run_json GATE_SDK_REQUIRE_APPLICABLE=on --for n.txt
 [[ "$rc" -eq 0 && "$out" == *'"kind":"notApplicable","name":"n"}'* ]] \
     || fail "for" "the knob reached a --for run (exit $rc)" "$out"
 
+# spec: gate-sdk/SPEC.md §Layout and configuration — a registry saved with CRLF line ends and a byte-order mark gates as its LF twin does
+run_json; lf_out="$out" lf_rc="$rc"
+printf '\xef\xbb\xbfa\r\nb\r\nn\r\n' > "$gates/gates.list"
+run_json
+[[ "$rc" -eq "$lf_rc" && "$out" == "$lf_out" && "$err" != *'malformed line'* ]] \
+    || fail "crlf" "the CRLF registry did not run as its LF twin (exit $rc, want $lf_rc)" "$out
+$err"
+printf 'a\nb\nn\n' > "$gates/gates.list"
+
 [[ "$fails" -eq 0 ]] || { echo "run-json.test: $fails assertion(s) failed"; exit 1; }
 echo "run-json.test: clean (--run --json printed one contract 1.3.0 document with a pass, a fail and a notApplicable member at verdict fail and exit 1, the transcript on stderr; a required named member was an error at exit 3, unrequired it passed, and the knob left a --for run at exit 0)"
 exit 0

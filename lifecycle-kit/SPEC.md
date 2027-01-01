@@ -903,7 +903,7 @@ Two races are accepted. A genuine child stamping before its transcript's first w
 
 ### bin/enter-stage.sh
 
-The deterministic writer for a stage transition. `bash gate-sdk/bin/run-gates.sh --enter-stage <stage>` appends the invocation stamp and derives the session id in process by the `--emit-session-id` derivation. The id is never an argument, so the no-hand-picking rule rides into the tool.
+The deterministic writer for a stage transition. `bash gate-sdk/bin/run-gates.sh --enter-stage <stage>` appends the invocation stamp and derives the session id in process by the `--emit-session-id` derivation. The id is never an argument, so the no-hand-picking rule rides into the tool. Each line it writes to the queue, state file or valve ledger ends as that file's first line does, and every other line keeps its own end.
 
 **The heading is a section name, not a file name.** No shell file stands behind it, and the kit's only shell members are its two `smoke/` members, `no-port` by declared cause. It keeps this spelling because roughly eighty pointers in the governed manifest set cite it, backstopped by `check-kit-ref-liveness`, and citations outside that set have no gate behind them, so a rename would stale them silently.
 

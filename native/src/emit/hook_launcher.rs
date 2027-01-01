@@ -291,7 +291,7 @@ fn in_file(knob: &str, path: &str, named_by: Option<&str>) -> Result<Option<Stri
     }
     let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {}: {}", path, e))?;
     let mut found: Option<String> = None;
-    for (idx, line) in text.lines().enumerate().filter(|(_, l)| knobfile::names(l, knob)) {
+    for (idx, line) in knobfile::lines(&text).enumerate().filter(|(_, l)| knobfile::names(l, knob)) {
         let lno = idx + 1;
         match knobfile::parse_line(line, path, lno)? {
             Some(e) if e.form == knobfile::Form::Scalar && found.is_none() => found = Some(e.value),
