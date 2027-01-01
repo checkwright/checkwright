@@ -1,1 +1,2 @@
 # contract: lifecycle-kit/SPEC.md §The committed gap inbox — append-only mid-iteration gap capture, close-drained; one `- <YYYY-MM-DD> — <gap>` bullet per gap below (filed via run-gates.sh --emit file-gap).
+- 2027-01-01 — queue-kit/SPEC.md's opening says all but two of the kit's gates each close one instance of prose-and-parser drift, and names check-roadmap-fresh and check-queue-entry-budget as the two. queue-kit/README.md says three and adds the deferred pool's tag-line board tags, which check-deferred-board-tags holds. The fix is one sentence in the SPEC; cost: minutes.
