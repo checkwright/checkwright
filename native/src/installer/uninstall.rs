@@ -334,8 +334,11 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     // spec: installer/SPEC.md §uninstall — under the doctrine-reference install the agent file is no
     // row, so the profile name, not the roster, says init wrote its block
     let reference = profile == super::profile::DOCTRINE_REFERENCE;
-    let agent = if reference { super::agent_file(&root)? } else { String::new() };
-    let unrostered = reference && !roster.contains(&agent) && root.join(&agent).is_file();
+    let agent = if reference { super::agent_file(&root)? } else { super::agent_file(&root).unwrap_or_default() };
+    // spec: installer/SPEC.md §init — an agent file the project ignores holds no row, so its block says it
+    let blocked = kits.iter().any(|k| k == super::init::DOCTRINE_KIT)
+        && std::fs::read(root.join(&agent)).is_ok_and(|t| crate::doctrine::opens_block(&t));
+    let unrostered = (reference || blocked) && !roster.contains(&agent) && root.join(&agent).is_file();
     if unrostered {
         trims.push(agent);
     }
@@ -619,7 +622,7 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
             stage.push(lock::FILE.to_string());
         }
         if !stage.is_empty() {
-            super::git_batched(&root, &["add"], &stage)
+            super::stage_own(&root, &stage)
                 .map_err(|e| refuse(format!("could not stage the removal: {}", e), "", exit::TOOL))?;
         }
 

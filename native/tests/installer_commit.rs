@@ -711,3 +711,162 @@ fn a_chained_hook_with_no_shebang_line_runs() {
         assert_eq!(said.contains("exited 7"), !lands, "{}", said);
     }
 }
+
+fn kit_file(s: &Scratch, rel: &str, body: &str) {
+    let at = s.dir.join("pkg").join("payload").join("a-kit").join(rel);
+    std::fs::create_dir_all(at.parent().expect("a parent")).expect("a kit directory");
+    std::fs::write(at, body).expect("a kit file");
+}
+
+fn ignoring(s: &Scratch, rules: &str) {
+    std::fs::write(s.repo.join(".gitignore"), rules).expect("the ignore rules");
+    git(s, &["add", ".gitignore"]);
+    git(s, &["commit", "-q", "-m", "ignore rules"]);
+}
+
+// spec: installer/SPEC.md §init — one commit holding every recorded path, whatever the ignore rules
+// say, each path they cover named on the run that first tracks it
+fn lands_whole(s: &Scratch, args: &[&str], named: &str) {
+    let count = || git(s, &["rev-list", "--count", "HEAD"]).trim().parse::<u32>().expect("a count");
+    let before = count();
+    let (code, out, err) = verb(s, &s.bin, args);
+    assert_eq!(code, Some(0), "{:?} failed: {}{}", args, out, err);
+    assert_eq!(count(), before + 1, "{:?} did not land one commit: {}", args, out);
+    assert_eq!(out.matches("this repository ignores").count(), 1, "{}", out);
+    assert!(out.contains(&format!("\n  {}\n", named)), "{}", out);
+    let lock = std::fs::read_to_string(s.repo.join("checkwright.lock")).expect("the manifest");
+    let lock: serde_json::Value = serde_json::from_str(&lock).expect("a manifest that parses");
+    let tracked = git(s, &["ls-tree", "-r", "--name-only", "HEAD"]);
+    let rows = lock["files"].as_object().expect("the recorded files").keys().map(String::as_str);
+    let missing: Vec<&str> = rows.chain(["checkwright.lock"]).filter(|p| !tracked.lines().any(|t| t == *p)).collect();
+    assert!(missing.is_empty(), "{:?} left {:?} out of its commit", args, missing);
+}
+
+#[test]
+fn an_install_and_an_update_commit_what_the_ignore_rules_cover() {
+    let s = scratch("ignored");
+    kit_file(&s, "bin/tool.sh", "one\n");
+    ignoring(&s, "bin/\n*.lock\n");
+    lands_whole(&s, &["--init"], "a-kit/bin/tool.sh");
+    std::fs::write(s.dir.join("pkg").join("package.json"), "{\"name\":\"scratch\",\"version\":\"1.2.4\"}\n").expect("package.json");
+    kit_file(&s, "bin/tool.sh", "two\n");
+    kit_file(&s, "bin/more.sh", "new\n");
+    lands_whole(&s, &["--update"], "a-kit/bin/more.sh");
+    let (code, out, err) = verb(&s, &s.bin, &["--uninstall"]);
+    assert_eq!(code, Some(0), "uninstall failed: {}{}", out, err);
+    assert_eq!(git(&s, &["ls-files"]), ".gitignore\n");
+}
+
+#[test]
+fn a_doctrine_install_stages_what_the_ignore_rules_cover() {
+    for (mode, kit) in [("--doctrine-only", true), ("--doctrine-reference", false)] {
+        let (s, _, _) = with_a_block(&format!("ignored{}", mode), &["--init", mode]);
+        ignoring(&s, "doctrine-kit/\n*.lock\n");
+        let (code, out, err) = verb(&s, &s.bin, &["--uninstall"]);
+        assert_eq!(code, Some(0), "uninstall failed: {}{}", out, err);
+        git(&s, &["commit", "-qam", "the agent file"]);
+        let (code, out, err) = verb(&s, &s.bin, &["--init", mode]);
+        assert_eq!(code, Some(0), "{} failed: {}{}", mode, out, err);
+        let staged = staged(&s);
+        assert!(staged.iter().any(|p| p == "checkwright.lock"), "{}: {:?}", mode, staged);
+        assert_eq!(staged.iter().any(|p| p == "doctrine-kit/DOCTRINE.md"), kit, "{}: {:?}", mode, staged);
+    }
+}
+
+// spec: installer/SPEC.md §init — an ignored agent file of the project's own takes the block and is
+// never staged, on the install, on an update, and in a clone that lacks the file
+#[test]
+fn an_ignored_agent_file_of_yours_stays_out_of_the_index() {
+    const SAID: &str = "note: CLAUDE.md is ignored by your project";
+    for mode in ["starter", "--doctrine-only", "--doctrine-reference"] {
+        let (mut s, agent, _) = with_a_block(&format!("private{}", mode), &["--init", "--doctrine-only"]);
+        let (code, _, err) = verb(&s, &s.bin, &["--uninstall"]);
+        assert_eq!(code, Some(0), "uninstall failed: {}", err);
+        git(&s, &["rm", "-q", "--cached", "--ignore-unmatch", "CLAUDE.md", "checkwright.lock"]);
+        let _ = std::fs::remove_file(s.repo.join("checkwright.lock"));
+        ignoring(&s, "CLAUDE.md\n");
+        std::fs::write(&agent, "# Private\n\nmine alone\n").expect("the private file");
+        let args: &[&str] = if mode == "starter" { &["--init"] } else { &["--init", mode] };
+        let unstaged = |s: &Scratch, out: &str| {
+            assert_eq!(out.matches(SAID).count(), 1, "{}: {}", mode, out);
+            assert_eq!(git(s, &["ls-files", "CLAUDE.md"]), "", "{}: the file was staged", mode);
+            assert_eq!(git(s, &["log", "--format=%h", "--all", "-S", "mine alone"]), "", "{}: the file was committed", mode);
+            assert!(!row(s, "CLAUDE.md"), "{}: the manifest holds a row", mode);
+        };
+        let (code, out, err) = verb(&s, &s.bin, args);
+        assert_eq!(code, Some(0), "{}: {}{}", mode, out, err);
+        unstaged(&s, &out);
+        let text = std::fs::read_to_string(&agent).expect("the private file");
+        assert!(text.starts_with("# Private\n\nmine alone\n") && text.ends_with(END), "{}: {}", mode, text);
+
+        git(&s, &["add", "."]);
+        git(&s, &["commit", "-q", "--allow-empty", "-m", "the install"]);
+        let fresh = s.dir.join("fresh");
+        by_a_child("git clone -q \"$1\" \"$2\"", &[s.repo.as_os_str(), fresh.as_os_str()]);
+        let manifest = s.dir.join("pkg").join("package.json");
+        let newer = std::fs::read_to_string(&manifest).expect("package.json").replace("1.2.3", "1.2.4");
+        std::fs::write(&manifest, newer).expect("package.json");
+        let first = std::mem::replace(&mut s.repo, fresh);
+        git(&s, &["config", "user.name", "Scratch"]);
+        git(&s, &["config", "user.email", "scratch@example.com"]);
+        assert!(doctor(&s).ends_with(CLEAN), "{}", mode);
+        for _ in 0..2 {
+            let (code, out, err) = verb(&s, &s.bin, &["--update"]);
+            assert_eq!(code, Some(0), "{}: {}{}", mode, out, err);
+            unstaged(&s, &out);
+            s.repo = first.clone();
+        }
+        git(&s, &["commit", "-q", "--allow-empty", "-m", "the update"]);
+        let (code, out, err) = verb(&s, &s.bin, &["--uninstall"]);
+        assert_eq!(code, Some(0), "{}: {}{}", mode, out, err);
+        assert_eq!(git(&s, &["ls-files", "CLAUDE.md"]), "", "{}: the uninstall staged the file", mode);
+        assert_eq!(std::fs::read_to_string(&agent).expect("the private file"), "# Private\n\nmine alone\n", "{}", mode);
+    }
+}
+
+// spec: installer/SPEC.md §init — no history holds an untracked file, so one at a vendored path with
+// bytes of its own refuses before the first write, and only `--force` takes the path
+#[test]
+fn an_untracked_file_at_a_vendored_path_is_never_overwritten() {
+    let s = scratch("untracked");
+    ignoring(&s, "a-kit/\n");
+    let yours = s.repo.join("a-kit").join("x.txt");
+    std::fs::create_dir_all(s.repo.join("a-kit")).expect("the directory");
+    std::fs::write(&yours, "mine\n").expect("your file");
+    git(&s, &["status"]);
+    let before = whole_tree(&s);
+    for args in [&["--init", "--dry-run"][..], &["--init"], &["--init", "--personal"], &["--init", "--no-commit"]] {
+        let (code, out, err) = verb(&s, &s.bin, args);
+        assert_eq!(code, Some(2), "{:?}: {}{}", args, out, err);
+        assert!(err.contains("\n  a-kit/x.txt\n") && err.contains("nothing was written") && err.contains("--force"), "{}", err);
+        assert!(whole_tree(&s) == before, "the refused {:?} changed the clone", args);
+    }
+    let (code, _, err) = verb(&s, &s.bin, &["--init", "--force"]);
+    assert_eq!(code, Some(0), "the forced install failed: {}", err);
+    assert_eq!(std::fs::read_to_string(&yours).expect("the kit's file"), "x\n");
+}
+
+// spec: installer/SPEC.md §update — a path a release adds meets the same refusal
+#[test]
+fn an_untracked_file_at_a_path_an_update_adds_is_never_overwritten() {
+    let s = installed("untracked-update");
+    ignoring(&s, "more.txt\n");
+    std::fs::write(s.dir.join("pkg").join("package.json"), "{\"name\":\"scratch\",\"version\":\"1.2.4\"}\n").expect("package.json");
+    kit_file(&s, "more.txt", "new\n");
+    std::fs::write(s.repo.join("a-kit").join("more.txt"), "mine\n").expect("your file");
+    git(&s, &["status"]);
+    let before = whole_tree(&s);
+    let (code, out, err) = verb(&s, &s.bin, &["--update"]);
+    assert_eq!(code, Some(2), "{}{}", out, err);
+    assert!(err.contains("\n  a-kit/more.txt\n"), "{}", err);
+    assert!(whole_tree(&s) == before, "the refused update changed the clone");
+}
+
+#[test]
+fn a_file_an_ended_run_left_behind_is_no_conflict() {
+    let s = scratch("half-way");
+    ignoring(&s, "a-kit/\n");
+    std::fs::create_dir_all(s.repo.join("a-kit")).expect("the directory");
+    std::fs::write(s.repo.join("a-kit").join("x.txt"), "x\n").expect("the kit's file");
+    lands_whole(&s, &["--init"], "a-kit/x.txt");
+}

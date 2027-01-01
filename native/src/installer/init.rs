@@ -427,6 +427,7 @@ struct Roster {
     changed: Vec<String>,
     unwritten: Vec<String>,
     kept_page: bool,
+    private: Option<String>,
 }
 
 impl Roster {
@@ -438,6 +439,7 @@ impl Roster {
             changed: Vec::new(),
             unwritten: Vec::new(),
             kept_page: false,
+            private: None,
         }
     }
 
@@ -445,12 +447,52 @@ impl Roster {
     // rather than re-derived by scanning the list, and the key is written where the path is
     // recorded so the two cannot part company.
     fn record(&mut self, path: &str, carried: Option<&str>) {
+        if self.private.as_deref() == Some(path) {
+            return;
+        }
         self.written.push(path.to_string());
         self.is_written.insert(path.to_string());
         if let Some(h) = carried {
             self.carried.insert(path.to_string(), h.to_string());
         }
     }
+}
+
+// spec: installer/SPEC.md §init — an agent file git ignores and does not track, there before the
+// install or missing from a clone of one, is the adopter's own text: never staged, and no row
+fn private_agent(root: &Path, agent: &str) -> Option<String> {
+    let before = !agent.is_empty() && (root.join(agent).is_file() || lock::path(root).is_file());
+    (before && super::git_code(root, &["check-ignore", "-q", "--", agent]) == Some(0)).then(|| agent.to_string())
+}
+
+fn say_private(agent: &str) {
+    println!("note: {} is ignored by your project, so its doctrine block stays on this machine: the file is not staged and the manifest holds no row for it.", agent);
+}
+
+// spec: installer/SPEC.md §init — no history holds an untracked file, so one at a path this run would
+// take, with bytes of its own and no row, is refused before the first write
+fn untracked_conflict(root: &Path, ours: &[(String, PathBuf)], prior: &BTreeMap<String, String>) -> Result<(), Refusal> {
+    let differing: Vec<String> = ours
+        .iter()
+        .filter(|(dest, _)| !prior.contains_key(dest) && root.join(dest).is_file())
+        .filter(|(dest, src)| !matches!((std::fs::read(root.join(dest)), std::fs::read(src)), (Ok(a), Ok(b)) if a == b))
+        .map(|(dest, _)| dest.clone())
+        .collect();
+    let tracked = personal::tracked(root, &differing)
+        .map_err(|e| refuse(format!("could not read which files this repository tracks: {}", e), "", exit::TOOL))?;
+    let yours: Vec<&String> = differing.iter().filter(|p| !tracked.contains(p)).collect();
+    if yours.is_empty() {
+        return Ok(());
+    }
+    Err(refuse(
+        format!(
+            "{} untracked file(s) stand where this install writes its own:{}",
+            yours.len(),
+            crate::emit::pack_installer::bounded_entries(&yours)
+        ),
+        "nothing was written. git holds no copy of them, so move each one away or commit it, then re-run, or pass --force to overwrite them.",
+        exit::REFUSED,
+    ))
 }
 
 // spec: installer/SPEC.md §init — the non-destructive re-run: a file still at its recorded hash
@@ -1243,7 +1285,16 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         }
     }
 
+    if !f.force {
+        let mut ours = kit_sources(pkg, &carried);
+        if !untracked {
+            ours.push((artifact_dest.clone(), placed.path.clone()));
+        }
+        untracked_conflict(&root, &ours, &prior)?;
+    }
+
     agent_file_resolves(&root, &agent)?;
+    let private = if personal { None } else { private_agent(&root, &agent) };
 
     // spec: installer/SPEC.md §update — on an upgrade the placed binary's roster is read before any
     // payload write, since it lists the kits' descriptors and templates off the disk
@@ -1252,6 +1303,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let fresh = new_members(&root, &pkg.payload, &kits, &std::fs::read_to_string(root.join(&gates_list)).unwrap_or_default())?;
     let mut kept_registry: Option<String> = None;
     let mut r = Roster::new();
+    r.private = private;
     vendor_kits(pkg, &root, &kits, &format!("profile '{}'", profile_name), &prior, f, &mut r)?;
 
     if !f.dry {
@@ -1632,7 +1684,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         return Ok(0);
     }
 
-    super::git_batched(&root, &["add"], &stage)
+    super::stage_own(&root, &stage)
         .map_err(|e| refuse(format!("could not stage the vendored files: {}", e), "", exit::TOOL))?;
 
     // spec: installer/SPEC.md §init — idempotence is a property of the tree, so a re-run that
@@ -1647,7 +1699,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             let residue_status = super::git_batched(&root, &["status", "--porcelain"], &r.written)
                 .map_err(|e| refuse(format!("could not read the install's own status: {}", e), "", exit::TOOL))?;
             if !String::from_utf8_lossy(&residue_status).trim().is_empty() {
-                super::git_batched(&root, &["add"], &r.written).map_err(|_| {
+                personal::tracked(&root, &r.written).and_then(|own| super::stage_own(&root, &own)).map_err(|_| {
                     refuse(
                         "could not stage the files init rewrote but left out of the vendoring commit",
                         "",
@@ -1728,7 +1780,10 @@ fn seed_kit(
     for seeded in recipe::seed(kit, kit_payload, root, &at).map_err(|e| refuse(e, "", exit::TOOL))? {
         match seeded {
             recipe::Seeded::Path(p) => r.record(&p, None),
-            recipe::Seeded::Agent => r.record(agent, None),
+            recipe::Seeded::Agent => {
+                r.private.as_deref().into_iter().for_each(say_private);
+                r.record(agent, None)
+            }
             recipe::Seeded::Declined(p) => println!("{}", selection::declined_line(&p)),
             recipe::Seeded::Plan(src, dest) => copy_in(root, Path::new(&src), &dest, prior, Copied::EveryRun, f, r)?,
         }
@@ -1753,9 +1808,13 @@ fn vendor_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refusal
     for rel in &files {
         no_link(root, &format!("{}/{}", DOCTRINE_KIT, rel))?;
     }
+    if !f.force {
+        untracked_conflict(root, &kit_sources(pkg, &kits), &prior)?;
+    }
     agent_file_resolves(root, &agent)?;
 
     let mut r = Roster::new();
+    r.private = private_agent(root, &agent);
     vendor_kits(pkg, root, &kits, "the doctrine-only install", &prior, f, &mut r)?;
     seed_kit(root, DOCTRINE_KIT, &kit_payload, &agent, &[], &|_| true, &prior, f, &mut r)?;
     let mut stage = carry_forward(root, &prior, &mut r);
@@ -1789,7 +1848,7 @@ fn vendor_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refusal
         .map_err(|e| refuse(format!("could not write {}: {}", lock::FILE, e), "", exit::TOOL))?;
     stage.push(lock::FILE.to_string());
     report_kept_files(&r, false);
-    super::git_batched(root, &["add"], &stage)
+    super::stage_own(root, &stage)
         .map_err(|e| refuse(format!("could not stage the vendored files: {}", e), "", exit::TOOL))?;
     if !changed {
         println!(
@@ -1890,6 +1949,8 @@ fn reference_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refu
     let agent = super::agent_file(root)?;
     agent_file_resolves(root, &agent)?;
 
+    let private = private_agent(root, &agent);
+    private.as_deref().into_iter().for_each(say_private);
     let seeded = seed_agent(root, &agent, f.dry)?;
     if !f.dry {
         // spec: doctrine-kit/SPEC.md §install-doctrine — the digest from the payload's file, the
@@ -1901,6 +1962,7 @@ fn reference_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refu
         }
     }
     let mut r = Roster::new();
+    r.private = private.clone();
     carry_forward(root, &prior, &mut r);
     let text = with_files(identity(&version, &commit, DOCTRINE_REFERENCE, &[]), root, &r, f.dry);
 
@@ -1919,17 +1981,17 @@ fn reference_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refu
 
     // spec: installer/SPEC.md §The doctrine installs — nothing to change is a manifest unchanged and
     // neither written path differing from the index, so a staged prior run reads as unchanged
-    let mut stage = vec![agent.clone()];
+    let mut stage: Vec<String> = [&agent].into_iter().filter(|_| private.is_none()).cloned().collect();
     let status = super::git_batched(root, &["status", "--porcelain", "-z", "--no-renames"], &stage)
         .map_err(|e| refuse(format!("could not read the install's own status: {}", e), "", exit::TOOL))?;
     let entries = crate::listing::decode(&status)
         .map_err(|e| refuse(format!("could not read the install's own status: {}", e.text()), "", exit::TOOL))?;
     let moved = entries.iter().any(|entry| entry.as_bytes().get(1).is_some_and(|b| *b != b' '));
-    let changed = moved || std::fs::read(&lock_path).ok().as_deref() != Some(text.as_bytes());
+    let changed = moved || seeded || std::fs::read(&lock_path).ok().as_deref() != Some(text.as_bytes());
     install::write_atomically(&lock_path, text.as_bytes())
         .map_err(|e| refuse(format!("could not write {}: {}", lock::FILE, e), "", exit::TOOL))?;
     stage.push(lock::FILE.to_string());
-    super::git_batched(root, &["add"], &stage)
+    super::stage_own(root, &stage)
         .map_err(|e| refuse(format!("could not stage the doctrine block: {}", e), "", exit::TOOL))?;
     if !changed {
         println!(
@@ -1940,7 +2002,8 @@ fn reference_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refu
         );
         return Ok(0);
     }
-    println!("INIT: wrote the doctrine block into {} (v{}) as the {} install and staged it.", agent, version, DOCTRINE_REFERENCE);
+    let staged = if private.is_some() { lock::FILE } else { "it" };
+    println!("INIT: wrote the doctrine block into {} (v{}) as the {} install and staged {}.", agent, version, DOCTRINE_REFERENCE, staged);
     println!("init: {} — staged, not committed; commit it under your own message.", DOCTRINE_REFERENCE);
     Ok(0)
 }
@@ -2037,6 +2100,15 @@ fn no_link(root: &Path, dest: &str) -> Result<(), Refusal> {
             exit::REFUSED,
         )),
     }
+}
+
+fn kit_sources(pkg: &Package, kits: &[String]) -> Vec<(String, PathBuf)> {
+    kits.iter()
+        .flat_map(|kit| {
+            let from = pkg.payload.join(kit);
+            super::files_under(&from).unwrap_or_default().into_iter().map(move |rel| (format!("{}/{}", kit, rel), from.join(&rel)))
+        })
+        .collect()
 }
 
 // spec: installer/SPEC.md §init — the kit directories copied in on their claims; `named` is what

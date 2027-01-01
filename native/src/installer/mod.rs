@@ -539,6 +539,22 @@ pub fn git_batched(root: &Path, fixed: &[&str], paths: &[String]) -> Result<Vec<
     Ok(collected)
 }
 
+// spec: installer/SPEC.md §init — the verb's own paths staged whatever the ignore rules say, and each
+// one they cover that was not tracked before named once
+pub fn stage_own(root: &Path, paths: &[String]) -> Result<(), String> {
+    let listed = git_batched(root, &["--literal-pathspecs", "ls-files", "-z", "-o", "-i", "--exclude-standard"], paths)?;
+    let ignored = crate::listing::decode(&listed).map_err(|e| e.text())?;
+    git_batched(root, &["--literal-pathspecs", "add", "-f"], paths)?;
+    if !ignored.is_empty() {
+        println!(
+            "note: staged {} file(s) this repository ignores, since the install needs them tracked:{}",
+            ignored.len(),
+            crate::emit::pack_installer::bounded_entries(&ignored)
+        );
+    }
+    Ok(())
+}
+
 // spec: installer/SPEC.md §init — the batching itself, separated from the spawn so the boundary
 // rule is asserted over a corpus rather than over a hundred processes: an empty roster is no call
 // at all, and a single path wider than the budget still gets its own call rather than none.

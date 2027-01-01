@@ -67,6 +67,7 @@ An install fails or loses a file where the project already has something at a ve
 **Deliverable:** debt, two rules:
 
 - `init` and `update` stage their own roster whatever the ignore rules say, at each of the four `git add` calls in native/src/installer/init.rs, and say once that an ignored path was added. The same call in native/src/installer/uninstall.rs takes the same form.
+- **The agent file (lead decision, 2027-01-01):** text a project chose to ignore is never staged by us. An agent file that was there before, is untracked and is ignored gets its block, stays out of the index and is named in one line. `update` and `--doctrine-reference` follow the same rule. One that `init` seeds itself is added like the rest. Where `doctor` or `update` reports damage or refuses in a fresh clone, which lacks that file, the lock holds no row for it.
 - An untracked file at a vendored path, with other bytes and no row in the lock, is refused before the first write. The refusal names it, and `--force` overwrites it as it does any file `init` protects.
 - Tests: with `bin/` ignored, `init` and `update` each exit 0 with one commit and every path in the lock tracked. The refused case leaves the tree as it was.
 
