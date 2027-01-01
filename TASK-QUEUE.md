@@ -67,20 +67,6 @@ No drift-kit arm reports the turns a person typed into a session. The exclusions
 
 **Cost while deferred:** an adopter counts operator turns with a script of its own. [adoption-health-survey](#adoption-health-survey) needs the same reader. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it is a feature. Re-verified: no arm reads the mark. Owner lookup: `typed turn`, `origin.kind` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The compaction census, whose reader it shares.
 
-### hook-registration-behind-cd
-
-[spec: gate-sdk/SPEC-hook-registration-behind-cd.md]
-
-A hook registered as `cd <dir> && <name>=<value> <binary> --hook <member>` is read by nothing: the feature roster calls it unarmed, and `check-settings-paths` passes over a misspelled member there.
-
-**Deliverable:** feature, accepted from an adopter and reshaped: the registration reader skips one leading `cd <one word> &&` and then reads today's grammar.
-
-- Unread and stated as limits: `cd` before `;` or `||`, with an option or no word, over a directory holding a blank, a second `cd`, and any other command first.
-- The reader that finds the binary's own path takes no part, since it would resolve a relative one wrongly.
-- Cases: the accepted form, each unread one, and a misspelled member behind `cd`. The release declaration says that `check-settings-paths` and `check-context-load` may tighten.
-
-**Cost while deferred:** a project that registers its hooks that way reads an armed hook as unarmed. A quarter of a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it is a feature, and two gates may tighten under it. Re-verified by reading the grammar. Owner lookup: `registration`, `leading cd` in this file and the disposed-findings record, none on this; owner gate-sdk/SPEC.md §The harness-integration arm and context-kit/SPEC.md §check-settings-paths.
-
 ## Technical Debt
 
 ### git-bash-paths-unread
@@ -1273,4 +1259,6 @@ A changed file under another workspace member, read by a test of a refined membe
 Four fixed bounds move an answer and carry neither a knob nor a stated ground: three on --clear-verdict and the handover note in context-kit, and the 8 names check-path-dialect follows; a consumer refused past one reopens it.
 
 ## Done
+
+- hook-registration-behind-cd
 

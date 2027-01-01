@@ -401,9 +401,28 @@ fn names_the_arm(base: &str) -> bool {
         || base.strip_suffix(WINDOWS_EXE) == Some(bin)
 }
 
+// spec: gate-sdk/SPEC.md §The harness-integration arm — one leading `cd <word> &&` is read past,
+// once; any other opening comes back whole
+fn past_cd<'t, 'a>(tok: &'t [&'a str]) -> &'t [&'a str] {
+    match tok {
+        ["cd", dir, "&&", rest @ ..] if one_directory_word(dir) => rest,
+        _ => tok,
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the directory word: no option, no shell
+// syntax, no substitution, and no quote left open
+fn one_directory_word(t: &str) -> bool {
+    !t.starts_with('-')
+        && !shell_syntax(t)
+        && !t.contains(['(', '`'])
+        && ['"', '\''].iter().all(|q| t.matches(*q).count() % 2 == 0)
+}
+
 // spec: gate-sdk/SPEC.md §The harness-integration arm — the registration grammar's one parser: a
 // command token whose file name is one of the three spellings, `--hook`, the member, then its tail
 pub fn registration<'a>(tok: &[&'a str]) -> Registration<'a> {
+    let tok = past_cd(tok);
     let Some(i) = command_index(tok) else {
         return Registration::NotAMember;
     };
@@ -1323,6 +1342,77 @@ mod tests {
         )
         .unwrap();
         assert_eq!(registration(&command_tokens(&exec)), member("a b"));
+    }
+
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — one leading `cd <word> &&` is read past,
+    // whatever the word names, and what follows is today's grammar whole
+    #[test]
+    fn a_registration_is_read_past_one_leading_cd() {
+        let t = |s: &'static str| s.split_ascii_whitespace().collect::<Vec<_>>();
+        for command in [
+            "cd /srv/app && bin/checkwright-gates --hook shell-guard",
+            "cd \"/srv/app\" && bin/checkwright-gates --hook shell-guard",
+            "cd '/srv/app' && bin/checkwright-gates --hook shell-guard",
+            "cd $CLAUDE_PROJECT_DIR && bin/checkwright-gates --hook shell-guard",
+            "cd \"${CLAUDE_PROJECT_DIR}\" && bash gate-sdk/bin/run-gates.sh --hook shell-guard",
+            "cd \"$CLAUDE_PROJECT_DIR\"/sub && A=1 bin/checkwright-gates --hook shell-guard",
+            "cd app && env A=1 bash gate-sdk/bin/run-gates.sh --hook shell-guard || true",
+        ] {
+            assert_eq!(registration(&t(command)), member("shell-guard"), "{}", command);
+        }
+        assert_eq!(
+            registration(&t("cd app && bin/checkwright-gates --hook shell-guard --observe --binding antigravity")),
+            Registration::Member { name: "shell-guard", observe: true, binding: Some("antigravity"), knobs: None, project: None }
+        );
+        assert_eq!(
+            registration(&t("cd app && bin/checkwright-gates --hook shell-guard --obsrve")),
+            Registration::Malformed { name: "shell-guard", token: "--obsrve" }
+        );
+        assert_eq!(registration(&t("cd app && bin/checkwright-gates --hook")), Registration::NoOperand);
+        assert_eq!(registration(&t("cd app && bin/my-gates --hook shell-guard")), Registration::NotAMember);
+    }
+
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — the limits of the `cd` form, each
+    // command a registration that stays unread
+    #[test]
+    fn every_other_opening_before_a_registration_stays_unread() {
+        for (limit, opening) in [
+            ("ended by `;`", "cd app ;"),
+            ("ended by `;` with no blank", "cd app;"),
+            ("ended by `||`", "cd app ||"),
+            ("ended by a newline", "cd app\n"),
+            ("`&&` with no blank before it", "cd app&&"),
+            ("an option", "cd -P app &&"),
+            ("the option end", "cd -- app &&"),
+            ("the last directory", "cd - &&"),
+            ("no word", "cd &&"),
+            ("a quoted blank", "cd \"my app\" &&"),
+            ("an escaped blank", "cd my\\ app &&"),
+            ("a quoted list operator", "cd \"my && app\" &&"),
+            ("a substitution holding a blank", "cd $(git rev-parse) &&"),
+            ("a substitution of one word", "cd $(pwd) &&"),
+            ("a backquoted substitution", "cd `pwd` &&"),
+            ("a redirection in the word", "cd app>log &&"),
+            ("a second `cd`", "cd app && cd sub &&"),
+            ("an assignment before it", "A=1 cd app &&"),
+            ("another command first", "true &&"),
+            ("another command of the same shape", "pushd app &&"),
+        ] {
+            let command = format!("{} bin/checkwright-gates --hook shell-guard", opening);
+            let tokens: Vec<&str> = command.split_ascii_whitespace().collect();
+            assert_eq!(registration(&tokens), Registration::NotAMember, "{}", limit);
+        }
+        let joined = "cd app &&bin/checkwright-gates --hook shell-guard";
+        let tokens: Vec<&str> = joined.split_ascii_whitespace().collect();
+        assert_eq!(registration(&tokens), Registration::NotAMember, "`&&` with no blank after it");
+    }
+
+    // spec: context-kit/SPEC.md §check-settings-paths — the command-token walk stops at `cd`, so a
+    // path behind it is never resolved against the wrong directory
+    #[test]
+    fn command_index_reads_nothing_past_a_cd() {
+        let tokens: Vec<&str> = "cd app && bash tools/x.sh".split_ascii_whitespace().collect();
+        assert_eq!(command_index(&tokens), Some(0));
     }
 
     // spec: context-kit/SPEC.md §check-settings-paths — an `env` word may stand before, between or

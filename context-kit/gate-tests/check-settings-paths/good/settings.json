@@ -73,6 +73,10 @@
               "shell-guard",
               "--observe"
             ]
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && DEMO_FLAG=1 elsewhere/checkwright-gates --hook shell-guard"
           }
         ]
       }

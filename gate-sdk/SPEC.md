@@ -1508,7 +1508,28 @@ The adapter self-spawns rather than translating in process because the members p
 - **The binary's own**, the crate's package name with or without an executable suffix. That is the name assertion B of guard-kit's `check-door-binding` derives, so the two cannot drift. **A stated limit:** a consumer who renamed the binary gets no member check.
 - **The binary's placeholder**, `@GATE_SDK_NATIVE_BIN@`, the spelling a kit template carries before the adopter's merge. The crate holds the token once, beside the front-end names; guard-kit/SPEC.md §The recommended allowlist owns it.
 
-Three readers call it: `check-settings-paths` (context-kit/SPEC.md §check-settings-paths), the enforcement map (§enforcement-map) and `check-plugin-parity`'s rendering (plugin/SPEC.md §The guards). They read a merged settings file and an unmerged template alike, so no reader of a registration parses it a second way.
+**One leading `cd <word> &&` is read past.** `cd app && A=1 bin/checkwright-gates --hook <member>` runs its member, so the parser drops those three tokens, once, and reads what follows as any registration.
+
+- **The word** is one token that does not open with `-`, carries no shell syntax, no `(` and no backquote, and holds each quote character an even number of times. A quoted variable such as `"$APP_DIR"` is one. The first half of a quoted path with a blank, or of a substitution, is not.
+- **The word is not resolved.** The parser says that a member is registered, not that the directory exists.
+- **The path behind the `cd` is not read.** `command_index`, the walk that finds a command's own path for `check-settings-paths` and for `compare-settings-allow`, stops at the `cd`, since a relative path past it would resolve against the wrong directory.
+- **Stated limits.** Each of these reads as no member:
+  - the word followed by `;`, `||` or a newline, or by an `&&` that lacks a blank on either side
+  - a `cd` with an option or with no word
+  - a directory whose blank, quoted or escaped, splits it over tokens
+  - a second `cd`
+  - any other command, or an assignment, ahead of the `cd`
+- **An exec-form entry whose `command` is `cd` itself** has no shell and starts no member. It is not told apart.
+
+The parser's callers, by what each reads:
+
+- `check-settings-paths`, the members a settings file names and the tail of each (context-kit/SPEC.md §check-settings-paths).
+- `--emit context-load`, where the agent brief is registered (context-kit/SPEC.md §The load report), and `check-context-load` through the same reader, where either brief and the shell guard are (context-kit/SPEC.md §The load limits).
+- The enforcement map, the member a hook row is credited to (§enforcement-map).
+- The feature roster, the members a settings file arms (§The feature roster).
+- `check-plugin-parity`'s rendering, the members of the kit's hook template (plugin/SPEC.md §The guards).
+
+They read a merged settings file and an unmerged template alike, so no reader of a registration parses it a second way.
 
 **A shipped registration is the harness's exec form.** `command` names the binary under the project-directory placeholder and a sibling `args` array carries `--hook` and the member, so the harness starts the program with no shell between and the path needs no quoting. A kit template spells the binary as the placeholder, and each template's note states how its own file resolves it (guard-kit/SPEC.md §The shell guard). The front end keeps the `--hook` arm for the registrations that stay shell form: a consumer's already-merged wiring, the plugin's rendering and the status line.
 

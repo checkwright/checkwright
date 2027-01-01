@@ -56,6 +56,9 @@ check_case budget-at-limit 0 'registrations read: session-context' off "$main" '
 check_case budget-over 1 'CONTEXT_KIT_BRIEF_BUDGET is 10001, above' off "$main" 'CONTEXT_KIT_BRIEF_BUDGET = 10001'
 check_case budget-off 1 'CONTEXT_KIT_BRIEF_BUDGET is off, and the harness cuts' off "$main" 'CONTEXT_KIT_BRIEF_BUDGET = off'
 check_case budget-off-unregistered 0 'not applicable' off '{}' 'CONTEXT_KIT_BRIEF_BUDGET = off'
+behind_cd='{"hooks":{"SessionStart":[{"matcher":"","hooks":[{"type":"command","command":"cd \"$CLAUDE_PROJECT_DIR\" && A=1 bin/checkwright-gates --hook session-context"}]}]}}'
+check_case behind-cd 0 'registrations read: session-context' off "$behind_cd"
+check_case behind-cd-budget-off 1 'CONTEXT_KIT_BRIEF_BUDGET is off, and the harness cuts' off "$behind_cd" 'CONTEXT_KIT_BRIEF_BUDGET = off'
 check_case agent-budget-off 1 'CONTEXT_KIT_AGENT_BUDGET is off, and the harness cuts' off "$agent" 'CONTEXT_KIT_AGENT_BUDGET = off'
 check_case agent-budget-over 1 'CONTEXT_KIT_AGENT_BUDGET is 10001, above' off "$agent" 'CONTEXT_KIT_AGENT_BUDGET = 10001'
 check_case start-every 0 'registrations read: session-context' off "$(start session-context SessionStart '*')"
