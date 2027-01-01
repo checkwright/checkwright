@@ -435,3 +435,80 @@ Each key was shown on the published v0.111.0 package in a scratch repository.
 **Right:** The check reads all the documents it covers, not your change. It has no mode for changes alone: fix the links, or exclude those files with a setting.
 
 **Shown by:** that repository and that commit. No setting of the check names a revision or a baseline, and `CANON_KIT_MDREF_EXCLUDE` skips paths.
+
+## The problem round
+
+Does the site lead somebody who has a problem to the kit that answers it? This round runs the one-question round again with new questions, on a change to the kit list, the kit pages and the kit READMEs. Its readers, corpus, held-fixed list, prompt, record lines, scoring and [rule for a gain](#the-rule-for-a-gain) are [that round's](#the-one-question-round), read with this round's names. What differs is here.
+
+- **Rounds:** `problem-first`, before any page or README changes, and `problem-second`, after. They stand where that round says first and second.
+- **Question files:** this one, `q61` to `q68`. `q69` to `q72` are held back in `scripts/docs-reader-held-problem.md`: whoever edits a page or a README does not see them until the second round has run. Until then that file is untracked, and its SHA-256 is `c0360da407a23a9d2a96827a1d31c072efb6ccf37271f6029038648014be394b`. The four were drawn by lot from the twelve.
+- **How they were written:** by a fresh agent, from the problems a person has whose repository is mostly written by coding agents. It opened no page under docs/, no README, no queue entry and no plan for the change. At most two questions have the same kit as their answer.
+- **How a key reads:** an answer that names the right kit is right, whatever check it adds that the key does not mention. With a check that the key calls wrong, it is wrong.
+
+### The problem round's open questions and key
+
+Each key was shown by running the built gate binary on a case with the problem and on one without it, in scratch repositories.
+
+#### q61
+
+**Question:** Our repository is public. While fixing a bug, an agent wrote the name of a confidential client into a notes file and into the commit message, and we spotted it only after it was out. Which kit or check stops a private name like that?
+
+**Right:** gate-sdk, by `check-tree-terms` for files and `check-commit-msg` for commit messages. Naming the kit or either check is right. Wrong: canon-kit's `check-provenance-seam`, about internal history in specs, and delegation-kit's outbound scan, which covers only what is sent to another vendor's agent.
+
+**Shown by:** with the name listed as private, `--only check-tree-terms` printed "notes.txt:2: [TEXT-DENIED]", and `--only check-commit-msg` printed "commit message matches a banned pattern (leaked local/private term)". Both exited 1. Without the name in the file or the message, each printed "All 1 gates passed."
+
+#### q62
+
+**Question:** One of our automatic checks stopped an agent's new file. The agent added that file to the list the check skips, wrote a tidy reason beside it, and committed both together. Everything went green and the fault shipped. Which kit or check catches that move?
+
+**Right:** delegation-kit, by `check-gate-tamper`, which refuses a commit that changes a check together with the work it judges, or excuses a file in that same commit. Naming either one is right. Wrong: gate-sdk's `check-gate-exemption-tasks`, which only wants a reason or a task beside each exception, so it passed here.
+
+**Shown by:** `--only check-gate-tamper` printed "self-serving exemption — a newly added path/glob exemption matches a file staged in the same commit: product/*.js -> product/export.js" and exited 1. With only the new file staged, it printed "All 1 gates passed."
+
+#### q63
+
+**Question:** An agent wrote an install page that looked perfect in the preview on our code host. On our published documentation site, the same page showed stray backticks and broken bits of code in the middle of a sentence, and users saw it first. Which kit or check catches that before we publish?
+
+**Right:** site-kit, by `check-docs-render-fidelity`, which renders each page the way the published site does and looks for damage. Naming either one is right. Wrong: canon-kit, whose checks read a page's source for links, commands and wording, and never render it. Also wrong: `check-docs-liquid-parse`, a sibling about template tags that break the site's build.
+
+**Shown by:** `--only check-docs-render-fidelity` on a page with a badly broken code span printed "docs/install.md: a code-span corruption symptom (a stray backtick, or a raw non-HTML-element tag) leaked into rendered text" and exited 1. With that span reworded, it printed "All 1 gates passed."
+
+#### q64
+
+**Question:** After a change, five tests failed. The agent told me they had been failing before it started, so I let the change through, and two of them turned out to be its own doing. Which kit or check tells old test failures from new ones?
+
+**Right:** evidence-kit, by its `--diff-baseline` command, which compares a test run with a committed record of known results. Naming either one is right. So is `--run-validate`, which makes the same comparison as it runs the tests, and `check-evidence-baseline`, which guards the record. Wrong: lifecycle-kit, which sees that a testing step was entered, not which tests failed.
+
+**Shown by:** `--diff-baseline unit log 1`, with a record saying `unit` used to pass, printed "new-failure unit unit" and exited 1. The same command for a test recorded as already failing, `--diff-baseline old log 1`, printed "diff-baseline: clean" and exited 0. `--run-validate` told the same two apart. `check-evidence-baseline` refused a failure recorded with no task to fix it.
+
+#### q65
+
+**Question:** An agent renamed our release script and updated the code that calls it. The README still tells people to run the old file, and a new colleague lost a morning to it. Which kit or check catches that?
+
+**Right:** canon-kit, by `check-docs-cmd`, which looks up each script a document tells the reader to run. Naming either one is right. So are its `check-fence-run` and `check-command-liveness`, once set up for the README. Wrong: site-kit, which checks how pages display, not whether their commands exist. Also wrong: `check-md-refs`, a sibling about links between documents, which passed on this very case.
+
+**Shown by:** `--only check-docs-cmd`, after renaming `bin/deploy.sh` and leaving the README alone, printed "./README.md:6: invoked script 'bin/deploy.sh' is not a tracked file" and exited 1. With the README corrected, it printed "All 1 gates passed." The other two told the same two apart once set up.
+
+#### q66
+
+**Question:** For every new project I write out the same general working rules for our agents again, such as trying a thing before saying it works. The copies have drifted apart, and one project lost a rule without anybody noticing. Which kit gives me one ready set and notices when a rule goes missing?
+
+**Right:** doctrine-kit: `--install-doctrine` puts its ready set of rules into the agents' instruction file, and `check-doctrine-registration` notices when a rule is missing there. Naming the kit or either one is right. Wrong: context-kit, which limits that file's size, and canon-kit, which keeps one project's own documents from disagreeing.
+
+**Shown by:** after `--install-doctrine`, `--only check-doctrine-registration` printed "All 1 gates passed." With one rule's line deleted from the instruction file, it printed "doctrine rule absent from the digest: Oracle-first" and exited 1.
+
+#### q67
+
+**Question:** Our agents put a comment above nearly every line of our shell scripts, saying in English what the line already says. The code changes, the comments do not, and last week a wrong one sent me looking in the wrong place. Which kit or check stops those comments?
+
+**Right:** canon-kit, by `check-comment-tier`, which refuses a comment that is plain narration. It reads shell scripts by default and other languages when told to. Naming either one is right. Wrong: gate-sdk's `check-shellcheck`, which looks for faults in the script itself, not for needless comments.
+
+**Shown by:** `--only check-comment-tier` on a script with such a comment printed "list.sh:2: Loop over the files and print each name" and exited 1. With the comment removed, it printed "All 1 gates passed."
+
+#### q68
+
+**Question:** Every time an agent makes a mistake, somebody adds a line to the instruction file that all our agents read at the start of each session. It is now huge, we pay for it every time, and the agents miss half of it. Which kit or check refuses further growth?
+
+**Right:** context-kit, by `check-surface-ratchet`, which refuses a file that grows past its recorded size. Naming either one is right. So is `check-context-load`, which refuses it past a limit you set. Wrong: drift-kit, which reports the growth but refuses nothing; doctrine-kit, which adds rules to that file; and `check-brevity`, a sibling about single overlong entries, not a growing list.
+
+**Shown by:** `--only check-surface-ratchet`, after four more rules were added to the file, printed "CLAUDE.md — 265cp, above its committed ceiling of 29cp" and exited 1. With the file at its recorded size, it printed "All 1 gates passed."
