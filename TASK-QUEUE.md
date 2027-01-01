@@ -25,49 +25,6 @@
 
 ## Technical Debt
 
-### boundary-wipe-bounds
-
-Two scratch sweeps trust `GATE_SDK_TMP_DIR` for what they may delete. Each case was reproduced on 2027-01-01, in throwaway repositories:
-
-- **The scope entry's wipe.** With the knob naming the work tree's root, or a directory above it, the entry deletes the whole tree, `.git` included, and exits 0.
-- **The session-start sweep.** With the same value it deletes every file older than the horizon, `.git` included, with no command given.
-- **In-flight scratch.** The same sweep, at the default settings, deletes a file made seconds ago that carries an old modified time, as an unpacked archive does.
-- **A live job's record.** It deletes a `*.run` record past the horizon whose process still runs. The shell guard then lets a git commit through under that job.
-
-**Deliverable:** debt:
-
-- One predicate in the crate, asked by both sweeps, on physically resolved paths. It refuses a directory that is or holds the working directory or the work tree's root, holds a `.git`, or holds the queue or the state file. `names_tree_root` (native/src/runner.rs) already answers the first part for the run scratch.
-- The scope entry refuses before anything is deleted or stamped, and names the knob. lifecycle-kit/SPEC.md §bin/enter-stage.sh says its wipe notes never refuse; that stays true of the notes, and the section gains this one refusal.
-- The session start prints one line and skips the sweep.
-- An entry's age is taken from the later of its modified time and the time it arrived: the change time on unix, the created time on Windows.
-- A record whose process is alive is never swept.
-- One test per case. The existing cases of `boundary-scratch-wipe.test.sh`, which runs outside any repository, stay green unchanged.
-
-**Honest limit to state:** a shared directory outside the work tree is still swept, since gate-sdk/SPEC.md documents a scratch directory outside the checkout as a working setup.
-
-**Push need (2027-01-01, inside the budget):** one mid-iteration push, since only the Windows leg runs the created-time branch. It goes up once both lanes have landed, so it serves the whole set.
-
-**Cost while deferred:** one knob value loses a project and its history, with no warning. A third of a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close, widened the same day at scope. Owner lookup: `wipe`, `GATE_SDK_TMP_DIR` in this file and the disposed-findings record, none on this; owners lifecycle-kit/SPEC.md §bin/enter-stage.sh and context-kit/SPEC.md §The session-context hook.
-
-### line-endings-tolerated
-
-A file checked out with CRLF line ends, as git for Windows does by default, stops three readers, and one writer changes it. A byte-order mark stops two. Each was reproduced on Linux with a converted file; that the Windows default produces it is inferred.
-
-- A CRLF registry fails every gate as unresolved, and so blocks every commit.
-- `--enter-stage --rename` refuses a CRLF state file with a remedy that does not apply, and a plain entry appends an LF stamp to it.
-- A `--queue` verb rewrites a CRLF queue file as LF, so every line changes.
-- A knob file or a registry that opens with a byte-order mark is refused at its first line.
-
-**Deliverable:** debt: a reader takes CRLF and a leading byte-order mark as if absent, and a writer gives a file back with the line ends it had.
-
-- The registry's fix belongs in `member_lines` (native/src/registry.rs). `file_lines` (native/src/fresh.rs) is the diff renderer's line model, with about 98 uses, and stays as it is.
-- The lifecycle part is every line writer in native/src/emit/enter_stage.rs: the rename, the stamp, the header reset and the valve line. The queue part is native/src/emit/queue_verbs.rs.
-- One test per case above, each red first.
-
-Writing `.gitattributes` rows at `init` was weighed and dropped: it adds a file to the project and does not help a clone made earlier.
-
-**Cost while deferred:** on a stock Windows checkout every gate fails and every commit is blocked, with a remedy that names a blank nobody can see. A third of a build session, inferred. Filed 2027-01-01 at scope. Owner lookup: `CRLF`, `autocrlf`, `byte-order` in this file and the disposed-findings record, one bullet of [line-and-slash-inputs](#line-and-slash-inputs), moved here; owners gate-sdk/SPEC.md §Layout and configuration, lifecycle-kit/SPEC.md §bin/enter-stage.sh and queue-kit/SPEC.md.
-
 ### installed-hooks-stop-silently
 
 Installed hooks can stop running and nothing says so. Each case was reproduced on 2027-01-01 over a real install, and in the first, third and fourth the install's `doctor` ends `DOCTOR: clean`:
@@ -511,7 +468,7 @@ Small faults in how an arm reads its input or words its help, each reproduced:
 
 **Deliverable:** debt: refuse the line break before writing, strip the slash where the root is read, end the last line before the stamp, and print the stage's name, each with a test.
 
-**Cost while deferred:** a red to undo by hand, or a help line that names no command. A fifth of a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close, the last two added at the next scope. The CRLF queue rewrite moved to [line-endings-tolerated](#line-endings-tolerated). Owner lookup: `CRLF`, `newline`, `trailing slash` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §The committed gap inbox, gate-sdk/SPEC.md §check-reads-couples and queue-kit/SPEC.md.
+**Cost while deferred:** a red to undo by hand, or a help line that names no command. A fifth of a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close, the last two added at the next scope. The CRLF queue rewrite moved to `line-endings-tolerated`. Owner lookup: `CRLF`, `newline`, `trailing slash` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §The committed gap inbox, gate-sdk/SPEC.md §check-reads-couples and queue-kit/SPEC.md.
 
 ## Icebox
 
@@ -1354,4 +1311,7 @@ A changed file under another workspace member, read by a test of a refined membe
 Four fixed bounds move an answer and carry neither a knob nor a stated ground: three on --clear-verdict and the handover note in context-kit, and the 8 names check-path-dialect follows; a consumer refused past one reopens it.
 
 ## Done
+
+- boundary-wipe-bounds
+- line-endings-tolerated
 
