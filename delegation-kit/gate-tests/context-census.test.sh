@@ -82,6 +82,8 @@ SIZE=0 _fe --all >/dev/null; rc=$?
 SDIR="$tmp/absent" _fe --all >/dev/null; rc=$?
 [[ "$rc" -eq 3 ]] && grep -q 'cannot read the sessions dir' "$tmp/err" || fail "an absent sessions dir must exit 3 (rc=$rc): $(<"$tmp/err")"
 if [[ "$(id -u)" != 0 ]] && mkdir "$tmp/sealed" && chmod 000 "$tmp/sealed" && ! ls "$tmp/sealed" >/dev/null 2>&1; then
+    SDIR="$tmp/sealed" _fe 9999zzzz >/dev/null; rc=$?
+    [[ "$rc" -eq 3 ]] && grep -q 'cannot list the sessions dir' "$tmp/err" || fail "a session8 sought in a sessions dir that cannot be listed must exit 3, never read as no session (rc=$rc): $(<"$tmp/err")"
     SDIR="$tmp/sealed" _fe --all >/dev/null; rc=$?
     chmod 755 "$tmp/sealed"
     [[ "$rc" -eq 3 ]] && grep -q 'cannot list the sessions dir' "$tmp/err" || fail "a sessions dir that cannot be listed must exit 3, never an empty census (rc=$rc): $(<"$tmp/err")"

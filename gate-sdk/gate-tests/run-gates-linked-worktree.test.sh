@@ -50,18 +50,21 @@ out="$(in_wt '{"tool_name":"Bash","tool_input":{"command":"git push --force"}}' 
 [[ "$rc" -eq 2 ]] || note guard-status "want exit 2 from the shell guard on a blocked command, got $rc -- $out"
 grep -qF '[force_push]' <<<"$out" || note guard-text "the shell guard's block text is missing: $out"
 
-# 5. a verdict-bearing arm links nothing onto a door path git does not ignore: exit 3, naming why
+# 5. a verdict-bearing arm copies nothing onto a door path git does not ignore: exit 3, naming why
 out="$(in_wt '' bash gate-sdk/bin/run-gates.sh --emit knob-roster)"; rc=$?
 [[ "$rc" -eq 3 ]] || note emit-status "want exit 3 from --emit with an unignored door path, got $rc -- $out"
 grep -qF 'is not gitignored here' <<<"$out" || note emit-text "--emit did not name the unignored door: $out"
 grep -qF 'Build it' <<<"$out" && note emit-remedy "the worktree refusal told the session to build: $out"
-[[ -e "$wt/native/target/release/checkwright-gates$(gate_exe_suffix)" ]] && note emit-linked "a binary was linked onto an unignored door path"
+[[ -e "$wt/native/target/release/checkwright-gates$(gate_exe_suffix)" ]] && note emit-copied "a binary was copied onto an unignored door path"
 
-# 7. with the door path ignored and no crate source tracked, the main checkout's installed binary is linked and runs
+# 7. with the door path ignored and no crate source tracked, the main checkout's installed binary is copied and runs
 printf 'native/target/\n' >"$wt/.gitignore"
 out="$(in_wt '' bash gate-sdk/bin/run-gates.sh --emit knob-values GATE_SDK_NATIVE_BIN)"; rc=$?
-[[ "$rc" -eq 0 ]] || note payload-status "want exit 0 through the linked main binary, got $rc -- $out"
-grep -qF 'GATE_SDK_NATIVE_BIN' <<<"$out" || note payload-text "the linked binary did not answer: $out"
+[[ "$rc" -eq 0 ]] || note payload-status "want exit 0 through the copied main binary, got $rc -- $out"
+grep -qF 'GATE_SDK_NATIVE_BIN' <<<"$out" || note payload-text "the copied binary did not answer: $out"
+printf 'a later build\n' >"$wt/native/target/release/checkwright-gates$(gate_exe_suffix)"
+cmp -s "$PINNED" "$default_bin" || note payload-through "a write to the worktree's door path changed the main checkout's binary"
+cp "$PINNED" "$wt/native/target/release/checkwright-gates$(gate_exe_suffix)"
 
 # 10. a capture write from the worktree lands in the main checkout's capture tier and none in the worktree's
 out="$(in_wt '' bash gate-sdk/bin/run-gates.sh --emit kfric 'a worktree fact' 'a surface')"; rc=$?
@@ -97,8 +100,8 @@ grep -qF 'is absent or not executable' <<<"$out" || note control-text "the absen
 
 git -C "$main" worktree remove --force "$wt"
 
-# 8-9. a tree tracking the crate source: a main binary whose source stamp is the worktree's is linked
-#      and runs, one line of skew refuses at 3 without linking, and neither builds
+# 8-9. a tree tracking the crate source: a main binary whose source stamp is the worktree's is copied
+#      and runs, one line of skew refuses at 3 without copying, and neither builds
 crate="$SANDBOX/crate"
 mkdir -p "$crate/gate-sdk"
 cp -R "$HERE/gate-sdk/bin" "$HERE/gate-sdk/lib" "$crate/gate-sdk/"
@@ -119,7 +122,7 @@ door="$cwt/native/target/release/checkwright-gates$(gate_exe_suffix)"
 
 out="$( cd "$cwt" && unset GATE_SDK_NATIVE_BIN && bash gate-sdk/bin/run-gates.sh --emit knob-values GATE_SDK_NATIVE_BIN 2>&1 )"; rc=$?
 [[ "$rc" -eq 0 ]] || note stamp-match-status "want exit 0 through a stamp-matched main binary, got $rc -- $out"
-[[ -x "$door" ]] || note stamp-match-link "the stamp-matched main binary was not linked at the door path"
+[[ -x "$door" ]] || note stamp-match-copy "the stamp-matched main binary was not copied to the door path"
 [[ -e "$cwt/native/target/release/deps" ]] && note stamp-match-build "a build ran in the worktree"
 
 rm -f "$door"
@@ -127,10 +130,10 @@ printf '// skew\n' >>"$cwt/native/src/main.rs"
 out="$( cd "$cwt" && unset GATE_SDK_NATIVE_BIN && bash gate-sdk/bin/run-gates.sh --emit knob-values GATE_SDK_NATIVE_BIN 2>&1 )"; rc=$?
 [[ "$rc" -eq 3 ]] || note skew-status "want exit 3 on a skewed crate, got $rc -- $out"
 grep -qF "was not built from this worktree's crate source" <<<"$out" || note skew-text "the refusal did not name the skew: $out"
-[[ -e "$door" ]] && note skew-link "a skewed main binary was linked"
+[[ -e "$door" ]] && note skew-copy "a skewed main binary was copied"
 [[ -e "$cwt/native/target/release/deps" ]] && note skew-build "a build ran in the worktree"
 git -C "$crate" worktree remove --force "$cwt"
 
 [[ "$fails" -eq 0 ]] || { echo "run-gates-linked-worktree.test: $fails assertion(s) failed"; exit 1; }
-echo "run-gates-linked-worktree.test: clean (from a linked worktree with no binary the fork ban, the workflow-state guard and the shell guard fire through the main checkout's binary; a verdict arm links the main binary only onto a gitignored door and, where crate source is tracked, only on a matching source stamp, refusing at 3 with the reason otherwise and never building; an absolute pin naming nothing takes no fallback; with both absent the hook declines at 0; a kfric line and a fallback lesson written from the worktree land in the main checkout, and from the main checkout in its own)"
+echo "run-gates-linked-worktree.test: clean (from a linked worktree with no binary the fork ban, the workflow-state guard and the shell guard fire through the main checkout's binary; a verdict arm copies the main binary only to a gitignored door, where a later write leaves the main one alone, and, where crate source is tracked, only on a matching source stamp, refusing at 3 with the reason otherwise and never building; an absolute pin naming nothing takes no fallback; with both absent the hook declines at 0; a kfric line and a fallback lesson written from the worktree land in the main checkout, and from the main checkout in its own)"
 exit 0

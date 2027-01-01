@@ -111,9 +111,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         Read::Transcripts(scan, all) => {
             let mut out = census(&scan, all, &period)?;
             if all {
-                if let Some(notice) = super::overhead_meter::no_sessions_dir(&super::overhead_meter::inputs()?) {
-                    out.push_str(&format!("{}: {}\n", NAME, notice));
-                }
+                out.extend(super::overhead_meter::absent_dir_line(NAME)?);
             }
             Ok(out)
         }

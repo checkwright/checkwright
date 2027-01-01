@@ -333,7 +333,13 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let read = read(NAME, USAGE, args)?;
     let log = crate::walk::knob_scalar("DRIFT_KIT_COMPACTION_LOG").map_err(Fault::refused)?;
     match read {
-        Read::Transcripts(scan, all) => census(&scan, all, &log),
+        Read::Transcripts(scan, all) => {
+            let mut out = census(&scan, all, &log)?;
+            if all {
+                out.extend(super::overhead_meter::absent_dir_line(NAME)?);
+            }
+            Ok(out)
+        }
         Read::Report(r) => Ok(r),
     }
 }

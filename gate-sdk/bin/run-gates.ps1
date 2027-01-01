@@ -359,16 +359,16 @@ function Get-NativeCrate {
     return $crate
 }
 
-# spec: gate-sdk/SPEC.md §lib/gate.sh — gate_verdict_bin's linked-worktree half: the main checkout's binary linked into the door path when the door is gitignored and, in a tree carrying crate source, its source stamp is the tree's; never a build. Returns the refused condition, or $null once the door runs
-function Resolve-VerdictLink {
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '', Justification = 'a failed directory, link or copy is read by the Test-Runnable that follows, which names the failure')]
+# spec: gate-sdk/SPEC.md §lib/gate.sh — gate_verdict_bin's linked-worktree half: the main checkout's binary copied to the door path when the door is gitignored and, in a tree carrying crate source, its source stamp is the tree's; never a build. Returns the refused condition, or $null once the door runs
+function Resolve-VerdictCopy {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '', Justification = 'a failed directory or copy is read by the Test-Runnable that follows, which names the failure')]
     param([string] $Default, [string] $Door, [string] $DoorExe)
     $mainBin = Get-MainCheckoutBin -Default $Default
     if (-not $mainBin) { return '' }
     if (-not (Test-Runnable $mainBin)) { return 'the main checkout has no binary' }
     $ignored = $false
     try { & git check-ignore -q -- $Door 2>$null; $ignored = ($LASTEXITCODE -eq 0) } catch { $ignored = $false }
-    if (-not $ignored) { return "$Door is not gitignored here, so a linked binary would enter the tree" }
+    if (-not $ignored) { return "$Door is not gitignored here, so a copied binary would enter the tree" }
     $crate = Get-NativeCrate
     $tracked = $false
     if (Test-Path -LiteralPath $crate -PathType Container) {
@@ -384,12 +384,12 @@ function Resolve-VerdictLink {
     }
     $parent = Split-Path -Parent $DoorExe
     try { New-Item -ItemType Directory -Force -Path $parent | Out-Null } catch { }
+    $copy = "$DoorExe.$PID"
     try {
-        New-Item -ItemType SymbolicLink -Path $DoorExe -Target $mainBin -ErrorAction Stop | Out-Null
-    } catch {
-        try { Copy-Item -LiteralPath $mainBin -Destination $DoorExe -ErrorAction Stop } catch { }
-    }
-    if (-not (Test-Runnable $DoorExe)) { return "the main checkout's binary could not be linked to $Door" }
+        Copy-Item -LiteralPath $mainBin -Destination $copy -ErrorAction Stop
+        Move-Item -LiteralPath $copy -Destination $DoorExe -Force -ErrorAction Stop
+    } catch { Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue }
+    if (-not (Test-Runnable $DoorExe)) { return "the main checkout's binary could not be copied to $Door" }
     return $null
 }
 
@@ -420,7 +420,7 @@ if (-not $runnable -and $unavailable -eq 0) {
         $runnable = $true
     }
 } elseif (-not $runnable) {
-    $why = Resolve-VerdictLink -Default $defaultBin -Door $bin -DoorExe $exe
+    $why = Resolve-VerdictCopy -Default $defaultBin -Door $bin -DoorExe $exe
     if ($null -eq $why) {
         $why = ''
         $runnable = $true

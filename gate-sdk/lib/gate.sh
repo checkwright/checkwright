@@ -173,7 +173,7 @@ gate_harness_bin() {
     printf '%s\n' "$door"
 }
 
-# spec: gate-sdk/SPEC.md §lib/gate.sh — the binary a verdict-bearing arm runs: the local door when executable; inside a linked worktree otherwise, the main checkout's binary linked into the door path when the door is gitignored and, in a tree carrying crate source, its source stamp is the tree's. It never builds. A declined link prints the door and then one line naming the refused condition, so the caller fails closed and says why
+# spec: gate-sdk/SPEC.md §lib/gate.sh — the binary a verdict-bearing arm runs: the local door when executable; inside a linked worktree otherwise, the main checkout's binary copied to the door path when the door is gitignored and, in a tree carrying crate source, its source stamp is the tree's. It never builds. A declined copy prints the door and then one line naming the refused condition, so the caller fails closed and says why
 gate_verdict_bin() {
     local door main_bin stamp
     door="$(gate_native_bin_spelled)"
@@ -186,7 +186,7 @@ gate_verdict_bin() {
         return 0
     fi
     if ! git check-ignore -q -- "$door" 2>/dev/null; then
-        printf '%s\n%s\n' "$door" "$door is not gitignored here, so a linked binary would enter the tree"
+        printf '%s\n%s\n' "$door" "$door is not gitignored here, so a copied binary would enter the tree"
         return 0
     fi
     if gate_authoring_tree; then
@@ -197,9 +197,9 @@ gate_verdict_bin() {
         fi
     fi
     mkdir -p "$(dirname "$door")" 2>/dev/null
-    ln -s "$main_bin" "$door" 2>/dev/null || cp "$main_bin" "$door" 2>/dev/null
+    { cp "$main_bin" "$door.$$" && mv -f "$door.$$" "$door"; } 2>/dev/null || rm -f "$door.$$"
     if [[ ! -x "$door" ]]; then
-        printf '%s\n%s\n' "$door" "the main checkout's binary could not be linked to $door"
+        printf '%s\n%s\n' "$door" "the main checkout's binary could not be copied to $door"
         return 0
     fi
     printf '%s\n' "$door"

@@ -142,6 +142,8 @@ fn transcripts(scope: Scope) -> Result<Scan, Fault> {
             what
         ))
     };
+    // spec: delegation-kit/SPEC.md §The context-size check — no session is missing until the dir it would stand in was listed
+    let unfound = |what: &str| sessions::listed(&i).map_or_else(|f| f, |_| unresolved(what));
     match scope {
         Scope::All => {
             let mut scan = sessions::every_transcript_listed(&i)?;
@@ -149,7 +151,7 @@ fn transcripts(scope: Scope) -> Result<Scan, Fault> {
             Ok(scan)
         }
         Scope::Bare => {
-            let s = model_verdict::transcript(None, &i).ok_or_else(|| unresolved(" from this environment"))?;
+            let s = model_verdict::transcript(None, &i).ok_or_else(|| unfound(" from this environment"))?;
             Ok(Scan::named(children(&s, &dir)?))
         }
         Scope::Named(ops) => {
@@ -159,7 +161,7 @@ fn transcripts(scope: Scope) -> Result<Scan, Fault> {
                     Operand::Path(p) if std::path::Path::new(&p).is_file() => out.push(p),
                     Operand::Path(p) => return Err(unresolved(&format!(": no transcript at {}", p))),
                     Operand::Session(k) => {
-                        let s = sessions::find(&i, &k).ok_or_else(|| unresolved(&format!(" for {}", k)))?;
+                        let s = sessions::find(&i, &k).ok_or_else(|| unfound(&format!(" for {}", k)))?;
                         out.extend(children(&s, &dir)?);
                     }
                 }

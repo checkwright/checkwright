@@ -564,12 +564,12 @@ const CORPUS: &[Case] = &[
         ..absent("", &[], &[], ESCALATION_ADVICE)
     },
     Case {
-        name: "linked worktree, --emit refusing to link onto an unignored door path",
+        name: "linked worktree, --emit refusing to copy onto an unignored door path",
         linked: Linked::MainBin,
         ..absent("", &[], &[], "is not gitignored here")
     },
     Case {
-        name: "linked worktree, --emit through the main checkout's linked binary",
+        name: "linked worktree, --emit through a copy of the main checkout's binary",
         argv: &["--emit", "knob-values", "GATE_SDK_NATIVE_BIN"],
         expect_code: 0,
         linked: Linked::MainBin,

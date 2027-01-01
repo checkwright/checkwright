@@ -1489,6 +1489,18 @@ grep -q '^failure-census: [0-9]* call(s) in 4 transcript(s), ' <<<"$ccout" \
     && grep -q '^failure-census: 2 copied agent transcript(s) left out — ' <<<"$ccout" \
     || fail "failure-census --all read a copied agent twice, or did not count it: $ccout"
 
+# spec: drift-kit/SPEC.md §Testing — a sessions dir that is not there: `--all` says so last, and not of an empty one
+mkdir "$work/cc-empty"
+ccall() { DRIFT_KIT_SESSIONS_DIR="$1" DRIFT_KIT_COMPACTION_LOG="$work/cc-absent-log.txt" bash "$DRIFT_ARM" --emit "${@:2}" --all; }
+for ccarm in compaction-census failure-census 'failure-census --boundary'; do
+    read -r -a ccargs <<<"$ccarm"
+    ccout="$(ccall "$work/no-such-sessions" "${ccargs[@]}" | tail -n 1)"
+    [[ "$ccout" == "${ccargs[0]}: no sessions dir $work/no-such-sessions — set DRIFT_KIT_SESSIONS_DIR" ]] \
+        || fail "$ccarm --all over an absent sessions dir did not say so: $ccout"
+    ccout="$(ccall "$work/cc-empty" "${ccargs[@]}")"
+    if grep -q 'no sessions dir' <<<"$ccout"; then fail "$ccarm --all called an empty sessions dir absent: $ccout"; fi
+done
+
 # spec: drift-kit/SPEC.md §Testing — the docs reader's run through its arm: one reader that stayed in
 # the corpus and one that left it, read by session8 over a sandbox sessions dir
 git -C "$work" init -q reader

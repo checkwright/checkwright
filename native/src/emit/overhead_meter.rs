@@ -163,6 +163,11 @@ pub(crate) fn no_sessions_dir(i: &crate::sessions::Inputs) -> Option<String> {
     (!std::path::Path::new(&dir).is_dir()).then(|| format!("no sessions dir {} — set DRIFT_KIT_SESSIONS_DIR", dir))
 }
 
+// spec: drift-kit/SPEC.md §The compaction census — the last line an `--all` prints where that dir is not there
+pub(crate) fn absent_dir_line(name: &str) -> Result<Option<String>, Fault> {
+    Ok(no_sessions_dir(&inputs()?).map(|notice| format!("{}: {}\n", name, notice)))
+}
+
 const DELEGATED: &str = "overhead-meter: a delegated session cannot identify its own transcript \
      — pass it: --emit overhead-meter <transcript.jsonl | session8>\n  help: the usual operand \
      is this session's own stage stamp id.\n";

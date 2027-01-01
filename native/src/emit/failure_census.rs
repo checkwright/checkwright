@@ -325,12 +325,19 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let read = read(NAME, USAGE, &operand)?;
     let raw = crate::walk::knob_array("DRIFT_KIT_FAILURE_BUCKETS").map_err(Fault::refused)?;
     let bounds = crate::knobs::drift_kit::buckets(&raw).map_err(Fault::refused)?;
-    match (read, boundary) {
-        (Read::Transcripts(scan, true), Some(since)) => after_boundaries(&top_level(scan.transcripts), since.as_deref()),
-        (Read::Transcripts(scan, false), Some(since)) => after_boundaries(&scan.transcripts, since.as_deref()),
-        (Read::Transcripts(scan, _), None) => census(&scan, &bounds),
-        (Read::Report(r), _) => Ok(r),
+    let (scan, all) = match read {
+        Read::Transcripts(scan, all) => (scan, all),
+        Read::Report(r) => return Ok(r),
+    };
+    let mut out = match boundary {
+        Some(since) if all => after_boundaries(&top_level(scan.transcripts), since.as_deref()),
+        Some(since) => after_boundaries(&scan.transcripts, since.as_deref()),
+        None => census(&scan, &bounds),
+    }?;
+    if all {
+        out.extend(super::overhead_meter::absent_dir_line(NAME)?);
     }
+    Ok(out)
 }
 
 #[cfg(test)]
