@@ -33,6 +33,18 @@
 
 ## Deferred
 
+### spare-budget-advice
+
+[cost: event/low] [surface: delegation-kit]
+
+A direct entry (operator direction, 2027-01-01): say by itself when usage budget is about to expire unused, so heavy work starts without the operator pointing at it. The budget verdict already reads the percent used and the seconds to the reset, and already reaches every session start and dispatch; it warns only of a pause.
+
+**Deliverable:** feature, one unit: the verdict line gains one advisory phrase, the share unused and the hours left, when low use meets a near reset. The thresholds are a knob with off among its values, and the phrase never changes a verdict or an exit. The lead template then opens heavy work, an expert critique, a refactor or a docs rewrite, without asking, and says so. No new hook and no new arm.
+
+**Honest limit to state:** the reading covers only the account logged in, so spare budget on another account goes unseen.
+
+**Cost while deferred:** a week's unused budget expires unless someone notices, as on 2027-01-01, when 2% was used with twenty hours left. Filed 2027-01-01. Owner lookup: `headroom`, `unused`, `expir` in this file, only [headroom-check-ordering-unruled](#headroom-check-ordering-unruled), which asks when to read headroom; owner delegation-kit/SPEC.md §usage-verdict.
+
 ### domain-term-qualify
 
 [cost: event/low] [surface: docs] [not-icebox-eligible: 2026-12-21 debt the domain model page owes, drained as per-kit build batches, so age is no signal]
