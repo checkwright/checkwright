@@ -900,9 +900,8 @@ fn by_session(period: &Period) -> Result<String, Fault> {
         }
     }
     let mut out = session_report(read, period, &prices, &price_table);
-    let dir = crate::sessions::sessions_dir(&inputs);
-    if !std::path::Path::new(&dir).is_dir() {
-        out.push_str(&format!("  no sessions dir {} — set DRIFT_KIT_SESSIONS_DIR\n", dir));
+    if let Some(notice) = super::overhead_meter::no_sessions_dir(&inputs) {
+        out.push_str(&format!("  {}\n", notice));
     }
     Ok(out)
 }
@@ -968,17 +967,36 @@ impl Spend {
 }
 
 // spec: drift-kit/SPEC.md §The stage-economics meter — The sessions mode: an id two sessions share is
-// taken by the one that starts first, before the period is cut
+// the first one's whose record of it has a day, else the first one's, before the period is cut
+fn owners(read: &[Session]) -> HashMap<&str, (usize, Option<&str>)> {
+    let mut out: HashMap<&str, (usize, Option<&str>)> = HashMap::new();
+    for (at, s) in read.iter().enumerate() {
+        for r in s.requests.iter().filter(|r| r.id != NO_ID) {
+            let held = out.entry(&r.id).or_insert((at, r.day.as_deref()));
+            if held.1.is_none() && r.day.is_some() {
+                *held = (at, r.day.as_deref());
+            }
+        }
+    }
+    out
+}
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — The sessions mode: the rows, the total and a
+// line for each thing no row holds
 fn session_report(mut read: Vec<Session>, period: &Period, prices: &Prices, price_table: &str) -> String {
     read.sort_by(|a, b| (a.first.is_none(), a.first, &a.id).cmp(&(b.first.is_none(), b.first, &b.id)));
-    let mut taken: std::collections::HashSet<String> = std::collections::HashSet::new();
-    let (mut shared, mut undated, mut rows) = (0usize, 0usize, String::new());
+    let owners = owners(&read);
+    let (mut shared, mut moved, mut undated, mut rows) = (0usize, 0usize, 0usize, String::new());
     let (mut total, mut unsplit, mut unpriced) = (Spend::default(), Incomplete::default(), Ordered::<usize>::default());
-    for s in &read {
+    for (at, s) in read.iter().enumerate() {
         let mut by_model: Ordered<Spend> = Ordered::default();
         for r in &s.requests {
-            if r.id != NO_ID && !taken.insert(r.id.clone()) {
-                shared += 1;
+            if let Some((_, day)) = owners.get(r.id.as_str()).filter(|(owner, _)| *owner != at) {
+                let asked = r.day.as_deref().map(|d| period.holds(d));
+                match day {
+                    Some(d) if period.holds(d) => shared += usize::from(asked != Some(false)),
+                    _ => moved += usize::from(asked == Some(true)),
+                }
                 continue;
             }
             let Some(day) = &r.day else {
@@ -1027,8 +1045,14 @@ fn session_report(mut read: Vec<Session>, period: &Period, prices: &Prices, pric
     }
     if shared > 0 {
         out.push_str(&format!(
-            "  {} message(s) left out of a later session — an earlier one holds the same id, and its row prices them\n",
+            "  {} message(s) left out of a session — another session holds the same id, and its row counts them\n",
             shared
+        ));
+    }
+    if moved > 0 {
+        out.push_str(&format!(
+            "  {} message(s) in no row — another session holds the same id on a day outside the period, where they count\n",
+            moved
         ));
     }
     let empty = read.iter().filter(|s| s.requests.is_empty()).count();
@@ -2333,7 +2357,7 @@ mod tests {
     fn a_message_two_sessions_share_is_priced_once() {
         let first = [turn("a", "m", "2026-02-01", 1), turn("b", "m", "2026-02-03", 10)];
         let copy = [turn("b", "m", "2026-02-03", 10), turn("c", "m", "2026-02-04", 100)];
-        let note = "  1 message(s) left out of a later session ";
+        let note = "  1 message(s) left out of a session ";
         for held in [[("zzzz0001", &first[..]), ("aaaa0001", &copy[..])], [("aaaa0001", &copy[..]), ("zzzz0001", &first[..])]] {
             let out = sessions_mode(&held, &[], TWO);
             assert!(rows(&out)[0].starts_with("zzzz0001 m requests=2 in=11 "), "{}", out);
@@ -2341,6 +2365,9 @@ mod tests {
             assert!(rows(&out)[2].starts_with("total requests=3 in=111 ") && out.contains(note), "{}", out);
             let cut = sessions_mode(&held, &["--since", "2026-02-02"], TWO);
             assert!(rows(&cut)[0].starts_with("zzzz0001 m requests=1 in=10 "), "{}", cut);
+            let late = sessions_mode(&held, &["--since", "2026-02-04"], TWO);
+            assert!(rows(&late)[0].starts_with("aaaa0001 m requests=1 in=100 "), "{}", late);
+            assert!(!late.contains("message(s)"), "{}", late);
         }
         let tied = sessions_mode(&[("bbbb0001", &first[..]), ("aaaa0001", &first[..])], &[], TWO);
         assert_eq!(rows(&tied).len(), 2, "{}", tied);
@@ -2348,6 +2375,30 @@ mod tests {
         let bare = [turn("a", "m", "2026-02-01", 5).replace(r#""id":"a","#, "")];
         let out = sessions_mode(&[("aaaa0001", &bare[..]), ("bbbb0001", &bare[..])], &[], TWO);
         assert!(rows(&out)[2].starts_with("total requests=2 in=10 ") && !out.contains("left out"), "{}", out);
+    }
+
+    // spec: drift-kit/SPEC.md §Testing — the sessions mode: a copy never names a row that is not there, a
+    // message whose session's day lies outside the period is said, and one that only a copy dates is priced
+    #[test]
+    fn a_shared_message_is_lost_to_no_period_and_points_at_no_missing_row() {
+        let first = [turn("a", "m", "2026-02-01", 1), turn("b", "m", "2026-02-02", 10)];
+        let moved = [turn("b", "m", "2026-02-04", 10), turn("c", "m", "2026-02-05", 100)];
+        let held = [("aaaa0001", &first[..]), ("bbbb0001", &moved[..])];
+        let out = sessions_mode(&held, &["--since", "2026-02-03"], TWO);
+        assert_eq!(rows(&out).len(), 2, "{}", out);
+        assert!(rows(&out)[1].starts_with("total requests=1 in=100 ") && !out.contains("left out"), "{}", out);
+        assert!(out.contains("  1 message(s) in no row — another session holds the same id on a day outside the period"), "{}", out);
+        let rest = sessions_mode(&held, &["--until", "2026-02-02"], TWO);
+        assert!(rows(&rest).last().unwrap().starts_with("total requests=2 in=11 ") && !rest.contains("message(s)"), "{}", rest);
+
+        let undated = [turn("a", "m", "2026-02-01", 1), turn("b", "m", "", 10)];
+        let held = [("aaaa0001", &undated[..]), ("bbbb0001", &moved[..])];
+        for flags in [&[][..], &["--since", "2026-02-01"]] {
+            let out = sessions_mode(&held, flags, TWO);
+            assert!(rows(&out)[0].starts_with("aaaa0001 m requests=1 in=1 "), "{}", out);
+            assert!(rows(&out)[1].starts_with("bbbb0001 m requests=2 in=110 "), "{}", out);
+            assert!(out.contains("  1 message(s) left out of a session ") && !out.contains("no readable time"), "{}", out);
+        }
     }
 
     // spec: drift-kit/SPEC.md §Testing — the sessions mode: an undated request, a model with no price

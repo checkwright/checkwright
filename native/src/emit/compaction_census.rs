@@ -4,7 +4,7 @@
 // and `Arm::Emit` because exit is 0 bar a refusal, so no `1` is load-bearing.
 use super::install_evidence::median;
 use super::overhead_meter::Target;
-use crate::exit::Fault;
+use crate::exit::{Fault, Lookup};
 use crate::hook::binding::{SUBAGENTS_DIR, TRANSCRIPT_SUFFIX};
 use crate::sessions::{between, compactions, key, normalize, Between, Compaction, Scan};
 
@@ -78,24 +78,29 @@ pub(crate) fn keys(path: &str) -> (String, String) {
 }
 
 // spec: drift-kit/SPEC.md §The compaction census — a session's transcript with its children's: a
-// top-level session's whole `subagents/` dir, a dispatched agent's descendants by their meta edges
-pub(crate) fn family(path: &str, dir: &str) -> Vec<String> {
+// top-level session's whole `subagents/` dir, a dispatched agent's descendants by their meta edges;
+// a `subagents/` dir that is there and cannot be listed is a failure, never a session with no agent
+pub(crate) fn family(path: &str, dir: &str) -> Result<Vec<String>, Fault> {
     let mut out = vec![path.to_string()];
     let p = std::path::Path::new(path);
     let sub = p.parent().filter(|d| d.file_name().is_some_and(|n| n == SUBAGENTS_DIR));
-    let glob = |d: &str| crate::walk::glob_entries_soft(&format!("{}/*{}", d, TRANSCRIPT_SUFFIX));
+    let agents = |d: &str| {
+        crate::walk::glob_entries_listed(&format!("{}/*{}", d, TRANSCRIPT_SUFFIX))
+            .map_err(|e| Fault::input(format!("cannot list the agents' transcripts in {}: {}", d, e)))
+    };
     match sub {
-        None => out.extend(glob(&crate::sessions::subagents_dir(path))),
+        None => out.extend(agents(&crate::sessions::subagents_dir(path))?),
         Some(sub) => {
+            let beside = agents(&sub.display().to_string())?;
             let walk = super::stage_economics::ParentWalk::read(dir);
             out.extend(
-                glob(&sub.display().to_string())
+                beside
                     .into_iter()
                     .filter(|c| c != path && walk.nearest(c, |x| x == path).is_some()),
             );
         }
     }
-    out
+    Ok(out)
 }
 
 fn dash(n: Option<u64>) -> String {
@@ -197,14 +202,26 @@ pub(crate) fn named(name: &str, word: &str) -> Result<Option<Read>, Fault> {
 
 fn resolved(name: &str, scope: Scope) -> Result<Read, Fault> {
     let i = super::overhead_meter::inputs()?;
-    let dir = crate::sessions::sessions_dir(&i);
+    resolved_in(name, scope, &i)
+}
+
+// spec: drift-kit/SPEC.md §The compaction census — no transcript is absent until the place it would
+// stand in was read
+fn resolved_in(name: &str, scope: Scope, i: &crate::sessions::Inputs) -> Result<Read, Fault> {
+    let dir = crate::sessions::sessions_dir(i);
     Ok(match scope {
-        Scope::All => Read::Transcripts(crate::sessions::every_transcript_listed(&i)?, true),
-        Scope::Alone(path) if std::path::Path::new(&path).is_file() => Read::Transcripts(Scan::named(vec![path]), false),
-        Scope::Alone(path) => Read::Report(absent(name, &path)),
-        Scope::Family(given) => match super::overhead_meter::target(given.as_deref(), &i) {
-            Target::Measure(path, _) => Read::Transcripts(Scan::named(family(&path, &dir)), false),
-            Target::Absent(named) => Read::Report(absent(name, &named)),
+        Scope::All => Read::Transcripts(crate::sessions::every_transcript_listed(i)?, true),
+        Scope::Alone(path) => match crate::exit::lookup(std::path::Path::new(&path)) {
+            Lookup::File => Read::Transcripts(Scan::named(vec![path]), false),
+            Lookup::Absent => Read::Report(absent(name, &path)),
+            Lookup::Unreached(e) => return Err(Fault::input(format!("cannot read the transcript {}: {}", path, e))),
+        },
+        Scope::Family(given) => match super::overhead_meter::target(given.as_deref(), i) {
+            Target::Measure(path, _) => Read::Transcripts(Scan::named(family(&path, &dir)?), false),
+            Target::Absent(named) => {
+                crate::sessions::listed(i)?;
+                Read::Report(absent(name, &named))
+            }
             Target::Delegated => Read::Report(delegated(name)),
         },
     })
@@ -389,6 +406,56 @@ mod tests {
             ("11112222".to_string(), "aaaabbbb".to_string())
         );
         assert_eq!(keys("/s/11112222-3333.jsonl"), ("11112222".to_string(), "-".to_string()));
+    }
+
+    // spec: drift-kit/SPEC.md §The compaction census — a place that is there and cannot be read is exit 3
+    // for a session's agents, for the sessions dir and for a named transcript, and one that is not there
+    // has nothing in it
+    #[cfg(unix)]
+    #[test]
+    fn a_place_that_cannot_be_read_is_never_a_session_with_no_agent_or_no_transcript() {
+        let _knobs = crate::knobenv::lock();
+        let s = crate::exit::sealed::Sealed::new("census-family");
+        let inputs = |dir: &str| crate::sessions::Inputs {
+            session_id: String::new(),
+            harness_id: String::new(),
+            child: String::new(),
+            sessions_dir: dir.to_string(),
+            config_home: String::new(),
+            home: String::new(),
+            here: String::new(),
+        };
+        let answer = |dir: &str, scope: Scope| resolved_in(NAME, scope, &inputs(dir));
+        let input = |r: Result<Read, Fault>, want: &str| {
+            let f = r.err().unwrap_or_else(|| panic!("no fault where \"{}\" was due", want));
+            assert!(f.status() == 3 && f.contains(want), "{}", f);
+        };
+        let live = crate::walk::child(s.root(), "live").display().to_string();
+        let (lead, sub) = (format!("{}/aaaa0001.jsonl", live), format!("{}/aaaa0001/subagents", live));
+        std::fs::create_dir_all(&live).expect("cannot make the sessions dir");
+        std::fs::write(&lead, "x\n").expect("cannot write the transcript");
+        let family_of = |key: &str| Scope::Family(Some(key.to_string()));
+        assert!(matches!(answer(&live, family_of("aaaa0001")), Ok(Read::Transcripts(scan, false)) if scan.transcripts == [lead.as_str()]));
+        for dir in [live.clone(), s.absent()] {
+            assert!(matches!(answer(&dir, family_of("nosuch01")), Ok(Read::Report(_))));
+        }
+        assert!(matches!(answer(&live, Scope::Alone(format!("{}/gone.jsonl", live))), Ok(Read::Report(_))));
+
+        let Some(behind) = s.behind() else { return };
+        let sealed = std::path::Path::new(&behind).parent().expect("the sealed dir").display().to_string();
+        input(answer(&sealed, family_of("aaaa0001")), "cannot list the sessions dir");
+        input(answer(&live, Scope::Alone(behind)), "cannot read the transcript");
+        let nest = s.listable_only_nested().expect("the nested dir");
+        for path in [format!("{}/s.jsonl", nest), format!("{}/s/subagents/agent-bbbb0001.jsonl", nest)] {
+            let f = family(&path, &nest).expect_err("an agents' dir that cannot be searched");
+            assert!(f.status() == 3 && f.contains("cannot list the agents' transcripts in"), "{}", f);
+        }
+        std::fs::create_dir_all(&sub).expect("cannot make the agents' dir");
+        let mode = |m: u32| std::fs::set_permissions(&sub, std::os::unix::fs::PermissionsExt::from_mode(m)).expect("cannot set the mode");
+        mode(0o000);
+        let got = answer(&live, family_of("aaaa0001"));
+        mode(0o755);
+        input(got, "cannot list the agents' transcripts in");
     }
 
     // spec: drift-kit/SPEC.md §The compaction census — the operand grammar and its refusals

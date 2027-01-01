@@ -1307,8 +1307,11 @@ done
 # sessions dir, state file and log: two stamped sessions, one the fixture's, whose keys tie on calls
 # and differ on sessions, an edit off the repository and a command whose text must never be logged.
 modir="$work/mo-sessions"; mkdir -p "$modir"
-cp "$SMOKE_KIT_ROOT/smoke/manual-ops-fixture.jsonl" "$modir/agent-mopsaaaa1111.jsonl"
-cat > "$modir/agent-mopsbbbb2222.jsonl" <<'EOF'
+# spec: gate-sdk/SPEC.md §The path-dialect contract — recorded verdict: kept as git spells it, since
+# the arm compares a made-up record's path with the work trees git names
+moroot="$(git rev-parse --show-toplevel)"
+sed "s|/mo-root|$moroot|g" "$SMOKE_KIT_ROOT/smoke/manual-ops-fixture.jsonl" > "$modir/agent-mopsaaaa1111.jsonl"
+sed "s|/mo-root|$moroot|g" > "$modir/agent-mopsbbbb2222.jsonl" <<'EOF'
 {"type":"assistant","cwd":"/mo-root","message":{"id":"b1","model":"test-model","content":[{"type":"tool_use","id":"u1","name":"Edit","input":{"file_path":"/mo-root/zeta.md"}}],"usage":{"input_tokens":1}}}
 EOF
 printf 'smoke spec mopsbbbb 2025-01-01 none\nsmoke build mopsaaaa 2025-01-02 none\n' > "$work/mo-state.txt"
@@ -1368,13 +1371,22 @@ grep -qx '  4 2 shell git status' <<<"$mnout" || fail "manual-ops --session did 
 mnout="$(mops_named --session mnlead01 --since 2025-02-02)"
 grep -qx '  2 2 shell git status' <<<"$mnout" && grep -q '^  1 call(s) with no readable time ' <<<"$mnout" \
     || fail "manual-ops --since did not cut by the call's day and count the undated: $mnout"
+printf '%s\n' '{"type":"assistant","cwd":"/elsewhere","message":{"content":[{"type":"tool_use","id":"o1","name":"Edit","input":{"file_path":"/elsewhere/secret.txt"}}]}}' \
+    > "$mndir/mnaway01.jsonl"
+mnout="$(mops_named --session mnaway01)"
+grep -qx '  1 1 edit (outside)' <<<"$mnout" && ! grep -q 'secret' <<<"$mnout" \
+    || fail "manual-ops --session printed a path of another project's session: $mnout"
 cmp -s "$work/mo-log.named" "$molog" || fail "manual-ops --session wrote the log"
-mnbad() {   # $1 = the message, $2... = the arguments
-    local want="$1" got rc; shift
+mnbad() {   # $1 = the message, $2... = the arguments; MN_WANT = the exit status wanted, 2 unless set
+    local want="$1" got rc due="${MN_WANT:-2}"; shift
     set +e; got="$(mops_named "$@" 2>&1)"; rc=$?; set -e
-    [[ "$rc" -eq 2 ]] || fail "manual-ops $* exited $rc, not the usage error's 2: $got"
+    [[ "$rc" -eq "$due" ]] || fail "manual-ops $* exited $rc, want $due: $got"
     grep -qF -- "$want" <<<"$got" || fail "manual-ops $* did not say \"$want\": $got"
 }
+: > "$work/mn-empty.jsonl"; printf 'a\tb\n1\t2\n' > "$work/mn-table.tsv"
+for mnfile in mn-empty.jsonl mn-table.tsv; do
+    MN_WANT=3 mnbad 'holds no transcript record' --session "$work/$mnfile"
+done
 mnbad 'no transcript to read: nosuch01' --session nosuch01
 mnbad '--session takes a transcript path or a session8' --session
 mnbad '--session takes a transcript path or a session8' --session --all
@@ -1548,7 +1560,21 @@ ttout="$(tt "$ttlead/subagents/agent-ffff6666aa.jsonl")"
 [[ "$ttout" == "typed-turns: - turn(s) in 1 transcript(s)
 typed-turns: not counted: 0 of another origin, 0 slash or shell command(s), 1 with no origin mark
 $ttun" ]] || fail "typed-turns answered a transcript with no mark as if it could tell: $ttout"
-ttbad=0; tt --since today >/dev/null 2>&1 || ttbad=$?
+for ttn in 1 2 3; do
+    printf '{"type":"user","uuid":"r%s","origin":{"kind":"renamed-human"},"timestamp":"2026-01-02T10:00:00Z","message":{"role":"user","content":"periwinkle"}}\n' "$ttn"
+done > "$work/tt-renamed.jsonl"
+ttout="$(tt "$work/tt-renamed.jsonl")"
+[[ "$ttout" == 'typed-turns: - turn(s) in 1 transcript(s)'* ]] \
+    && grep -q '^typed-turns: 3 record(s) of an origin kind this arm does not know, ' <<<"$ttout" \
+    || fail "typed-turns answered a renamed mark as if nothing was typed: $ttout"
+ttall() { DRIFT_KIT_SESSIONS_DIR="$1" bash "$DRIFT_ARM" --emit typed-turns --all; }
+ttout="$(ttall "$work/no-such-sessions")"
+[[ "$ttout" == 'typed-turns: - turn(s) in 0 transcript(s)'* ]] \
+    && grep -q '^typed-turns: no sessions dir .* — set DRIFT_KIT_SESSIONS_DIR$' <<<"$ttout" \
+    || fail "typed-turns --all over an absent sessions dir did not say so: $ttout"
+mkdir -p "$work/tt-empty"; ttout="$(ttall "$work/tt-empty")"
+if grep -q 'no sessions dir' <<<"$ttout"; then fail "typed-turns --all called an empty sessions dir absent: $ttout"; fi
+ttbad=0; tt --since today>/dev/null 2>&1 || ttbad=$?
 [[ "$ttbad" -eq 2 ]] || fail "typed-turns took a word that is no day (exit $ttbad, want 2)"
 
 # spec: drift-kit/SPEC.md §Testing — the cache-TTL arm through its front end over its sandbox: the
@@ -1640,7 +1666,7 @@ tedir="$work/te-sessions"; tesub="$tedir/telead0001dead/subagents"; mkdir -p "$t
 cat > "$tedir/telead0001dead.jsonl" <<'EOF'
 {"type":"assistant","timestamp":"2025-03-01T09:00:00Z","message":{"id":"L1","model":"test-model","usage":{"input_tokens":2,"output_tokens":3,"cache_read_input_tokens":4,"cache_creation_input_tokens":5}}}
 EOF
-cat > "$tesub/agent-teaaaa1111.jsonl" <<'EOF'
+sed "s|/te-root|$moroot|g" > "$tesub/agent-teaaaa1111.jsonl" <<'EOF'
 {"type":"assistant","timestamp":"2025-03-01T10:00:00Z","cwd":"/te-root","message":{"id":"A1","model":"test-model","content":[{"type":"tool_use","id":"t1","name":"Edit","input":{"file_path":"/te-root/alpha.md"}}],"usage":{"input_tokens":4,"output_tokens":8,"cache_read_input_tokens":12,"cache_creation_input_tokens":16}}}
 {"type":"assistant","timestamp":"2025-03-04T10:00:00Z","message":{"id":"A2","model":"test-model","usage":{"input_tokens":6,"output_tokens":12,"cache_read_input_tokens":18,"cache_creation_input_tokens":24}}}
 EOF

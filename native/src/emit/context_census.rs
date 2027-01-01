@@ -122,8 +122,8 @@ pub fn is_agent(path: &str) -> bool {
 
 // spec: delegation-kit/SPEC.md §The context-size check — a resolved session's agents: its own
 // transcript's family, itself excluded
-fn children(session: &str, dir: &str) -> Vec<String> {
-    family(session, dir).into_iter().filter(|c| c != session && is_agent(c)).collect()
+fn children(session: &str, dir: &str) -> Result<Vec<String>, Fault> {
+    Ok(family(session, dir)?.into_iter().filter(|c| c != session && is_agent(c)).collect())
 }
 
 fn transcripts(scope: Scope) -> Result<Scan, Fault> {
@@ -150,7 +150,7 @@ fn transcripts(scope: Scope) -> Result<Scan, Fault> {
         }
         Scope::Bare => {
             let s = model_verdict::transcript(None, &i).ok_or_else(|| unresolved(" from this environment"))?;
-            Ok(Scan::named(children(&s, &dir)))
+            Ok(Scan::named(children(&s, &dir)?))
         }
         Scope::Named(ops) => {
             let mut out = Vec::new();
@@ -160,7 +160,7 @@ fn transcripts(scope: Scope) -> Result<Scan, Fault> {
                     Operand::Path(p) => return Err(unresolved(&format!(": no transcript at {}", p))),
                     Operand::Session(k) => {
                         let s = sessions::find(&i, &k).ok_or_else(|| unresolved(&format!(" for {}", k)))?;
-                        out.extend(children(&s, &dir));
+                        out.extend(children(&s, &dir)?);
                     }
                 }
             }

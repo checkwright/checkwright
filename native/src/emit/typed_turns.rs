@@ -50,30 +50,28 @@ impl Census {
                 self.repeated += 1;
                 continue;
             }
-            if day.is_none() && !period.is_open() {
-                self.undated += usize::from(t.sender == Sender::Person);
-                continue;
-            }
+            let placed = day.is_some() || period.is_open();
             match t.sender {
+                Sender::Unnamed => self.unnamed += 1,
+                Sender::Person if !placed => self.undated += 1,
+                _ if !placed => {}
                 Sender::Person => {
                     self.typed += 1;
                     let time = t.time.as_deref().unwrap_or("-");
                     self.lines.push_str(&format!("{} {} {} line={}\n", session, agent, time, t.line));
                 }
                 Sender::Other => self.other += 1,
-                Sender::Unnamed => {
-                    self.other += 1;
-                    self.unnamed += 1;
-                }
                 Sender::Command => self.command += 1,
                 Sender::Unmarked => self.unsigned += 1,
             }
         }
     }
 
-    // spec: drift-kit/SPEC.md §The typed-turn census — No mark is not no turn: `-` where no transcript read carries one
+    // spec: drift-kit/SPEC.md §The typed-turn census — No mark is not no turn: `-` where no transcript
+    // read carries one, and where no typed turn is counted beside a kind the binding does not name
     fn closing(&self) -> String {
-        let typed = if self.unmarked == self.transcripts { "-".to_string() } else { self.typed.to_string() };
+        let unknown = self.unmarked == self.transcripts || (self.typed == 0 && self.unnamed > 0);
+        let typed = if unknown { "-".to_string() } else { self.typed.to_string() };
         let mut out = vec![
             format!("{} turn(s) in {} transcript(s)", typed, self.transcripts),
             format!(
@@ -82,7 +80,7 @@ impl Census {
             ),
         ];
         for (n, what) in [
-            (self.unnamed, "of another origin have a kind this arm does not know"),
+            (self.unnamed, "record(s) of an origin kind this arm does not know, so a turn typed among them is unknown"),
             (self.unmarked, "transcript(s) where the harness marked no origin, so a turn typed there is unknown"),
             (self.undated, "typed turn(s) left out, with no readable time"),
             (self.repeated, "record(s) passed over, each counted in another transcript"),
@@ -110,7 +108,15 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let (period, operand) =
         period::take(args, &[SINCE]).map_err(|why| Fault::usage(format!("{}: {}\n{}", NAME, why, USAGE)))?;
     match read(NAME, USAGE, &operand)? {
-        Read::Transcripts(scan, all) => census(&scan, all, &period),
+        Read::Transcripts(scan, all) => {
+            let mut out = census(&scan, all, &period)?;
+            if all {
+                if let Some(notice) = super::overhead_meter::no_sessions_dir(&super::overhead_meter::inputs()?) {
+                    out.push_str(&format!("{}: {}\n", NAME, notice));
+                }
+            }
+            Ok(out)
+        }
         Read::Report(r) => Ok(r),
     }
 }
@@ -204,13 +210,35 @@ mod tests {
         );
     }
 
-    // spec: drift-kit/SPEC.md §The typed-turn census — a kind the binding does not name is said
+    // spec: drift-kit/SPEC.md §The typed-turn census — a kind the binding does not name is said, in no
+    // other count, and with no typed turn beside it the count is unknown and never 0
     #[test]
-    fn a_kind_the_binding_does_not_name_is_counted_apart() {
-        let out = run(&[(TOP, vec![user(Some("newcomer"), "x", None)])], None);
-        assert!(out.starts_with("typed-turns: 0 turn(s) in 1"), "{}", out);
-        assert!(out.contains("not counted: 1 of another origin"), "{}", out);
-        assert!(out.ends_with("typed-turns: 1 of another origin have a kind this arm does not know\n"), "{}", out);
+    fn a_kind_the_binding_does_not_name_is_counted_apart_and_never_a_zero() {
+        let on = Some("2026-02-03T00:00:00Z");
+        let renamed = |t: Option<&str>| vec![user(Some("renamed-human"), WORD, t); 3];
+        let said = "typed-turns: 3 record(s) of an origin kind this arm does not know, so a turn typed among them is unknown\n";
+        for since in [None, Some("2026-02-03")] {
+            for records in [renamed(on), renamed(None)] {
+                let out = run(&[(TOP, records)], since);
+                assert_eq!(
+                    out,
+                    format!(
+                        "typed-turns: - turn(s) in 1 transcript(s)\n\
+                         typed-turns: not counted: 0 of another origin, 0 slash or shell command(s), 0 with no origin mark\n{}",
+                        said
+                    )
+                );
+            }
+        }
+        let mut mixed = renamed(on);
+        mixed.push(user(Some("peer"), "x", on));
+        assert!(run(&[(TOP, mixed.clone())], None).starts_with("typed-turns: - turn(s) in 1"));
+        mixed.push(user(Some("human"), "x", on));
+        let out = run(&[(TOP, mixed)], None);
+        assert!(out.contains("\ntyped-turns: 1 turn(s) in 1 transcript(s)\n") && out.ends_with(said), "{}", out);
+        let before = run(&[(TOP, renamed(on))], Some("2026-02-04"));
+        assert!(before.starts_with("typed-turns: 0 turn(s) in 1") && !before.contains("unknown"), "{}", before);
+        assert!(!before.contains(WORD) && !out.contains(WORD));
     }
 
     // spec: drift-kit/SPEC.md §The typed-turn census — No mark is not no turn: a transcript with no mark

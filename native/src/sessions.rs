@@ -401,7 +401,12 @@ fn same_bytes(a: &str, b: &str) -> bool {
 // `subagents` dir, or a transcript under either that exists and cannot be listed or reached is a
 // failure, never an empty corpus; one that names nothing is empty
 pub fn every_transcript_listed(i: &Inputs) -> Result<Scan, crate::exit::Fault> {
-    walked(i).map(Scan::of).map_err(|e| crate::exit::Fault::input(format!("cannot list the sessions dir {}: {}", sessions_dir(i), e)))
+    listed(i).map(Scan::of)
+}
+
+// spec: gate-sdk/SPEC.md §Output contract — that listing before any copy is left out
+pub fn listed(i: &Inputs) -> Result<Vec<String>, crate::exit::Fault> {
+    walked(i).map_err(|e| crate::exit::Fault::input(format!("cannot list the sessions dir {}: {}", sessions_dir(i), e)))
 }
 
 fn walked(i: &Inputs) -> Result<Vec<String>, String> {
@@ -411,6 +416,15 @@ fn walked(i: &Inputs) -> Result<Vec<String>, String> {
         found.extend(crate::walk::glob_entries_listed(&g)?);
     }
     Ok(found)
+}
+
+// spec: drift-kit/SPEC.md §The manual-operation meter — a transcript record is a JSON object naming its `type`
+pub fn holds_record(body: &str) -> bool {
+    body.lines().any(|line| {
+        serde_json::from_str::<serde_json::Value>(line)
+            .ok()
+            .is_some_and(|v| v.get("type").is_some_and(|t| t.is_string()))
+    })
 }
 
 // spec: drift-kit/SPEC.md §The compaction census — the harness's record shape, measured on real

@@ -156,6 +156,13 @@ pub(crate) fn inputs() -> Result<crate::sessions::Inputs, Fault> {
     })
 }
 
+// spec: drift-kit/SPEC.md §The typed-turn census — a sessions dir that is not there, said, so its
+// empty count is never read as sessions that held nothing
+pub(crate) fn no_sessions_dir(i: &crate::sessions::Inputs) -> Option<String> {
+    let dir = crate::sessions::sessions_dir(i);
+    (!std::path::Path::new(&dir).is_dir()).then(|| format!("no sessions dir {} — set DRIFT_KIT_SESSIONS_DIR", dir))
+}
+
 const DELEGATED: &str = "overhead-meter: a delegated session cannot identify its own transcript \
      — pass it: --emit overhead-meter <transcript.jsonl | session8>\n  help: the usual operand \
      is this session's own stage stamp id.\n";

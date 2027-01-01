@@ -50,17 +50,42 @@ impl Kind {
     }
 }
 
-// spec: drift-kit/SPEC.md §The manual-operation meter — an edit's key: its path relative to the
-// line's cwd, else to the toplevel; a path under neither is never printed
-fn edit_key(path: &str, cwd: Option<&str>, top: Option<&str>) -> String {
-    let base = cwd.or(top).unwrap_or("");
-    let abs = crate::walk::abs_against(base, path);
-    for root in [cwd, top].into_iter().flatten() {
-        if let Some(rel) = crate::walk::rel_under(&crate::walk::normalize_abs(root), &abs) {
-            return rel.replace('\\', "/");
-        }
+// spec: drift-kit/SPEC.md §The manual-operation meter — the operations: the repository's work trees,
+// the one the arm runs in first; a path in none of them is never printed
+#[derive(Default)]
+struct Trees(Vec<String>);
+
+impl Trees {
+    fn here() -> Trees {
+        let Some(top) = crate::walk::toplevel_opt().ok().flatten() else {
+            return Trees::default();
+        };
+        let listed = crate::guard::git::ask(&top, &["worktree", "list", "--porcelain"]).unwrap_or_default();
+        Trees::of(&top, &listed)
     }
-    OUTSIDE.to_string()
+
+    fn of(top: &str, listed: &str) -> Trees {
+        let linked = listed.lines().filter_map(|l| l.strip_prefix("worktree "));
+        Trees(std::iter::once(top).chain(linked).map(crate::walk::normalize_abs).collect())
+    }
+
+    fn hold(&self, dir: &str) -> bool {
+        self.0.iter().any(|t| crate::walk::at_or_under(t, dir))
+    }
+
+    // spec: drift-kit/SPEC.md §The manual-operation meter — an edit's key: its path relative to the
+    // line's cwd where that lies in a work tree, else to the first work tree holding it
+    fn key(&self, path: &str, cwd: Option<&str>) -> String {
+        let base = cwd.or(self.0.first().map(String::as_str)).unwrap_or("");
+        let abs = crate::walk::abs_against(base, path);
+        let within = |root: &str| crate::walk::rel_under(root, &abs).map(|rel| rel.replace('\\', "/"));
+        if let Some((cwd, rel)) = cwd.map(crate::walk::normalize_abs).and_then(|c| within(&c).map(|rel| (c, rel))) {
+            if self.hold(&cwd) || crate::walk::canonicalize(&cwd).is_some_and(|real| self.hold(&real)) {
+                return rel;
+            }
+        }
+        self.0.iter().find_map(|t| within(t)).unwrap_or_else(|| OUTSIDE.to_string())
+    }
 }
 
 type Key = (Kind, String);
@@ -68,7 +93,7 @@ type Key = (Kind, String);
 // spec: drift-kit/SPEC.md §The manual-operation meter — the operations: one `tool_use` block on an
 // assistant line is one call, a block id repeated across a streaming transcript counted once; each
 // beside the day of its record, none where the record carries no readable time
-fn calls(body: &str, top: Option<&str>) -> Vec<(Key, Option<String>)> {
+fn calls(body: &str, trees: &Trees) -> Vec<(Key, Option<String>)> {
     let mut seen: HashSet<String> = HashSet::new();
     let mut out = Vec::new();
     for line in body.lines() {
@@ -105,7 +130,7 @@ fn calls(body: &str, top: Option<&str>) -> Vec<(Key, Option<String>)> {
             } else if let Some((_, f)) = EDIT_TOOLS.iter().find(|(t, _)| *t == name) {
                 field(f)
                     .filter(|p| !p.is_empty())
-                    .map(|p| (Kind::Edit, edit_key(p, cwd, top)))
+                    .map(|p| (Kind::Edit, trees.key(p, cwd)))
             } else {
                 None
             };
@@ -258,7 +283,8 @@ fn named(args: &[String]) -> Result<Option<(String, Period)>, String> {
 }
 
 // spec: drift-kit/SPEC.md §The manual-operation meter — the named sessions' ranking: the census's
-// reader finds the transcripts, and neither the state file nor the log is opened
+// reader finds the transcripts, neither the state file nor the log is opened, and a file that holds no
+// transcript record is never read as 0 calls
 fn ranked_by_name(word: &str, period: &Period) -> Result<String, Fault> {
     let ranking = Ranking::knobs()?;
     let read = super::compaction_census::named(NAME, word)?.ok_or_else(|| {
@@ -268,42 +294,43 @@ fn ranked_by_name(word: &str, period: &Period) -> Result<String, Fault> {
         Read::Transcripts(scan, _) => scan,
         Read::Report(notice) => return Err(Fault::usage(notice)),
     };
-    let top_dir = crate::walk::toplevel_opt().ok().flatten();
-    let mut count = Count::default();
+    let (trees, mut count) = (Trees::here(), Count::default());
     for t in &scan.transcripts {
-        count.add(t, "", &super::failure_census::body(t)?, top_dir.as_deref(), period);
+        count.add(t, "", &super::failure_census::body(t)?, &trees, period);
     }
-    Ok(ranking.printed(word, &count, period))
+    ranking.printed(word, &count, period)
 }
 
 // spec: drift-kit/SPEC.md §The manual-operation meter — the count over the transcripts read: each
-// key's calls, and apart from them the calls a period cannot place
+// key's calls, and apart from them the calls a period cannot place and the files holding no record
 #[derive(Default)]
 pub struct Count {
     tally: HashMap<Key, Tally>,
     calls: u64,
     transcripts: usize,
     undated: u64,
+    blank: usize,
 }
 
 impl Count {
     // spec: drift-kit/SPEC.md §The manual-operation meter — the attributed transcripts, each
     // `(transcript, row)`; one that cannot be read is passed over
     pub fn attributed(sessions: &[(String, String)]) -> Count {
-        let top_dir = crate::walk::toplevel_opt().ok().flatten();
+        let trees = Trees::here();
         let mut out = Count::default();
         for (transcript, row) in sessions {
             match std::fs::read(transcript) {
-                Ok(b) => out.add(transcript, row, &String::from_utf8_lossy(&b), top_dir.as_deref(), &Period::default()),
+                Ok(b) => out.add(transcript, row, &String::from_utf8_lossy(&b), &trees, &Period::default()),
                 Err(_) => out.transcripts += 1,
             }
         }
         out
     }
 
-    fn add(&mut self, transcript: &str, row: &str, body: &str, top: Option<&str>, period: &Period) {
+    fn add(&mut self, transcript: &str, row: &str, body: &str, trees: &Trees, period: &Period) {
         self.transcripts += 1;
-        for (key, day) in calls(body, top) {
+        self.blank += usize::from(!crate::sessions::holds_record(body));
+        for (key, day) in calls(body, trees) {
             match day {
                 _ if period.is_open() => {}
                 Some(day) if period.holds(&day) => {}
@@ -344,8 +371,11 @@ impl Ranking {
     }
 
     // spec: drift-kit/SPEC.md §The manual-operation meter — the named sessions' rows, which carry no
-    // iterations column and no `<rows>`
-    fn printed(&self, subject: &str, count: &Count, period: &Period) -> String {
+    // iterations column and no `<rows>`; refused where no file read holds a record
+    fn printed(&self, subject: &str, count: &Count, period: &Period) -> Result<String, Fault> {
+        if count.blank == count.transcripts {
+            return Err(Fault::input(format!("{}: nothing to rank: '{}' holds no transcript record", NAME, subject)));
+        }
         let mut out = count.head(subject, period);
         let keys = ranked(&count.tally, &self.ignore, self.top);
         for (kind, key) in &keys {
@@ -360,7 +390,10 @@ impl Ranking {
         if count.undated > 0 {
             out.push_str(&format!("  {} call(s) with no readable time — ranked nowhere, since no day places them\n", count.undated));
         }
-        out
+        if count.blank > 0 {
+            out.push_str(&format!("  {} transcript(s) hold no transcript record, so their calls are unknown\n", count.blank));
+        }
+        Ok(out)
     }
 
     // spec: drift-kit/SPEC.md §The manual-operation meter — the ranking logged under `subject`;
@@ -434,7 +467,7 @@ mod tests {
     }
 
     fn keys(body: &str) -> Vec<Key> {
-        calls(body, None).into_iter().map(|(k, _)| k).collect()
+        calls(body, &Trees::of("/r", "")).into_iter().map(|(k, _)| k).collect()
     }
 
     fn words(raw: &[&str]) -> Vec<String> {
@@ -483,8 +516,8 @@ mod tests {
         let ranking = Ranking { ignore: Vec::new(), top: 5 };
         let report = |period: &Period| {
             let mut count = Count::default();
-            count.add("t", "", &body, None, period);
-            ranking.printed("s", &count, period)
+            count.add("t", "", &body, &Trees::default(), period);
+            ranking.printed("s", &count, period).expect("a transcript with records")
         };
         let cut = report(&Period { since: Some("2026-02-02".to_string()), until: None });
         assert!(cut.starts_with("manual-ops: s — 1 call(s) in 1 transcript(s) since 2026-02-02\n  1 1 shell make\n"), "{}", cut);
@@ -517,16 +550,63 @@ mod tests {
         );
     }
 
-    // spec: drift-kit/SPEC.md §The manual-operation meter — an edit keys under its cwd, else under
-    // the toplevel, else as `(outside)`, so no path off the repository is printed
+    // spec: drift-kit/SPEC.md §The manual-operation meter — an edit keys under its cwd, else under the
+    // first work tree holding it, else as `(outside)`
     #[test]
-    fn an_edit_keys_under_its_cwd_then_the_toplevel_else_outside() {
-        assert_eq!(edit_key("/r/sub/a.md", Some("/r/sub"), Some("/r")), "a.md");
-        assert_eq!(edit_key("/r/b.md", Some("/r/sub"), Some("/r")), "b.md");
-        assert_eq!(edit_key("/r/b.md", None, Some("/r")), "b.md");
-        assert_eq!(edit_key("/etc/passwd", Some("/r/sub"), Some("/r")), OUTSIDE);
-        assert_eq!(edit_key("../../x", Some("/r/sub"), Some("/r")), OUTSIDE);
-        assert_eq!(edit_key("c.md", Some("/r"), None), "c.md");
+    fn an_edit_keys_under_its_cwd_then_the_work_tree_else_outside() {
+        let trees = Trees::of("/r", "worktree /r\nHEAD 0\n\nworktree /linked/t\nHEAD 0\ndetached\n");
+        assert_eq!(trees.key("/r/sub/a.md", Some("/r/sub")), "a.md");
+        assert_eq!(trees.key("/r/b.md", Some("/r/sub")), "b.md");
+        assert_eq!(trees.key("/r/b.md", None), "b.md");
+        assert_eq!(trees.key("c.md", None), "c.md");
+        assert_eq!(trees.key("/etc/passwd", Some("/r/sub")), OUTSIDE);
+        assert_eq!(trees.key("../../x", Some("/r/sub")), OUTSIDE);
+        assert_eq!(trees.key("/linked/t/d/e.md", Some("/linked/t/d")), "e.md");
+        assert_eq!(trees.key("/linked/t/d/e.md", Some("/r")), "d/e.md");
+    }
+
+    // spec: drift-kit/SPEC.md §The manual-operation meter — a session from elsewhere: its own cwd makes no
+    // path of its project a repository path, and with no repository every path is outside
+    #[test]
+    fn a_session_from_another_project_prints_none_of_its_file_names() {
+        let trees = Trees::of("/r", "");
+        for (path, cwd) in [
+            ("/other/periwinkle.md", "/other"),
+            ("periwinkle.md", "/other"),
+            ("/r-next/periwinkle.md", "/r-next"),
+            ("/periwinkle.md", "/"),
+        ] {
+            assert_eq!(trees.key(path, Some(cwd)), OUTSIDE, "{} from {}", path, cwd);
+            assert_eq!(Trees::default().key(path, Some(cwd)), OUTSIDE, "{} from {}", path, cwd);
+        }
+        assert_eq!(trees.key("/r/a.md", Some("/other")), "a.md");
+        let body = line("/other", &tool("a", "Edit", "{\"file_path\":\"/other/periwinkle.md\"}"));
+        let mut count = Count::default();
+        count.add("t", "", &body, &trees, &Period::default());
+        let out = Ranking { ignore: Vec::new(), top: 5 }.printed("s", &count, &Period::default()).expect("a record");
+        assert!(out.contains("  1 1 edit (outside)\n") && !out.contains("periwinkle"), "{}", out);
+    }
+
+    // spec: drift-kit/SPEC.md §The manual-operation meter — It must name something: a file holding no
+    // transcript record is refused and never 0 calls, and one beside a transcript is counted
+    #[test]
+    fn a_file_with_no_transcript_record_is_refused_and_never_zero_calls() {
+        let report = |bodies: &[&str]| {
+            let mut count = Count::default();
+            for (n, b) in bodies.iter().enumerate() {
+                count.add(&n.to_string(), "", b, &Trees::of("/r", ""), &Period::default());
+            }
+            Ranking { ignore: Vec::new(), top: 5 }.printed("s", &count, &Period::default())
+        };
+        for body in ["", "\n\n", "not json\n", "a\tb\n1\t2\n", "{\"message\":{}}\n[1]\n3\n"] {
+            let f = report(&[body]).expect_err(body);
+            assert_eq!(f.status(), 3, "{}", f);
+            assert!(f.contains("holds no transcript record"), "{}", f);
+        }
+        let quiet = report(&["{\"type\":\"user\"}\n"]).expect("a transcript with no call");
+        assert!(quiet.starts_with("manual-ops: s — 0 call(s) in 1 transcript(s)\n") && !quiet.contains("unknown"), "{}", quiet);
+        let beside = report(&["{\"type\":\"user\"}\n", ""]).expect("one transcript of two");
+        assert!(beside.ends_with("  1 transcript(s) hold no transcript record, so their calls are unknown\n"), "{}", beside);
     }
 
     // spec: drift-kit/SPEC.md §The manual-operation meter — any other tool and an unparseable line
