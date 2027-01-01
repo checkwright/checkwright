@@ -553,6 +553,40 @@ grep -qE '^2025-01-01 smoke build test-model in=14 ' <<<"$(sed -n 2p "$selog")" 
 grep -q '1 row(s) dated by measurement' <<<"$healout" \
     || fail "a logged row no stamp dates was not counted: $healout"
 
+# spec: drift-kit/SPEC.md §Testing — the sessions mode through the arm over the stamped tree: two agents
+# in no row, the bare arm's output and the log's bytes unmoved around it, each usage error at 2
+smdir="$work/sm-sessions"; mkdir -p "$smdir/smlead01/subagents"
+cp "$sedir/agent-sess1234deadbeef.jsonl" "$smdir/"
+printf '%s\n' '{"type":"assistant","timestamp":"2025-02-01T10:00:00Z","message":{"id":"sm1","model":"test-model","usage":{"input_tokens":10,"output_tokens":1}}}' \
+    '{"type":"assistant","timestamp":"2025-02-02T10:00:00Z","message":{"id":"sm2","model":"other-model","usage":{"input_tokens":7}}}' \
+    > "$smdir/smlead01.jsonl"
+for smagent in agent-smkid1 agent-smkid2; do
+    printf '%s\n' "{\"type\":\"assistant\",\"timestamp\":\"2025-02-01T11:00:00Z\",\"message\":{\"id\":\"$smagent\",\"model\":\"test-model\",\"usage\":{\"input_tokens\":900}}}" \
+        > "$smdir/smlead01/subagents/$smagent.jsonl"
+done
+smlog="$work/sm-log.txt"
+smecon() { DRIFT_KIT_STATE_FILE="$work/se-state.txt" DRIFT_KIT_SESSIONS_DIR="$smdir" DRIFT_KIT_PRICE_TABLE="$work/se-prices.tsv" \
+    DRIFT_KIT_STAGE_ECONOMICS_LOG="$smlog" bash "$DRIFT_ARM" --emit stage-economics "$@"; }
+smbare="$(smecon)"; cp "$smlog" "$work/sm-log.first"
+smout="$(smecon --sessions --since 2025-02-01 --until 2025-02-02)"
+smzero='cr=0 cw=0 (5m=0 1h=0 unsplit=0)'
+[[ "$(grep ' requests=' <<<"$smout")" == "  smlead01 test-model requests=1 in=10 out=1 $smzero cost=12.0000 wt=12
+  smlead01 other-model requests=1 in=7 out=0 $smzero cost=n/a wt=n/a
+  total requests=2 in=17 out=1 $smzero cost=≥12.0000 wt=≥12" ]] \
+    || fail "the sessions mode's rows or total are wrong: $smout"
+grep -q '^  2 request(s) with no readable time ' <<<"$smout" || fail "the sessions mode did not count the undated requests: $smout"
+grep -q ' requests=1 in=10 ' <<<"$(smecon --sessions --until 2025-02-01 | grep '^  total ')" \
+    || fail "the sessions mode's period did not cut the total"
+cmp -s "$work/sm-log.first" "$smlog" || fail "the sessions mode wrote the trend log"
+[[ "$(smecon)" == "$smbare" ]] || fail "the bare arm's output moved after a sessions run"
+for smbad in '--since 2025-02-01' '--sessions --since tomorrow' '--sessions --until 2025-02-01 --since 2025-02-02' 'extra'; do
+    set +e
+    # shellcheck disable=SC2086
+    smecon $smbad >/dev/null 2>&1; smrc=$?
+    set -e
+    [[ "$smrc" -eq 2 ]] || fail "stage-economics $smbad exited $smrc, not the usage error's 2"
+done
+
 # spec: drift-kit/SPEC.md §The stage-economics meter — the trend log: the undated fallback: a live stamp with no date field dates
 # nothing, so the new row takes the run's date and the count names it.
 printf 'smoke build sess1234\n' > "$work/se-state.txt"

@@ -7,6 +7,7 @@
 use crate::exit::Fault;
 use crate::walk::knob_refused as knob;
 use crate::hook::binding::{META_SUFFIX, PARENT_AGENT_ID, SUBAGENTS_DIR, TRANSCRIPT_SUFFIX};
+use super::period::{self, Period};
 use std::collections::HashMap;
 
 pub const KNOBS: &[&str] = &[
@@ -97,6 +98,9 @@ impl<V> Ordered<V> {
     }
 }
 
+// spec: drift-kit/SPEC.md §The stage-economics meter — the id of a record that carries none
+const NO_ID: &str = "?";
+
 // spec: drift-kit/SPEC.md §The stage-economics meter — one transcript line read as an assistant
 // record: its message id, model, usage and top-level effort. A line that is not one, or carries no
 // usage, is none. The meter and delegation-kit's `--model-verdict` both read records through this.
@@ -127,7 +131,7 @@ pub fn record(line: &str) -> Option<Record> {
     let (write_5m, write_1h) = (split("ephemeral_5m_input_tokens"), split("ephemeral_1h_input_tokens"));
     let stamp = v.get("timestamp").and_then(|x| x.as_str());
     Some(Record {
-        id: msg.get("id").and_then(|x| x.as_str()).unwrap_or("?").to_string(),
+        id: msg.get("id").and_then(|x| x.as_str()).unwrap_or(NO_ID).to_string(),
         model: msg.get("model").and_then(|x| x.as_str()).unwrap_or("?").to_string(),
         tokens: Tokens {
             input: n("input_tokens"),
@@ -138,7 +142,7 @@ pub fn record(line: &str) -> Option<Record> {
             write_unsplit: n("cache_creation_input_tokens").saturating_sub(write_5m + write_1h),
         },
         effort: v.get("effort").and_then(|x| x.as_str()).filter(|e| !e.is_empty()).map(str::to_string),
-        day: stamp.and_then(|t| t.get(..10)).filter(|d| super::kpi::is_iso_day(d)).map(str::to_string),
+        day: period::day(stamp),
         at: stamp.and_then(super::kpi::date_epoch),
     })
 }
@@ -167,6 +171,7 @@ pub fn usage_dated(requests: &[Request]) -> (Vec<(String, Tokens)>, Option<Strin
 // places the request against the transcript's compactions, and `latest` the latest day of its records
 #[derive(Debug)]
 pub struct Request {
+    pub id: String,
     pub model: String,
     pub tokens: Tokens,
     pub start: Option<i64>,
@@ -190,8 +195,9 @@ pub fn requests(body: &str) -> Vec<Request> {
                 q.latest = q.latest.take().max(r.day);
             }
             None => {
-                at.insert(r.id, out.len());
+                at.insert(r.id.clone(), out.len());
                 out.push(Request {
+                    id: r.id,
                     model: r.model,
                     tokens: r.tokens,
                     start: r.at,
@@ -433,21 +439,21 @@ impl Prices {
     // spec: drift-kit/SPEC.md §The stage-economics meter — Degradation: no tokens price at
     // zero before any lookup, so a placeholder-id turn never degrades a cell
     pub fn cell(&self, model: &str, t: Tokens, day: &str) -> Cell {
-        let na = Cell {
-            cost: None,
-            wt: None,
-            bound: false,
-        };
-        if t == Tokens::default() {
-            return Cell {
-                cost: Some(0.0),
-                wt: Some(0),
-                bound: false,
-            };
+        let weighed = self.weigh(model, t, day);
+        Cell {
+            cost: weighed.map(|(cost, _)| cost),
+            wt: weighed.and_then(|(_, weight)| weight).map(|w| w.round() as u64),
+            bound: weighed.is_some() && t.write_unsplit > 0,
         }
-        let Some(r) = self.in_force(model, day) else {
-            return na;
-        };
+    }
+
+    // spec: drift-kit/SPEC.md §The stage-economics meter — The sessions mode: the cost and the weight
+    // before either is rounded, none where a class that has tokens has no price
+    fn weigh(&self, model: &str, t: Tokens, day: &str) -> Option<(f64, Option<f64>)> {
+        if t == Tokens::default() {
+            return Some((0.0, Some(0.0)));
+        }
+        let r = self.in_force(model, day)?;
         let p = r.base;
         let unsplit = r.write_1h.map(|h| p[3].min(h));
         let terms = [
@@ -460,17 +466,11 @@ impl Prices {
         ];
         let (mut cost, mut weighted) = (0.0f64, 0.0f64);
         for (count, price) in terms.into_iter().filter(|(c, _)| *c > 0) {
-            let Some(price) = price else {
-                return na;
-            };
+            let price = price?;
             cost += count as f64 * price;
             weighted += count as f64 * (price / p[0]);
         }
-        Cell {
-            cost: Some(cost),
-            wt: (p[0] > 0.0).then(|| weighted.round() as u64),
-            bound: t.write_unsplit > 0,
-        }
+        Some((cost, (p[0] > 0.0).then_some(weighted)))
     }
 }
 
@@ -845,7 +845,10 @@ pub(super) fn kept_lines(log: &str, what: &str) -> Result<Vec<String>, Fault> {
     Ok(text.lines().map(str::to_string).collect())
 }
 
-pub fn emit(_args: &[String]) -> Result<String, Fault> {
+pub fn emit(args: &[String]) -> Result<String, Fault> {
+    if let Some(period) = mode(args)? {
+        return by_session(&period);
+    }
     let state_file = knob("DRIFT_KIT_STATE_FILE")?;
     let price_table = knob("DRIFT_KIT_PRICE_TABLE")?;
     let mut r = run(true)?;
@@ -854,6 +857,189 @@ pub fn emit(_args: &[String]) -> Result<String, Fault> {
     }
     r.kept = kept_lines(&r.log, "stage-economics log")?;
     measure(&mut r, &state_file, &price_table)
+}
+
+pub const USAGE: &str = "\
+usage: --emit stage-economics [--sessions [--since <date>] [--until <date>]]
+  spend per lifecycle stage, model and iteration from the stamps, the
+  transcripts and the price table, with the trend log written
+
+  --sessions  price the top-level sessions instead, by session and model with a
+              total, reading no stamp and no trend log and writing nothing
+  --since, --until
+              the first and the last UTC calendar day read, YYYY-MM-DD, each
+              inside the period; with --sessions alone";
+
+const SESSIONS: &str = "--sessions";
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — The sessions mode: none for the bare arm, and a
+// period without the mode is a usage error
+fn mode(args: &[String]) -> Result<Option<Period>, Fault> {
+    let usage = |why: String| Fault::usage(format!("stage-economics: {}\n{}", why, USAGE));
+    let (period, rest) = period::take(args, &[period::SINCE, period::UNTIL]).map_err(usage)?;
+    match rest.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        [] if period.is_open() => Ok(None),
+        [] => Err(usage(format!("{} and {} read with {} alone", period::SINCE, period::UNTIL, SESSIONS))),
+        [SESSIONS] => Ok(Some(period)),
+        [SESSIONS, SESSIONS, ..] => Err(usage(format!("{} given twice", SESSIONS))),
+        [SESSIONS, word, ..] | [word, ..] => Err(usage(format!("unknown argument '{}'", word))),
+    }
+}
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — The sessions mode: the top-level sessions priced
+// with no stamp, reading neither the state file nor the log
+fn by_session(period: &Period) -> Result<String, Fault> {
+    let price_table = knob("DRIFT_KIT_PRICE_TABLE")?;
+    let prices = std::fs::read_to_string(&price_table).map(|t| Prices::parse(&t)).unwrap_or_default();
+    let inputs = inputs()?;
+    let mut read = Vec::new();
+    for t in crate::sessions::every_transcript_listed(&inputs)?.transcripts {
+        let (session8, agent) = super::compaction_census::keys(&t);
+        if agent == "-" {
+            read.push(Session::read(&t, session8, &super::failure_census::body(&t)?));
+        }
+    }
+    let mut out = session_report(read, period, &prices, &price_table);
+    let dir = crate::sessions::sessions_dir(&inputs);
+    if !std::path::Path::new(&dir).is_dir() {
+        out.push_str(&format!("  no sessions dir {} — set DRIFT_KIT_SESSIONS_DIR\n", dir));
+    }
+    Ok(out)
+}
+
+struct Session {
+    id: String,
+    session8: String,
+    first: Option<i64>,
+    requests: Vec<Request>,
+}
+
+impl Session {
+    fn read(path: &str, session8: String, body: &str) -> Session {
+        let mut requests = requests(body);
+        requests.retain(|r| r.tokens != Tokens::default());
+        Session {
+            id: path.rsplit(['/', '\\']).next().unwrap_or(path).to_string(),
+            session8,
+            first: first_at(body),
+            requests,
+        }
+    }
+}
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — The sessions mode: requests summed at their own
+// days' prices, unrounded until the cell is printed
+#[derive(Default)]
+struct Spend {
+    requests: usize,
+    unpriced: usize,
+    tokens: Tokens,
+    cost: Option<f64>,
+    weight: f64,
+    unweighed: bool,
+    unsplit: bool,
+}
+
+impl Spend {
+    fn add(&mut self, r: &Request, price: Option<(f64, Option<f64>)>) {
+        self.requests += 1;
+        self.tokens.add(r.tokens);
+        let Some((cost, weight)) = price else {
+            self.unpriced += 1;
+            return;
+        };
+        self.cost = Some(self.cost.unwrap_or(0.0) + cost);
+        self.weight += weight.unwrap_or(0.0);
+        self.unweighed |= weight.is_none();
+        self.unsplit |= r.tokens.write_unsplit > 0;
+    }
+
+    fn cell(&self) -> Cell {
+        Cell {
+            cost: self.cost,
+            wt: (self.cost.is_some() && !self.unweighed).then(|| self.weight.round() as u64),
+            bound: self.cost.is_some() && (self.unpriced > 0 || self.unsplit),
+        }
+    }
+
+    fn line(&self, who: &str) -> String {
+        format!("  {} requests={} {}\n", who, self.requests, stdout_fields(self.tokens, &self.cell()))
+    }
+}
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — The sessions mode: an id two sessions share is
+// taken by the one that starts first, before the period is cut
+fn session_report(mut read: Vec<Session>, period: &Period, prices: &Prices, price_table: &str) -> String {
+    read.sort_by(|a, b| (a.first.is_none(), a.first, &a.id).cmp(&(b.first.is_none(), b.first, &b.id)));
+    let mut taken: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let (mut shared, mut undated, mut rows) = (0usize, 0usize, String::new());
+    let (mut total, mut unsplit, mut unpriced) = (Spend::default(), Incomplete::default(), Ordered::<usize>::default());
+    for s in &read {
+        let mut by_model: Ordered<Spend> = Ordered::default();
+        for r in &s.requests {
+            if r.id != NO_ID && !taken.insert(r.id.clone()) {
+                shared += 1;
+                continue;
+            }
+            let Some(day) = &r.day else {
+                undated += 1;
+                continue;
+            };
+            if !period.holds(day) {
+                continue;
+            }
+            let price = prices.weigh(&r.model, r.tokens, day);
+            if price.is_none() {
+                *unpriced.entry_mut(&r.model, 0) += 1;
+            }
+            by_model.entry_mut(&r.model, Spend::default()).add(r, price);
+            total.add(r, price);
+        }
+        for (model, spend) in by_model.iter() {
+            if spend.unsplit {
+                unsplit.bound += 1;
+            }
+            rows.push_str(&spend.line(&format!("{} {}", s.session8, model)));
+        }
+    }
+    let mut out = format!(
+        "stage-economics: {} top-level session(s) read, {} request(s){}\n",
+        read.len(),
+        total.requests,
+        period.text()
+    );
+    out.push_str(&price_notices(prices, price_table));
+    out.push_str(&rows);
+    if total.requests > 0 {
+        out.push_str(&total.line("total"));
+    }
+    out.push_str(&unsplit.caveat());
+    if total.unpriced > 0 {
+        let models: Vec<&str> = unpriced.iter().map(|(m, _)| m.as_str()).collect();
+        out.push_str(&format!(
+            "  {} request(s) the price table has no price for on their day — {}: their tokens are in the rows, their cost in none\n",
+            total.unpriced,
+            models.join(", ")
+        ));
+    }
+    if undated > 0 {
+        out.push_str(&format!("  {} request(s) with no readable time — in no row, since no day prices them\n", undated));
+    }
+    if shared > 0 {
+        out.push_str(&format!(
+            "  {} message(s) left out of a later session — an earlier one holds the same id, and its row prices them\n",
+            shared
+        ));
+    }
+    let empty = read.iter().filter(|s| s.requests.is_empty()).count();
+    if empty > 0 {
+        out.push_str(&format!("  {} session(s) hold no request\n", empty));
+    }
+    out.push_str(
+        "  (a top-level session's own turns alone: no dispatched agent is in a row, so these share no transcript with \
+         --task-economics, whose report has no period; they never add to the stage log)\n",
+    );
+    out
 }
 
 // spec: drift-kit/SPEC.md §The manual-operation meter — the meter's own attribution, run with no
@@ -2057,5 +2243,154 @@ mod tests {
         let z = Tokens::default();
         assert_eq!(cost(&Prices::default(), "x", z, "2026-01-01"), "0.0000");
         assert_eq!(cost(&Prices::parse(""), "x", z, "2026-01-01"), "0.0000");
+    }
+
+    fn turn(id: &str, model: &str, day: &str, input: u64) -> String {
+        let time = if day.is_empty() { String::new() } else { format!(r#""timestamp":"{}T10:00:00Z","#, day) };
+        format!(r#"{{"type":"assistant",{}"message":{{"id":"{}","model":"{}","usage":{{"input_tokens":{}}}}}}}"#, time, id, model, input)
+    }
+
+    fn sessions_mode(held: &[(&str, &[String])], flags: &[&str], table: &str) -> String {
+        let read = held
+            .iter()
+            .map(|(id, lines)| Session::read(&format!("/s/{}.jsonl", id), id.to_string(), &lines.join("\n")))
+            .collect();
+        let args: Vec<String> = flags.iter().map(|f| f.to_string()).collect();
+        let (period, rest) = period::take(&args, &[period::SINCE, period::UNTIL]).unwrap();
+        assert!(rest.is_empty());
+        session_report(read, &period, &Prices::parse(table), "prices.tsv")
+    }
+
+    fn rows(report: &str) -> Vec<String> {
+        report
+            .lines()
+            .filter(|l| l.contains(" requests="))
+            .map(|l| {
+                let field = |k: &str| l.split(' ').find(|w| w.starts_with(k)).unwrap_or("").to_string();
+                let who = l.trim_start().split(" requests=").next().unwrap_or("");
+                format!("{} {} {} {} {}", who, field("requests="), field("in="), field("cost="), field("wt="))
+            })
+            .collect()
+    }
+
+    const TWO: &str = "m\t2\t1\t1\t1\nn\t3\t1\t1\t1\n";
+
+    // spec: drift-kit/SPEC.md §Testing — the sessions mode: a row per session and model in the order of
+    // the first record, and a total by a hand-computed sum
+    #[test]
+    fn a_session_prices_by_model_and_the_total_sums_the_rows() {
+        let late = [turn("c", "m", "2026-02-05", 7)];
+        let early = [turn("a", "m", "2026-02-01", 10), turn("b", "n", "2026-02-02", 4), turn("z", "m", "2026-02-02", 0)];
+        let out = sessions_mode(&[("aaaa0001", &late[..]), ("bbbb0001", &early[..])], &[], TWO);
+        assert_eq!(
+            rows(&out),
+            [
+                "bbbb0001 m requests=1 in=10 cost=20.0000 wt=10",
+                "bbbb0001 n requests=1 in=4 cost=12.0000 wt=4",
+                "aaaa0001 m requests=1 in=7 cost=14.0000 wt=7",
+                "total requests=3 in=21 cost=46.0000 wt=21",
+            ]
+        );
+        assert!(out.starts_with("stage-economics: 2 top-level session(s) read, 3 request(s)\n"), "{}", out);
+        for absent in ["has no price for", "no readable time", "left out", "hold no request"] {
+            assert!(!out.contains(absent), "{}", out);
+        }
+    }
+
+    // spec: drift-kit/SPEC.md §Testing — the sessions mode: both ends' own days are inside the period, and
+    // a period holding nothing says so
+    #[test]
+    fn a_period_cuts_the_requests_and_an_empty_one_prints_no_total() {
+        let held: Vec<String> =
+            (1..=5).map(|d| turn(&format!("i{}", d), "m", &format!("2026-02-0{}", d), 10u64.pow(d))).collect();
+        let cut = |flags: &[&str]| sessions_mode(&[("aaaa0001", &held[..])], flags, TWO);
+        assert!(rows(&cut(&["--since", "2026-02-02", "--until", "2026-02-04"]))[0].contains("requests=3 in=11100 "));
+        assert!(rows(&cut(&["--since", "2026-02-04"]))[0].contains("requests=2 in=110000 "));
+        assert!(rows(&cut(&["--until", "2026-02-01"]))[0].contains("requests=1 in=10 "));
+        let none = cut(&["--since", "2026-03-01"]);
+        assert!(rows(&none).is_empty());
+        assert!(none.starts_with("stage-economics: 1 top-level session(s) read, 0 request(s) since 2026-03-01\n"), "{}", none);
+    }
+
+    // spec: drift-kit/SPEC.md §Testing — the sessions mode: a price change inside one session and model,
+    // and a cost of less than a printed digit that only an unrounded sum keeps
+    #[test]
+    fn each_request_is_priced_on_its_own_day_and_summed_unrounded() {
+        let table = "m\t1\t1\t1\t1\t2026-01-01\nm\t3\t1\t1\t1\t2026-02-02\ns\t0.00004\t1\t1\t1\n";
+        let held = [
+            turn("a", "m", "2026-02-01", 10),
+            turn("b", "m", "2026-02-02", 10),
+            turn("c", "s", "2026-02-02", 1),
+            turn("d", "s", "2026-02-02", 1),
+        ];
+        let out = sessions_mode(&[("aaaa0001", &held[..])], &[], table);
+        assert_eq!(rows(&out)[..2], ["aaaa0001 m requests=2 in=20 cost=40.0000 wt=20", "aaaa0001 s requests=2 in=2 cost=0.0001 wt=2"]);
+    }
+
+    // spec: drift-kit/SPEC.md §Testing — the sessions mode: shared ids stand in the earlier session alone,
+    // whatever order the files come in and whatever the period, and a record with no id is matched to none
+    #[test]
+    fn a_message_two_sessions_share_is_priced_once() {
+        let first = [turn("a", "m", "2026-02-01", 1), turn("b", "m", "2026-02-03", 10)];
+        let copy = [turn("b", "m", "2026-02-03", 10), turn("c", "m", "2026-02-04", 100)];
+        let note = "  1 message(s) left out of a later session ";
+        for held in [[("zzzz0001", &first[..]), ("aaaa0001", &copy[..])], [("aaaa0001", &copy[..]), ("zzzz0001", &first[..])]] {
+            let out = sessions_mode(&held, &[], TWO);
+            assert!(rows(&out)[0].starts_with("zzzz0001 m requests=2 in=11 "), "{}", out);
+            assert!(rows(&out)[1].starts_with("aaaa0001 m requests=1 in=100 "), "{}", out);
+            assert!(rows(&out)[2].starts_with("total requests=3 in=111 ") && out.contains(note), "{}", out);
+            let cut = sessions_mode(&held, &["--since", "2026-02-02"], TWO);
+            assert!(rows(&cut)[0].starts_with("zzzz0001 m requests=1 in=10 "), "{}", cut);
+        }
+        let tied = sessions_mode(&[("bbbb0001", &first[..]), ("aaaa0001", &first[..])], &[], TWO);
+        assert_eq!(rows(&tied).len(), 2, "{}", tied);
+        assert!(rows(&tied)[0].starts_with("aaaa0001 "), "{}", tied);
+        let bare = [turn("a", "m", "2026-02-01", 5).replace(r#""id":"a","#, "")];
+        let out = sessions_mode(&[("aaaa0001", &bare[..]), ("bbbb0001", &bare[..])], &[], TWO);
+        assert!(rows(&out)[2].starts_with("total requests=2 in=10 ") && !out.contains("left out"), "{}", out);
+    }
+
+    // spec: drift-kit/SPEC.md §Testing — the sessions mode: an undated request, a model with no price
+    // beside one that has and alone, an unsplit write and an absent table, each on its own line
+    #[test]
+    fn what_the_mode_cannot_price_is_counted_and_never_a_zero() {
+        let held = [turn("a", "m", "", 1), turn("b", "m", "2026-02-01", 2), turn("c", "x", "2026-02-01", 4)];
+        let none = [turn("", "x", "", 0)];
+        let out = sessions_mode(&[("aaaa0001", &held[..]), ("bbbb0001", &none[..])], &["--since", "2026-02-01"], TWO);
+        assert_eq!(
+            rows(&out),
+            [
+                "aaaa0001 m requests=1 in=2 cost=4.0000 wt=2",
+                "aaaa0001 x requests=1 in=4 cost=n/a wt=n/a",
+                "total requests=2 in=6 cost=≥4.0000 wt=≥2",
+            ]
+        );
+        for line in ["  1 request(s) the price table has no price for on their day — x:", "  1 request(s) with no readable time ", "  1 session(s) hold no request\n"] {
+            assert!(out.contains(line), "{}", out);
+        }
+        assert!(!out.contains("lower bound"), "a partly priced total is no unsplit write: {}", out);
+        let from_march = "m\t2\t1\t1\t1\t2026-03-01\n";
+        let two = [turn("a", "m", "2026-02-01", 1), turn("b", "m", "2026-03-01", 2)];
+        assert_eq!(rows(&sessions_mode(&[("aaaa0001", &two[..])], &[], from_march))[0], "aaaa0001 m requests=2 in=3 cost=≥4.0000 wt=≥2");
+        let unsplit = [turn("a", "m", "2026-02-01", 1).replace(r#""input_tokens":1"#, r#""cache_creation_input_tokens":3"#)];
+        let out = sessions_mode(&[("aaaa0001", &unsplit[..])], &[], "m\t2\t1\t1\t1\t\t4\n");
+        assert!(rows(&out)[0].contains("cost=≥3.0000") && out.contains("  1 cost cell(s) a lower bound (≥)"), "{}", out);
+        let read = vec![Session::read("/s/aaaa0001.jsonl", "aaaa0001".to_string(), &held.join("\n"))];
+        let out = session_report(read, &Period::default(), &Prices::default(), "prices.tsv");
+        assert!(out.contains("  no price table (prices.tsv)") && rows(&out).iter().all(|r| r.ends_with("cost=n/a wt=n/a")), "{}", out);
+    }
+
+    // spec: drift-kit/SPEC.md §The stage-economics meter — The sessions mode: a period reads with the
+    // mode alone, and an argument neither names is refused
+    #[test]
+    fn a_period_without_the_mode_and_an_unknown_argument_are_usage_errors() {
+        let at = |raw: &[&str]| mode(&raw.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        assert_eq!(at(&[]).unwrap(), None);
+        assert_eq!(at(&[SESSIONS]).unwrap(), Some(Period::default()));
+        assert!(!at(&["--since", "2026-02-01", SESSIONS]).unwrap().expect("the mode").is_open());
+        for bad in [&["--since", "2026-02-01"][..], &["--until", "2026-02-01"], &["x"], &[SESSIONS, "x"], &[SESSIONS, SESSIONS], &[SESSIONS, "--since"]] {
+            let f = at(bad).unwrap_err();
+            assert!(f.status() == 2 && f.contains("usage: --emit stage-economics"), "{:?}: {}", bad, f);
+        }
     }
 }

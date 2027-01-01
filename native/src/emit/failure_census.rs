@@ -4,6 +4,7 @@
 // and `Arm::Emit` because exit is 0 bar a refusal, so no `1` is load-bearing.
 use super::compaction_census::{keys, read, Read};
 use super::install_evidence::median;
+use super::period::{self, SINCE};
 use crate::exit::Fault;
 use crate::hook::binding::{
     content_text, message_blocks, session_start, EDIT_TOOLS, EVENT_BEFORE_TOOL_CALL,
@@ -28,7 +29,6 @@ pub const USAGE: &str = "usage: --emit failure-census [--boundary [--since <date
 const NAME: &str = "failure-census";
 const PHASES: [&str; 2] = ["fresh", "compacted"];
 const BOUNDARY: &str = "--boundary";
-const SINCE: &str = "--since";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Outcome {
@@ -181,7 +181,7 @@ fn render(table: &[Vec<Row>], bounds: &[u64], calls: usize, transcripts: usize, 
     out
 }
 
-fn body(t: &str) -> Result<String, Fault> {
+pub(crate) fn body(t: &str) -> Result<String, Fault> {
     let bytes = std::fs::read(t).map_err(|e| Fault::input(format!("cannot read the transcript {}: {}", t, e)))?;
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
@@ -211,12 +211,7 @@ fn clear_at(line: usize, text: &str, mark: &str) -> Option<Boundary> {
     let (v, source) = session_start(text, mark)?;
     (source == START_SOURCE_CLEAR).then(|| Boundary {
         line,
-        date: v
-            .get(RECORD_TIME)
-            .and_then(Value::as_str)
-            .and_then(|t| t.get(..10))
-            .filter(|d| crate::emit::kpi::is_iso_day(d))
-            .map(String::from),
+        date: period::day(v.get(RECORD_TIME).and_then(Value::as_str)),
         clear: true,
     })
 }
@@ -299,24 +294,15 @@ fn boundary_lines(kinds: &mut [After; 2]) -> String {
 fn flags(args: &[String]) -> Result<(Option<Option<String>>, Vec<String>), Fault> {
     let usage = |why: String| Fault::usage(format!("{}: {}
 {}", NAME, why, USAGE));
-    let (mut boundary, mut since, mut rest) = (false, None, Vec::new());
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            BOUNDARY if boundary => return Err(usage(format!("{} given twice", BOUNDARY))),
-            BOUNDARY => boundary = true,
-            SINCE if since.is_some() => return Err(usage(format!("{} given twice", SINCE))),
-            SINCE => match it.next().filter(|d| crate::emit::kpi::is_iso_day(d)) {
-                Some(d) => since = Some(d.clone()),
-                None => return Err(usage(format!("{} takes a UTC date, YYYY-MM-DD", SINCE))),
-            },
-            _ => rest.push(a.clone()),
-        }
+    let (period, mut rest) = period::take(args, &[SINCE]).map_err(usage)?;
+    let given = rest.len();
+    rest.retain(|a| a != BOUNDARY);
+    match given - rest.len() {
+        0 if !period.is_open() => Err(usage(format!("{} reads with {} alone", SINCE, BOUNDARY))),
+        0 => Ok((None, rest)),
+        1 => Ok((Some(period.since), rest)),
+        _ => Err(usage(format!("{} given twice", BOUNDARY))),
     }
-    if since.is_some() && !boundary {
-        return Err(usage(format!("{} reads with {} alone", SINCE, BOUNDARY)));
-    }
-    Ok((boundary.then_some(since), rest))
 }
 
 // spec: drift-kit/SPEC.md §The failure census — under `--boundary`, `--all` reads the top-level sessions alone

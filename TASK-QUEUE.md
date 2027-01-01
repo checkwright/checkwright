@@ -22,22 +22,6 @@
 
 ## New Features
 
-### top-level-session-price
-
-[spec: drift-kit/SPEC-top-level-session-price.md]
-
-No report prices a top-level session in a tree without stage stamps. Run on made-up transcripts, one lead with two models and two agents, `--task-economics` prices the agents and counts the lead among the transcripts it bills to no row, and `--emit stage-economics` finds no stamps to read.
-
-**Deliverable:** feature, accepted from an adopter and reshaped: a print-only mode, `--emit stage-economics --sessions [--since <date>] [--until <date>]`, its names for the spec stage to settle. It prints one row per top-level session and model with a total, by the same usage reader and price table, and adds no log and no knob.
-
-- Each request falls in the period by its own time and is priced at the row in force on its day. A request with no readable time is counted on a line of its own.
-- The output says that its rows never add to the stage log. It says too that they share no transcript with the task rows, whose report has no period.
-- They are not rows of `--task-economics`, which needs a key source, has no period and feeds the item limits.
-- Cases: the repro, the period cut, a price change inside the period, and a stamped tree unchanged.
-- No message is priced twice. Spec rules how a message id that two top-level sessions share is counted (lead decision, 2027-01-01), since `copied-session-transcripts` drops byte-identical agent copies only.
-
-**Cost while deferred:** such a tree prices its leads through a scratch stamp file and a scratch log; the adopter ranked it third and nothing is blocked. One build session with a spec, under 450 lines, inferred. Filed 2026-12-30 by macos-stop-pass' close from its inbox bullet, not fixed at the drain: it is a feature. Re-verified by reading both arms. Owner lookup: `top-level session`, `stage-economics`, `price` in this file and the disposed-findings record, none on this; copied-session-transcripts owns the copies and not this report; owner drift-kit/SPEC.md §The stage-economics meter.
-
 ### manual-ops-named-session
 
 [spec: drift-kit/SPEC-manual-ops-named-session.md]
@@ -49,7 +33,7 @@ No report prices a top-level session in a tree without stage stamps. Run on made
 - Each call falls in the period by its own record's time, and a call with no readable time is counted apart.
 - It prints only, since the log counts iterations.
 - An operand that names an existing file is refused, and the refusal gives the flag's spelling.
-- The time cut takes one grammar with [top-level-session-price](#top-level-session-price) and [typed-turn-census](#typed-turn-census). Whichever lands first builds it.
+- The time cut takes one grammar with `top-level-session-price` and [typed-turn-census](#typed-turn-census). Whichever lands first builds it.
 
 **Cost while deferred:** such a project counts its hand steps by a script of its own, and a mistaken operand reads as a clean report. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it is a feature. The 0-call report was reproduced. Owner lookup: `manual-ops`, `named session` in this file and the disposed-findings record, none on this; owner drift-kit/SPEC.md §The manual-operation meter.
 
@@ -1254,4 +1238,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 
 - hook-registration-behind-cd
 - copied-session-transcripts
+- top-level-session-price
 

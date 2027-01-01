@@ -80,6 +80,7 @@ pub mod pack_installer;
 pub mod parse_smoke_log;
 pub mod parse_status_records;
 pub mod peer_channel;
+pub mod period;
 pub mod pipefail_fix;
 pub mod projection_witness;
 pub mod port_blockers;
@@ -867,7 +868,7 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
     // the meter's own seven knobs, every one of them a row of drift-kit's table.
     (
         "--emit-stage-economics",
-        Arm::Emit(stage_economics::emit, Grammar::Flags(&[])),
+        Arm::Emit(stage_economics::emit, Grammar::Parsed(stage_economics::USAGE)),
         stage_economics::KNOBS,
     ),
     // spec: drift-kit/SPEC.md §The manual-operation meter — an `Arm::Emit` on the stage-economics
