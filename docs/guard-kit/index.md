@@ -6,23 +6,13 @@ nav_child_order: 5
 
 # guard-kit
 
-A guard that refuses a short list of commands that lose work, grants a pipeline that only reads, and leaves every other call to the harness.
+An agent tried `git prune`, and the shell guard refused it, as `--guard-verdict "git prune"` shows without running it:
 
-It ships that list, a scanner for where prompts originate, tracked-versus-local allowlist curation, an optional wakeup guard, and a close-stage step that triages the friction a session actually hit. It registers no gates.
-
-## Install
-
-The steps are the kit README's [Install](README.md#install) section. `checkwright init` does them for you — see the [install page](../install.md).
-
-## Quick start
-
-Run this arm as the kit [README](README.md#use) spells it, PowerShell included:
-
-```sh
-gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
-"$gates" --run-guard-tests    # decision-table over the generic ruleset
+```text
+block
+shell-guard: 'git prune' removes every unreachable commit, however recent. Name what goes instead: 'git stash drop <entry>' prints the commit it drops, and plain 'git gc' keeps what is recent. [drop_recovery]
 ```
 
-## Contracts
+From the first release after v0.115.0, guard-kit refuses only a short list of commands that lose work, each refusal naming the form that keeps it. It lets a pipeline that only reads run without a prompt, leaves every other command to your agent's own permission settings, and ranks the prompts you still get.
 
-The guard decision model and the friction-triage step are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#the-shell-guard); its [`README.md`](README.md#guard-kit) lists the mechanism. Back to the [kit map](../kits.md).
+[Install](README.md#install) · [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#the-shell-guard) · [All kits](../kits.md)

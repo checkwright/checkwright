@@ -2,7 +2,7 @@
 
 Token-economics-aware context management for stateless agent sessions: an index-first reading toolset, a session-start hook that assembles a compact brief, a meter that tracks the always-loaded surface against a committed baseline, one gate over its governed always-loaded sections, a close-stage brevity pass that reacts to the meter's delta, and a memory-off gate pair (settings pins plus a local memory-dir scan) that keeps the harness's ungoverned auto-memory surface disabled.
 
-Why: a stateless session pays for context twice. The *on-demand* cost is opening a whole SPEC or source file when one section was needed — the index tools cut that ("index, then read the one you need"). The *standing* cost is the always-loaded surface (the instructions file, the session-start hook output) where every added line is a recurring per-session tax that grows silently, because no single session sees the trend — the meter, the gate, and the close-stage pass make that growth visible and actionable. See [SPEC.md](SPEC.md) for the full contracts.
+The problem this kit answers, by example: [context-kit on the site](https://checkwright.dev/context-kit/). The index tools cut the on-demand cost of a session's reading ("index, then read the one you need"). The meter, the gate and the close-stage pass make the growth of the standing cost, the always-loaded surface, visible and actionable. Before you vendor any kit, [SPEC.md §The consumer footprint](SPEC.md#the-consumer-footprint) says what the kits ask that surface to carry. See [SPEC.md](SPEC.md) for the full contracts.
 
 This file ships in the installer payload; what that payload withholds, and where this page's `SPEC.md` links then resolve, is [gate-sdk/SPEC.md §Consumer payload](../gate-sdk/SPEC.md#consumer-payload).
 

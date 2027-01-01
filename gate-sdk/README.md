@@ -1,6 +1,6 @@
 # gate-sdk
 
-A self-testing lint framework for the surfaces conventional linters ignore: markdown specs, glossaries, task queues, config projections, diagrams — any text whose drift is mechanically decidable. Built for repos where coding agents do the writing: a stateless agent session cannot be trusted to *remember* conventions, so the conventions are enforced by machine-run gates that block the commit instead.
+A self-testing lint framework for the surfaces conventional linters ignore: markdown specs, glossaries, task queues, config projections, diagrams — any text whose drift is mechanically decidable. Its machine-run gates enforce a repo's conventions by blocking the commit. The problem this kit answers, by example: [gate-sdk on the site](https://checkwright.dev/gate-sdk/).
 
 A **gate** is a small program checking one invariant across one or more governed surfaces. The kit ships the machinery that keeps a gate family honest:
 

@@ -7,20 +7,20 @@ nav_order: 7
 
 # Kit Reference
 
-One page per kit.
+Find your problem here. Each kit's page shows what the kit prints when it happens. <!-- measured: kit-examples=held -->
 
 ## The kits
 
-Start with gate-sdk. Its binary is the runner, the registry, the git hooks and the commands the other kits call, so every profile carries it; only the doctrine installs carry doctrine-kit without it, vendoring it alone or linking its doctrine. The rest follow in reading order, not dependency order: each installs beside gate-sdk alone.
+Start with gate-sdk: it runs the other kits' checks, git hooks and commands, so every profile carries it. Each other kit needs only gate-sdk, and doctrine-kit not even that.
 
-- [gate-sdk](gate-sdk/index.md) — the lint framework the other kits register into.
-- [lifecycle-kit](lifecycle-kit/index.md) — the iteration stage state machine for stateless sessions.
-- [queue-kit](queue-kit/index.md) — the git-native, agent-readable task tracker.
-- [canon-kit](canon-kit/index.md) — spec discipline for agent-authored components.
-- [guard-kit](guard-kit/index.md) — a guard against the commands that lose work, and tools that cut permission prompts.
-- [delegation-kit](delegation-kit/index.md) — safe delegated-agent execution under a token budget.
-- [context-kit](context-kit/index.md) — token-economics-aware context management.
-- [drift-kit](drift-kit/index.md) — advisory drift reporting across the governed surfaces.
-- [evidence-kit](evidence-kit/index.md) — a held-constant test baseline and a committed per-run evidence manifest.
-- [site-kit](site-kit/index.md) — deployment-truth governance for a repo-served docs site: a CNAME-host parity gate, a rendered-page fidelity gate, and a live-site monitor template.
-- [doctrine-kit](doctrine-kit/index.md) — the experience-packaging rung: the cross-kit delivery doctrine, referenced by link into a consumer's always-loaded agent file.
+- An agent commits a private name or a path from your machine: [gate-sdk](gate-sdk/index.md)
+- An agent skips a stage, or closes work nobody validated: [lifecycle-kit](lifecycle-kit/index.md)
+- An agent loses a task, or starts one that must wait: [queue-kit](queue-kit/index.md)
+- A spec, document or ticked task names something that does not exist: [canon-kit](canon-kit/index.md)
+- An agent's command destroys work, or stops for permission again: [guard-kit](guard-kit/index.md)
+- A sub-agent weakens a check to get its commit through, or hits your usage limit: [delegation-kit](delegation-kit/index.md)
+- The instructions every session loads keep growing: [context-kit](context-kit/index.md)
+- Postponed work ages and costs rise, and no session notices: [drift-kit](drift-kit/index.md)
+- Tests are called passing without a recorded run, or a known failure has no owner: [evidence-kit](evidence-kit/index.md)
+- A page fine on GitHub breaks on your site: [site-kit](site-kit/index.md)
+- You upgrade the delivery rules, and your agent's file lacks the new one: [doctrine-kit](doctrine-kit/index.md)

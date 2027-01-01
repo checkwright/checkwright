@@ -7,7 +7,7 @@ generated: true
 <!-- {% raw %} -->
 # site-kit
 
-Deployment-truth governance for a docs site served from the repo (GitHub Pages and the like): gates that hold the tree honest — about the site's host, and about whether each page renders faithfully and parses under the site's template engine — and a template that watches the live deployment the tree cannot see.
+Deployment-truth governance for a docs site served from the repo (GitHub Pages and the like): gates that hold the tree honest — about the site's host, and about whether each page renders faithfully and parses under the site's template engine — and a template that watches the live deployment the tree cannot see. The problem this kit answers, by example: [site-kit on the site](https://checkwright.dev/site-kit/).
 
 `check-docs-cname-parity` makes the CNAME file the single gated source of truth for the docs host: no tracked file may cite a *configured host alias* other than that host in a `://` URL, so a domain rename is a one-line edit to the CNAME that the gate then propagates. The alias set is consumer config (`SITE_KIT_ALIASES`), never a kit literal — a kit that shipped a project's host names would publish them.
 

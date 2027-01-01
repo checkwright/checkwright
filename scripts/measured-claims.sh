@@ -57,3 +57,63 @@ printf 'boundary-sweep\t%s-oldest-per-source\n' "$_mc_cap"
 # sentence quoting the row binds to
 "$(gate_native_bin_spelled)" --emit baseline-claims \
     || { echo "measured-claims: --emit baseline-claims failed" >&2; exit 2; }
+
+# spec: canon-kit/SPEC.md §check-measured-claim — whether each kit page's example is what its
+# command prints, one command per page (docs/page-authoring.md, Kit pages); a page at fault is named
+declare -A _mc_example=(
+    [gate-sdk]='check-tree-terms'
+    [lifecycle-kit]='check-stage-entry'
+    [queue-kit]='check-queue-prose-precondition'
+    [canon-kit]='check-task-path-claim'
+    [guard-kit]='--guard-verdict "git prune"'
+    [delegation-kit]='check-gate-tamper'
+    [context-kit]='check-surface-ratchet'
+    [drift-kit]='--emit drift-report'
+    [evidence-kit]='check-evidence-baseline'
+    [site-kit]='check-docs-collapsible'
+    [doctrine-kit]='check-doctrine-registration'
+)
+_mc_bin="$(gate_native_bin_spelled)"
+gate_path_rooted "$_mc_bin" || _mc_bin="$REPO/$_mc_bin"
+
+_mc_example_output() {  # <kit> <command>
+    local case_dir args=()
+    if [[ "$2" == check-* ]]; then
+        case_dir="$1/gate-tests/$2/bad"
+        [[ ! -f "$case_dir/args" ]] || read -r -d '' -a args < <(grep -v '^#' "$case_dir/args")
+        (cd "$case_dir" && "$_mc_bin" "$2" "${args[@]}") 2>&1
+    else
+        eval "args=($2)"
+        "$_mc_bin" "${args[@]}" 2>&1
+    fi
+}
+
+_mc_example_held() {  # <kit> <page>
+    local cmd="${_mc_example[$1]:-}" block output want have
+    [[ -n "$cmd" ]] && grep -qF "\`$cmd\`" "$2" || return 1
+    block="$(awk '/^```text$/ { on = 1; next } on && /^```$/ { exit } on' "$2")"
+    [[ -n "$block" ]] || return 1
+    output="$(_mc_example_output "$1" "$cmd")"
+    if [[ "$1" == drift-kit ]]; then
+        block="$(sed 's/[0-9][0-9]*/0/g' <<<"$block")"
+        output="$(sed 's/[0-9][0-9]*/0/g' <<<"$output")"
+    fi
+    exec 3<<<"$output"
+    while IFS= read -r want; do
+        while :; do
+            IFS= read -r have <&3 || return 1
+            [[ "$have" != "$want" ]] || break
+        done
+    done <<<"$block"
+}
+
+_mc_pages=0
+_mc_stale=""
+for _mc_page in docs/*/index.md; do
+    _mc_kit="$(basename "$(dirname "$_mc_page")")"
+    [[ -f "$_mc_kit/SPEC.md" ]] || continue
+    _mc_pages=$((_mc_pages + 1))
+    _mc_example_held "$_mc_kit" "$_mc_page" || _mc_stale="${_mc_stale:+$_mc_stale+}$_mc_kit"
+done
+(( _mc_pages > 0 )) || { echo "measured-claims: no kit page found under docs/" >&2; exit 2; }
+if [[ -n "$_mc_stale" ]]; then printf 'kit-examples\tstale:%s\n' "$_mc_stale"; else printf 'kit-examples\theld\n'; fi

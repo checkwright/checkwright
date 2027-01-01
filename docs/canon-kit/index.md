@@ -6,24 +6,14 @@ nav_child_order: 4
 
 # canon-kit
 
-Spec discipline for agent-authored components. When agents write both the code and the prose that describes it, the two drift silently: the spec restates what the code already says, the restatement rots, and no stateless session notices. canon-kit removes the copy.
+An agent ticked two tasks without writing their files, and `check-task-path-claim` found both missing:
 
-The kit keeps one canonical spec per component, carries changes as short-lived amendment files that merge and delete, and enforces a content-tiering star topology — one owner per fact, cite rather than restate. Its gates target the copy-shaped failure modes directly.
-
-## Install
-
-The steps are the kit README's [Install](README.md#install) section. `checkwright init` does them for you — see the [install page](../install.md).
-
-## Quick start
-
-Run this arm as the kit [README](README.md#test) spells it, PowerShell included:
-
-<!-- fence-runnable -->
-```sh
-gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
-"$gates" --run-gate-tests canon-kit/gate-tests canon-kit/checks
+```text
+check-task-path-claim: 2 path(s) a ticked task names that do not exist:
+  work/tasks.md:3: `src/app.py` does not exist, in: - [x] T001 Write the entry point in src/app.py
+  work/tasks.md:4: `src/export.py` does not exist, in: * [X] T002 Add the exporter in src/export.py
 ```
 
-## Contracts
+canon-kit gives each component one spec and each fact one home, and a planned change lives in a short file that is merged and deleted when it is built. Its checks also catch a document that names a missing path, command or section, a passage copied between documents and a stated figure that has gone stale.
 
-The spec model — canonical-plus-amendment lifecycle, the tiering topology, and the anti-restatement doctrine — is defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/canon-kit/SPEC.md#the-spec-model); its [`README.md`](README.md#canon-kit) lists the mechanism. Back to the [kit map](../kits.md).
+[Install](README.md#install) · [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/canon-kit/SPEC.md#the-spec-model) · [All kits](../kits.md)

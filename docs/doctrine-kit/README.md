@@ -7,7 +7,7 @@ generated: true
 <!-- {% raw %} -->
 # doctrine-kit
 
-The experience-packaging rung: the cross-kit delivery doctrine the other kits enforce piecemeal, stated once in a customer-deliverable rules file and carried into a consumer's project by reference.
+The experience-packaging rung: the cross-kit delivery doctrine the other kits enforce piecemeal, stated once in a customer-deliverable rules file and carried into a consumer's project by reference. The problem this kit answers, by example: [doctrine-kit on the site](https://checkwright.dev/doctrine-kit/).
 
 The deliverable — [`DOCTRINE.md`](DOCTRINE.md) — carries each rule as its statement, why it holds under coding-agent work, and a pointer to the kit mechanism that enforces it. It is referenced in place, never copy-installed: a consumer's always-loaded agent file gains a one-line-per-rule digest and a markdown link to the vendored doctrine, and re-vendoring the kit *is* the doctrine upgrade. See [SPEC.md](https://github.com/checkwright/checkwright/blob/master/doctrine-kit/SPEC.md#the-doctrine-deliverable) for why that reference-not-copy boundary is the mechanism.
 

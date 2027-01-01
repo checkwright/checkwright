@@ -6,30 +6,13 @@ nav_child_order: 11
 
 # doctrine-kit
 
-The experience-packaging rung. The delivery doctrine the other kits enforce piecemeal becomes one customer-deliverable rules file, `DOCTRINE.md`, carried into a consumer's project by reference. It holds two registers: methodology-maintenance rules, which keep the methodology's own surfaces honest, and engineering-craft rules, which govern how the work built under it is written.
+An agent brought in a newer set of delivery rules, and `check-doctrine-registration` found the one your agent's file lacked:
 
-The deliverable — `DOCTRINE.md` — is referenced in place, never copy-installed: a consumer's always-loaded agent file gains a one-line-per-rule digest and a markdown link to the vendored doctrine, and re-vendoring the kit *is* the doctrine upgrade. A copied doctrine drifts; a linked one cannot.
-
-The installer — the gate binary's `--install-doctrine` arm — inserts or replaces that reference block between fixed markers, so a re-run is idempotent and a harness-less consumer can paste the block by hand.
-
-The gate — `check-doctrine-registration` — holds the block honest: it asserts the configured agent file carries the markdown link *and* keeps its methodology-rule digest in per-rule lockstep with the doctrine, fail-closed when a scanned file or heading is missing. A rule the consumer does not keep resident is dropped by a declared trim marker beside the digest, never a silent deletion — so a re-vendor that changes the rule set surfaces at the next commit.
-
-The doctrine ships the rule statements only. Each kit's SPEC owns its mechanism and knob rosters, cited from the doctrine and never restated — so no private rule content crosses the provenance seam.
-
-## Install
-
-The steps are the kit README's [Install](README.md#install) section. `checkwright init` does them for you — see the [install page](../install.md).
-
-## Quick start
-
-Run this arm as the kit README spells it, PowerShell included:
-
-<!-- fence-runnable -->
-```sh
-gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
-"$gates" --run-gate-tests doctrine-kit/gate-tests doctrine-kit/checks
+```text
+check-doctrine-registration: the digest and the doctrine are out of lockstep in AGENT.md:
+  doctrine rule absent from the digest: De-literalization
 ```
 
-## Contracts
+doctrine-kit ships one file of working rules for coding agents, [`DOCTRINE.md`](DOCTRINE.md), and puts a link to it and a line for each rule in the file your agent always loads. A rule you leave out is declared there with a reason, so an upgrade never adds or drops one unseen.
 
-The rule statements live in the kit's [`DOCTRINE.md`](DOCTRINE.md); the installer contract, the gate invariant, and every knob are defined in its [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/doctrine-kit/SPEC.md#check-doctrine-registration). Back to the [kit map](../kits.md).
+[Install](README.md#install) · [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/doctrine-kit/SPEC.md#check-doctrine-registration) · [All kits](../kits.md)

@@ -6,23 +6,13 @@ nav_child_order: 6
 
 # delegation-kit
 
-Safe delegated-agent execution for budget-bounded sessions. Delegating work to sub-agents is the primary way a supervisor session stays within its token budget — but a sub-agent that shares the git index, weakens a gate to get past it, or reports a false pass turns a saving into a hazard. delegation-kit is the protocol that makes delegation safe.
+An agent excused its own file from a check in the commit that check would have stopped, and `check-gate-tamper` refused it:
 
-It supplies the supervisor rules (serialize on the shared index, one commit per unit, a resume journal, verify after every agent commit), a trustworthy budget verdict, and a commit-shape gate that blocks the attested gate-weakening shapes.
-
-## Install
-
-The steps are the kit README's [Install](README.md#install) section. `checkwright init` does them for you — see the [install page](../install.md).
-
-## Quick start
-
-Run this arm as the kit [README](README.md#use) spells it, PowerShell included:
-
-```sh
-gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
-"$gates" --usage-verdict        # one budget verdict: OK / PAUSE / STALE
+```text
+check-gate-tamper: self-serving exemption — a newly added path/glob exemption matches a file staged in the same commit:
+  call-service/src/*.rs -> call-service/src/lib.rs
 ```
 
-## Contracts
+delegation-kit is for a session that hands work to sub-agents: it gives them rules for sharing one checkout, and `--usage-verdict` says whether your usage limit leaves room for another. Its optional hooks refuse a dispatch past that limit, and refuse to let a sub-agent finish while a job it recorded still runs.
 
-The supervisor protocol and the tamper-gate contract are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-delegation-model); its [`README.md`](README.md#delegation-kit) lists the mechanism. Back to the [kit map](../kits.md).
+[Install](README.md#install) · [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-delegation-model) · [All kits](../kits.md)
