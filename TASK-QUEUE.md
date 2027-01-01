@@ -1,14 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: unread-forms-pass
-
-  **Set record**
-
-  **The unit set (2027-01-01, scope; lead decision, 2027-01-01):** seven units, one theme: a reader meets a form in real use, does not know it, and answers as if nothing were there. Three are debt, promoted: `git-bash-paths-unread`, `untrusted-read-link-spelling` and `copied-session-transcripts`. Four are features for spec to author and promote: `top-level-session-price`, `manual-ops-named-session`, `typed-turn-census` and `hook-registration-behind-cd`.
-
-  **Landed (2027-01-01, close):** all seven, none cut. The amendments of the four that spec authored are merged into drift-kit/SPEC.md and gate-sdk/SPEC.md and deleted.
-
-  **Release hold (lead-relayed, 2027-01-01):** no tag until the lead has read the adopter's trial counts, due 2027-01-02. Work is not held.
+## Iteration: —
 
 ---
 
