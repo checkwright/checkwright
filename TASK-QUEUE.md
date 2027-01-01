@@ -29,22 +29,6 @@
 
 ## New Features
 
-### docs-problem-examples
-
-[spec: SPEC-docs-problem-examples.md] [not-icebox-eligible: 2026-12-06 carries the operator direction, 2026-12-06, in its body]
-
-Operator direction, 2026-12-06: the problem-and-probe framing release notes carry (installer/SPEC.md §The upgrade contract) extends to the public documentation, so a project considering adoption sees, per kit or feature, the problems it solves with an example, beside the probe a release note carries. Cut from problem-probe-pass' set by lead decision under the budget, not a ruling.
-
-Operator direction, 2026-12-25, lead-relayed: the docs become measurably easier to use, with the fewest words, readable, using sub-pages and never repeating.
-
-**Read at the scope of 2027-01-01:** of the 11 kit pages (docs/<kit>/index.md) about half open on a problem and none gives an example. Six kit READMEs carry a `Why:` paragraph, and the site mirrors it beside the kit page, so a problem is already told twice there. The one worked example is the home page's `demo` output.
-
-**Deliverable:** feature, as the amendment rules. docs/kits.md holds each kit's problem, the kit page its example, and the README the mechanism. The pages end with fewer words than before, and one key under `check-measured-claim` holds every example to what the kit prints.
-
-**Measure:** the one-question reader round, before any page changes and after, by the rule of scripts/docs-reader-questions.md §The one-question round. A miss is recorded as a miss.
-
-**Cost while deferred:** an evaluator reads what each kit does, and seldom which of its own problems it answers. About a build session, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close. Owner lookup: `problem example` in this file and the disposed-findings record, none; owner docs/site-architecture.md.
-
 ## Technical Debt
 
 ## Deferred
@@ -1174,4 +1158,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 - macos-path-test-expectation
 - read-ground-line-pin
 - rewrite-containment
+- docs-problem-examples
 

@@ -59,7 +59,8 @@ printf 'boundary-sweep\t%s-oldest-per-source\n' "$_mc_cap"
     || { echo "measured-claims: --emit baseline-claims failed" >&2; exit 2; }
 
 # spec: canon-kit/SPEC.md §check-measured-claim — whether each kit page's example is what its
-# command prints, one command per page (docs/page-authoring.md, Kit pages); a page at fault is named
+# command prints, one command per page (docs/page-authoring.md, Kit pages); a page at fault is named.
+# A commit under native/ that rewords a finding reds in the battery, not at the hook
 declare -A _mc_example=(
     [gate-sdk]='check-tree-terms'
     [lifecycle-kit]='check-stage-entry'
