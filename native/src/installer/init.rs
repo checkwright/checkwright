@@ -719,7 +719,7 @@ fn agent_file_resolves(root: &Path, agent: &str) -> Result<(), Refusal> {
     if agent.is_empty() {
         return Ok(());
     }
-    crate::marker::target(&crate::walk::onto(root, agent).to_string_lossy()).map(|_| ()).map_err(|e| {
+    crate::marker::target(crate::walk::onto(root, agent)).map(|_| ()).map_err(|e| {
         refuse(
             e,
             "nothing was written. init seeds the agent file only where none stands and writes its block into the file a link names, so a link resolving to no regular file would be replaced. Create the file the link names inside this repository, or remove the link, then re-run.",

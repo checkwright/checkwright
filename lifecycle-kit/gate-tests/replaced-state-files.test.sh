@@ -137,10 +137,11 @@ else
     done
 fi
 
-# --- a boundary replaces the queue and the state file, through a link and with the mode kept ---
+# --- a boundary replaces the queue and the state file, through a link its repository holds and with the mode kept ---
 cases=$((cases + 1))
 sb="$(seed kept close)"
 mkdir "$sb/real"
+git init -q "$sb"
 mv "$sb/TASK-QUEUE.md" "$sb/real/queue.md"
 mv "$sb/.workflow/WORKFLOW-STATE.txt" "$sb/real/state.txt"
 ln -s real/queue.md "$sb/TASK-QUEUE.md"

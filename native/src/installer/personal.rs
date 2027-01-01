@@ -254,7 +254,7 @@ pub fn write(root: &Path, recorded: &[String], kits: &[String]) -> Result<Exclud
     let text = body(root, recorded, kits)?;
     // spec: gate-sdk/SPEC.md §lib/inject.sh — the target resolves before the directory and the seed
     // are made, so a link that refuses is never followed
-    crate::marker::target(&e.path.to_string_lossy())?;
+    crate::marker::target(&e.path)?;
     if let Some(dir) = e.path.parent() {
         std::fs::create_dir_all(dir).map_err(|err| format!("cannot create {}: {}", dir.display(), err))?;
     }
@@ -269,7 +269,7 @@ pub fn write(root: &Path, recorded: &[String], kits: &[String]) -> Result<Exclud
 // without its end, read over this worktree's pair before the run's first write
 pub fn check(root: &Path) -> Result<(), String> {
     let e = exclude(root)?;
-    crate::marker::target(&e.path.to_string_lossy())?;
+    crate::marker::target(&e.path)?;
     if !e.path.is_file() {
         return Ok(());
     }

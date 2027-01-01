@@ -86,6 +86,10 @@ mod tests {
     // inherits whether or not the parent looks, so spawning is no walk of the knob set
     const SPAWN_FUNNEL: &str = "proc::command";
 
+    // spec: gate-sdk/SPEC.md §lib/gate.sh — the rewrite acts on a designation only for a path under the
+    // root it names, and no case writes under a sibling's, so its resolution is no walk of the knob set
+    const ROOT_FOLD: &str = "marker::from_designated_root";
+
     fn ident(c: char) -> bool {
         c.is_ascii_alphanumeric() || c == '_'
     }
@@ -503,9 +507,11 @@ mod tests {
         for known in ["Marked", "Sandbox"] {
             assert!(guards.iter().any(|g| g == known), "the guard types lost {}", known);
         }
-        assert!(all.iter().any(|f| f.key == SPAWN_FUNNEL), "the closure lost {}", SPAWN_FUNNEL);
         let mut stops = barrier(&all, &guards);
-        stops.insert(SPAWN_FUNNEL.to_string());
+        for stop in [SPAWN_FUNNEL, ROOT_FOLD] {
+            assert!(all.iter().any(|f| f.key == stop), "the closure lost {}", stop);
+            stops.insert(stop.to_string());
+        }
         let readers = knob_readers(&all, &stops);
         for known in [
             "walk::prune_dirs",

@@ -179,7 +179,7 @@ pub(crate) fn manifest_guard(manifest: &str) -> Result<(), Refusal> {
         .map_err(|e| unreadable(format!("cannot read {}: {}", manifest, e)))?;
     match evidence::manifest_header(&text) {
         evidence::Header::V2 | evidence::Header::V1 => super::rewrite::writable(manifest)
-            .map_err(|e| failed(format!("cannot write manifest {}: {} — nothing run, nothing written", manifest, e))),
+            .map_err(|e| failed(format!("cannot write manifest {} (EVIDENCE_KIT_MANIFEST_FILE): {} — nothing run, nothing written", manifest, e))),
         evidence::Header::Unknown(found) => Err(unreadable(format!(
             "manifest {} {} — want '# contract: {}' (a legacy '# contract: {}' is rewritten at the fold); \
              nothing run, nothing written",

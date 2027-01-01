@@ -274,24 +274,36 @@ fn check_operand(
 // file its mode lets be written is replaced whole through its resolved path, anything else at the
 // path, or nothing, is written in place
 pub fn write_over(path: impl AsRef<Path>, content: &[u8]) -> Result<(), String> {
-    match crate::walk::canonical_path(&path).filter(|at| at.is_file()) {
+    let named = resolved(path)?;
+    match crate::walk::canonical_path(&named).filter(|at| at.is_file()) {
         Some(at) => {
-            writable(&at).map_err(|e| e.to_string())?;
+            opens(&at).map_err(|e| e.to_string())?;
             crate::install::rewrite_atomically(&at, content)
         }
-        None => std::fs::write(&path, content).map_err(|e| e.to_string()),
+        None => std::fs::write(&named, content).map_err(|e| e.to_string()),
     }
+}
+
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — the marker writers' resolution, its refusal of a
+// link closed by the way out
+pub fn resolved(path: impl AsRef<Path>) -> Result<PathBuf, String> {
+    crate::marker::target(path)
+        .map_err(|e| format!("{}; name the real path in the knob or argument that gave this one, or put the real file in the link's place", e))
 }
 
 // spec: gate-sdk/SPEC.md §The bin/-tool contract — whether a file's mode lets it be written, asked of
 // the file, since the rename that replaces it asks its directory alone
+fn opens(at: &Path) -> std::io::Result<()> {
+    std::fs::OpenOptions::new().write(true).open(at).map(|_| ())
+}
+
 pub fn writable(path: impl AsRef<Path>) -> std::io::Result<()> {
-    std::fs::OpenOptions::new().write(true).open(&path).map(|_| ())
+    opens(&resolved(path).map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?)
 }
 
 // spec: gate-sdk/SPEC.md §The bin/-tool contract — an act over several files asks this of them all
-// before its first write, so one its mode denies leaves the others as they were; an absent one is
-// the act's to create
+// before its first write, so one its mode denies or whose link is refused leaves the others as they
+// were; an absent one is the act's to create
 pub fn writable_all<P: AsRef<Path>>(paths: impl IntoIterator<Item = P>) -> Result<(), Fault> {
     for p in paths {
         let p = p.as_ref();
@@ -480,7 +492,7 @@ pub(crate) mod tests {
         }
     }
 
-    fn read(p: &str) -> Vec<u8> {
+    fn read(p: impl AsRef<Path>) -> Vec<u8> {
         std::fs::read(p).expect("cannot read a sandbox file")
     }
 
@@ -552,6 +564,7 @@ pub(crate) mod tests {
         use std::os::unix::fs::PermissionsExt;
         let _g = crate::knobenv::lock();
         let sb = Sandbox::new("kept");
+        std::fs::create_dir(sb.canonical.join(".git")).expect("the repository");
         let f = sb.file("a.md", b"old\n");
         std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o640)).expect("the mode");
         let link = crate::walk::child(Path::new(&sb.root), "link.md");
@@ -560,6 +573,123 @@ pub(crate) mod tests {
         assert_eq!(std::fs::read_link(&link).expect("the link was replaced"), Path::new("a.md"));
         assert_eq!(read(&f), b"new\n");
         assert_eq!(std::fs::metadata(&f).expect("stat").permissions().mode() & 0o777, 0o640);
+    }
+
+    #[cfg(unix)]
+    struct Split {
+        repo: PathBuf,
+        outside: PathBuf,
+        _sb: Sandbox,
+    }
+
+    #[cfg(unix)]
+    impl Split {
+        fn new(tag: &str) -> Split {
+            let sb = Sandbox::new(tag);
+            let (repo, outside) = (sb.canonical.join("repo"), sb.canonical.join("outside"));
+            std::fs::create_dir_all(repo.join(".git")).expect("the repository");
+            std::fs::create_dir(&outside).expect("the outside directory");
+            for d in [&repo, &outside] {
+                std::fs::write(d.join("a.md"), b"old\n").expect("seeded");
+            }
+            Split { repo, outside, _sb: sb }
+        }
+        fn link(&self, to: impl AsRef<Path>, name: &str) -> PathBuf {
+            let at = self.repo.join(name);
+            std::os::unix::fs::symlink(to, &at).expect("the link");
+            at
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §The bin/-tool contract — a file link out of the repository, a linked
+    // directory out of it and a dangling link are refused by name with the way out, the outside file
+    // kept and nothing made
+    #[cfg(unix)]
+    #[test]
+    fn a_write_over_refuses_a_link_that_leads_out_or_nowhere() {
+        let _g = crate::knobenv::lock();
+        let s = Split::new("led-out");
+        let file = s.link("../outside/a.md", "file.md");
+        let dir = s.link("../outside", "dir");
+        let gone = s.link("gone.md", "gone-link.md");
+        let out = s.outside.display().to_string();
+        for (at, named, leads) in [
+            (file.clone(), &file, format!("resolving to {}/a.md, outside the repository", out)),
+            (dir.join("a.md"), &dir, format!("resolves to {}, outside the repository", out)),
+            (dir.join("new/b.md"), &dir, format!("resolves to {}, outside the repository", out)),
+            (s.repo.join("dir/../a.md"), &dir, format!("resolves to {}, outside the repository", out)),
+            (gone.clone(), &gone, "a link to gone.md that resolves to no file".to_string()),
+        ] {
+            let asked = writable(&at).expect_err("asked").to_string();
+            let err = write_over(&at, b"new\n").expect_err("written through the link");
+            assert_eq!(asked, err);
+            assert!(err.contains(&named.display().to_string()) && err.contains(&leads), "{}", err);
+            assert!(err.contains("name the real path in the knob"), "{}", err);
+            assert_eq!(read(s.outside.join("a.md")), b"old\n");
+        }
+        assert!(!s.repo.join("gone.md").exists(), "the dangling link's file was made");
+        assert!(!s.outside.join("new").exists());
+    }
+
+    // spec: gate-sdk/SPEC.md §The bin/-tool contract — the refused link is listed last, so a write made
+    // in order would already have replaced the first
+    #[cfg(unix)]
+    #[test]
+    fn an_act_over_two_files_refuses_a_link_before_its_first_write() {
+        let _g = crate::knobenv::lock();
+        let s = Split::new("act");
+        let first = s.repo.join("a.md");
+        for (to, name) in [("../outside/a.md", "file.md"), ("gone.md", "gone-link.md")] {
+            let link = s.link(to, name);
+            let err = write_all(&[(&first, b"new\n"), (&link, b"new\n")]).expect_err("the act wrote");
+            assert!(err.message.contains("nothing written"), "{}", err.message);
+            assert_eq!(read(&first), b"old\n");
+        }
+        assert_eq!(read(s.outside.join("a.md")), b"old\n");
+        assert!(!s.repo.join("gone.md").exists());
+    }
+
+    // spec: gate-sdk/SPEC.md §The bin/-tool contract — a path spelled outside the repository without a
+    // link is written, by `..` or absolute, into another repository or into none, which takes no link
+    #[cfg(unix)]
+    #[test]
+    fn a_path_spelled_outside_without_a_link_is_written() {
+        let _g = crate::knobenv::lock();
+        let s = Split::new("spelled-out");
+        write_over(s.repo.join("../outside/a.md"), b"new\n").expect("a `..` path into no repository");
+        assert_eq!(read(s.outside.join("a.md")), b"new\n");
+        write_over(s.repo.join("../outside/b.md"), b"made\n").expect("a new file there");
+        std::fs::create_dir(s.outside.join(".git")).expect("another repository");
+        write_over(s.outside.join("a.md"), b"newer\n").expect("an absolute path into another repository");
+        assert_eq!(read(s.outside.join("a.md")), b"newer\n");
+        std::fs::remove_dir(s.outside.join(".git")).expect("no repository again");
+        let link = s.outside.join("link.md");
+        std::os::unix::fs::symlink("a.md", &link).expect("the link");
+        let err = write_over(&link, b"new\n").expect_err("a link where no repository holds it");
+        assert!(err.contains("no repository holds the path"), "{}", err);
+        assert_eq!(read(s.outside.join("a.md")), b"newer\n");
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/inject.sh — a designated root that is a link is judged by the
+    // repository it resolves into, which still holds a link of its own
+    #[cfg(unix)]
+    #[test]
+    fn a_state_file_under_a_linked_designated_root_is_written() {
+        let env = crate::knobenv::lock();
+        let s = Split::new("designated");
+        let root = s.link("../outside", "state");
+        std::fs::create_dir(s.outside.join(".git")).expect("the state repository");
+        let state = root.join("a.md");
+        write_over(&state, b"new\n").expect_err("with no designation the link leads out");
+        env.set("GATE_SDK_PROJECT", &root.display().to_string());
+        write_over(&state, b"new\n").expect("the designated state file");
+        assert_eq!(read(s.outside.join("a.md")), b"new\n");
+        std::os::unix::fs::symlink(s.repo.join("a.md"), s.outside.join("out.md")).expect("the link out");
+        let err = write_over(root.join("out.md"), b"new\n").expect_err("a link out of the state repository");
+        assert!(err.contains("outside the repository"), "{}", err);
+        let err = write_over(root.join("../dir.md"), b"new\n");
+        assert!(err.is_err(), "a path climbing out of the designated root was judged by it");
+        assert_eq!(read(s.repo.join("a.md")), b"old\n");
     }
 
     // spec: guard-kit/SPEC.md §rewrite — the denied file is listed last, so a write made in operand

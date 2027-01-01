@@ -45,16 +45,6 @@ Operator direction, 2026-12-25, lead-relayed: the docs become measurably easier 
 
 **Cost while deferred:** an evaluator reads what each kit does, and seldom which of its own problems it answers. About a build session, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close. Owner lookup: `problem example` in this file and the disposed-findings record, none; owner docs/site-architecture.md.
 
-### rewrite-containment
-
-[spec: SPEC-rewrite-containment.md]
-
-`rewrite::write_over` has no containment check, unlike the marker writers. A tracked file that is a symlink leading out of the repository is rewritten through the link, and a dangling baseline link created a file outside it at exit 0. Confirmed in scratch copies; the direct writes the function replaced followed the link too.
-
-**Deliverable:** feature, as the amendment rules, since it adds a refusal to a stated contract (corrected at spec, 2027-01-01; filed as debt). The rewrite takes the marker writers' resolution, in the one function and in the question an act over several files asks first.
-
-**Cost while deferred:** an arm can write outside the tree where the tree itself carries such a link. A fifth of a build session with the ruling, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not fixed at the drain, since it is a new refusal with a design choice. Owner lookup: `write_over`, `containment` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The bin/-tool contract.
-
 ## Technical Debt
 
 ## Deferred
@@ -1183,4 +1173,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 
 - macos-path-test-expectation
 - read-ground-line-pin
+- rewrite-containment
 

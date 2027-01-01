@@ -70,44 +70,51 @@ fn resolved_dir(dir: &Path) -> Option<PathBuf> {
 // spec: gate-sdk/SPEC.md §lib/inject.sh — a link at the path is followed to the regular file it
 // names and rewritten while it stands; one resolving nowhere, to no regular file, or outside the
 // repository refuses before any read or write, as a directory resolving outside it does
-pub fn target(path: &str) -> Result<PathBuf, String> {
-    let at = Path::new(path);
-    let abs = crate::walk::canonical_path(".")
-        .ok_or_else(|| format!("{}: the working directory resolves to nothing — refusing to write", path))?
-        .join(at);
+pub fn target(path: impl AsRef<Path>) -> Result<PathBuf, String> {
+    let at = path.as_ref();
+    let shown = |p: &Path| crate::walk::escaped_os(p.as_os_str());
+    let refused = |what: String| format!("{}: {} — refusing to write through it or replace it", shown(at), what);
+    let cwd = crate::walk::canonical_path(".")
+        .ok_or_else(|| format!("{}: the working directory resolves to nothing — refusing to write", shown(at)))?;
+    let abs = from_designated_root(cwd.join(at));
     let dir = abs.parent().unwrap_or(&abs);
-    let root = repo_of(dir);
-    let outside = |real: &Path, what: &str| {
-        format!(
-            "{}: {} {}, outside the repository it sits in — refusing to write through it or replace it",
-            path,
-            what,
-            crate::walk::escaped_os(real.as_os_str())
-        )
-    };
+    let root = repo_of(&crate::walk::folded_path(dir));
     if let (Some(root), Some(real_dir)) = (&root, resolved_dir(dir)) {
         if !real_dir.starts_with(root) {
-            return Err(outside(&real_dir, "a linked directory resolving to"));
+            let below = dir.ancestors().take_while(|a| crate::walk::canonical_path(a).as_ref() != Some(root));
+            let link = below.filter(|a| is_link(a)).last().unwrap_or(dir);
+            let real = crate::walk::canonical_path(link).unwrap_or(real_dir);
+            let what = format!("the linked directory {} resolves to {}, outside the repository it sits in", shown(link), shown(&real));
+            return Err(refused(what));
         }
     }
-    if !is_link(at) {
+    if !is_link(&abs) {
         return Ok(at.to_path_buf());
     }
-    let real = crate::walk::canonical_path(at).ok_or_else(|| {
-        format!("{}: a link that resolves to no file — refusing to write through it or replace it", path)
-    })?;
+    let Some(real) = crate::walk::canonical_path(&abs) else {
+        let named = std::fs::read_link(&abs).unwrap_or_default();
+        return Err(refused(format!("a link to {} that resolves to no file", shown(&named))));
+    };
     match root {
         Some(root) if real.starts_with(&root) => {}
-        _ => return Err(outside(&real, "a link resolving to")),
+        Some(_) => return Err(refused(format!("a link resolving to {}, outside the repository it sits in", shown(&real)))),
+        None => return Err(refused(format!("a link resolving to {}, and no repository holds the path", shown(&real)))),
     }
     if !std::fs::metadata(&real).is_ok_and(|m| m.is_file()) {
-        return Err(format!(
-            "{}: a link resolving to {}, which is no regular file — refusing to write through it or replace it",
-            path,
-            crate::walk::escaped_os(real.as_os_str())
-        ));
+        return Err(refused(format!("a link resolving to {}, which is no regular file", shown(&real))));
     }
     Ok(real)
+}
+
+// spec: gate-sdk/SPEC.md §lib/inject.sh — a path under a designated configuration root, read from where
+// that root resolves; one that climbs out of the root by `..` keeps its spelling
+fn from_designated_root(abs: PathBuf) -> PathBuf {
+    let Ok(Some(root)) = crate::walk::config_root() else { return abs };
+    let Some(real) = crate::walk::canonical_path(&root) else { return abs };
+    match abs.strip_prefix(&root).map(|tail| real.join(tail)) {
+        Ok(read) if crate::walk::folded_path(&read).starts_with(&real) => read,
+        _ => abs,
+    }
 }
 
 // spec: gate-sdk/SPEC.md §lib/inject.sh — a seed is an exclusive create: any entry at the path, a
@@ -909,13 +916,13 @@ mod tests {
         symlink("../outside", repo.join("profiles")).expect("cannot link");
         symlink("kept", repo.join("inner")).expect("cannot link");
         let at = |p: &str| crate::walk::child(&repo, p).display().to_string();
-        let err = target(&at("profiles/me.md")).expect_err("a linked directory escaping the repository was admitted");
+        let err = target(at("profiles/me.md")).expect_err("a linked directory escaping the repository was admitted");
         assert!(err.contains("outside the repository"), "{}", err);
         assert!(install_block(&at("profiles/me.md"), B, E, "new\n").is_err(), "a writer wrote through the linked directory");
         assert!(!dir.join("outside/me.md").exists(), "a file was written outside the repository");
-        assert!(target(&at("profiles/new/me.md")).is_err(), "a component not yet created escaped containment");
-        assert_eq!(target(&at("inner/me.md")).expect("an in-repo linked directory refused"), repo.join("inner/me.md"));
-        assert!(target(&at("fresh/sub/me.md")).is_ok(), "a directory not yet created refused");
+        assert!(target(at("profiles/new/me.md")).is_err(), "a component not yet created escaped containment");
+        assert_eq!(target(at("inner/me.md")).expect("an in-repo linked directory refused"), repo.join("inner/me.md"));
+        assert!(target(at("fresh/sub/me.md")).is_ok(), "a directory not yet created refused");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -222,7 +222,8 @@ if [[ "$(ls -l "$SANDBOX/ceiling.txt" | cut -c1-10)" != "$mode" ]]; then
     echo "  FAIL [lower-keeps-the-mode]: was $mode, is now:"; ls -l "$SANDBOX/ceiling.txt"; fails=$((fails + 1))
 fi
 rm -f "$SANDBOX/ceiling.txt"
-mkdir -p "$SANDBOX/kept"
+# A link is followed inside the repository that holds it, so the sandbox is one from here on.
+mkdir -p "$SANDBOX/kept" "$SANDBOX/.git"
 echo "9 a.md" >"$SANDBOX/kept/real.txt"
 ln -s kept/real.txt "$SANDBOX/ceiling.txt" 2>/dev/null
 if [[ -L "$SANDBOX/ceiling.txt" ]]; then

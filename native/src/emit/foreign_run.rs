@@ -1982,6 +1982,11 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
     let Ok(text) = std::fs::read_to_string(&session_path) else {
         return t.failed(&format!("no open session under {}", dir.display()));
     };
+    // spec: delegation-kit/SPEC.md §Resuming a session — the turn advances this file after it is paid
+    // for, so a link the rewrite refuses fails here
+    if let Err(e) = super::rewrite::resolved(&session_path) {
+        return t.failed(&format!("{} (GATE_SDK_TMP_DIR places the session)", e));
+    }
     let s = match Session::parse(&text) {
         Ok(s) => s,
         Err(e) => return t.failed(&format!("{} is unreadable: {}", session_path.display(), e)),
@@ -3735,6 +3740,25 @@ mod tests {
         let v = foreign_run(&cfg, &second);
         assert!(v.code == 2 && v.line.contains("key=second budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none") && v.line.contains("FAILED (budget: used=100%"), "{}", v.line);
         assert!(!walk::child(&r.foreign(), "second").exists(), "a paused open makes no run directory");
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a session file the rewrite would refuse fails the resume
+    // before the spawn, its turn and its report held
+    #[cfg(unix)]
+    #[test]
+    fn a_resume_refuses_a_linked_session_file_before_it_spawns() {
+        let r = Repo::new("linked-session");
+        let cfg = r.session_cfg(OPEN_STDOUT, RESUME_ECHO, MARKER, 60);
+        assert_eq!(foreign_run(&cfg, &r.args("s", false)).code, 0);
+        let (session, moved) = (r.run_dir().join("session.txt"), r.root.join("moved.txt"));
+        std::fs::rename(&session, &moved).expect("moved");
+        std::os::unix::fs::symlink(&moved, &session).expect("linked");
+        let held = r.read("session.txt");
+        let v = foreign_resume(&cfg, "prompt", "answer.md");
+        assert!(v.code == 2 && v.line.contains("exit=- wall_ms=-") && v.line.contains("a link resolving to"), "{}", v.line);
+        assert!(v.line.contains("GATE_SDK_TMP_DIR"), "{}", v.line);
+        assert_eq!(r.read("session.txt"), held);
+        assert!(!r.run_dir().join("report.1.txt").exists(), "the report was rotated");
     }
 
     // spec: delegation-kit/SPEC.md §Testing — a resumed turn ending FAILED hands over the session's

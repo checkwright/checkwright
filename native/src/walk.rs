@@ -1638,6 +1638,22 @@ fn fold_from(abs: &str, root: &str, seps: &[char]) -> String {
     format!("{}/{}", root, stack.join("/"))
 }
 
+// spec: gate-sdk/SPEC.md §lib/inject.sh — a path with its `.` and `..` components folded by spelling,
+// its bytes kept
+pub fn folded_path(at: &Path) -> PathBuf {
+    let mut folded = PathBuf::new();
+    for c in at.components() {
+        match c {
+            std::path::Component::ParentDir => {
+                folded.pop();
+            }
+            std::path::Component::CurDir => {}
+            c => folded.push(c),
+        }
+    }
+    folded
+}
+
 // spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — the containment
 // primitive's single owner: segments split on either separator, so a `\`-spelled operand answers
 // as a `/`-spelled one does and a trailing separator on either side is immaterial

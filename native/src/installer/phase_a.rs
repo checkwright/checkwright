@@ -3,7 +3,7 @@
 // kit roots differs, and each caller spells its own failures
 use super::recipe;
 use crate::walk;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 // spec: gate-sdk/SPEC.md §upgrade-smoke — phase A, step 2 of 3: a stem the new kits template only as
 // `.knobs` has its shell spellings deleted, because the regen reads knob values and the loader
@@ -57,27 +57,13 @@ pub fn within(clone: &Path, p: &str) -> Option<PathBuf> {
             at = PathBuf::from(walk::physical_against(at.parent()?.to_str()?, target.to_str()?));
             continue;
         }
-        let folded = fold(&at);
+        let folded = walk::folded_path(&at);
         if folded == at {
             return (at.starts_with(&root) && at != root).then_some(at);
         }
         at = PathBuf::from(walk::physical_against(root.to_str()?, folded.to_str()?));
     }
     None
-}
-
-fn fold(at: &Path) -> PathBuf {
-    let mut folded = PathBuf::new();
-    for c in at.components() {
-        match c {
-            Component::ParentDir => {
-                folded.pop();
-            }
-            Component::CurDir => {}
-            c => folded.push(c),
-        }
-    }
-    folded
 }
 
 // spec: installer/SPEC.md §impact — the link and fold steps a path may take before it settles,
