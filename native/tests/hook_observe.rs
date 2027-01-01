@@ -99,28 +99,24 @@ fn an_observed_turn_end_logs_its_would_be_decision_and_allows() {
     assert!(l[1].contains("would=none status=0 reason=-"), "{}", l[1]);
 }
 
-// spec: gate-sdk/SPEC.md §The harness-integration arm — the child carries the observe mark, so an
-// observed session-context leaves a stale scratch path the enforcing run then takes
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the child carries the observe mark the sweep
+// reads, witnessed by a brief command's own environment since no test can age a path's arrival; the
+// crate's own test holds what the mark keeps
 #[cfg(unix)]
 #[test]
-fn an_observed_session_context_sweeps_no_scratch() {
+fn an_observed_session_context_carries_the_mark_its_sweep_reads() {
     let s = Scratch::new("sweep");
     let repo = s.at("repo");
-    std::fs::create_dir_all(repo.join(".tmp")).expect("scratch root");
-    let aged = repo.join(".tmp/aged.txt");
-    std::fs::write(&aged, "x").expect("scratch file");
-    let touched = common::command("touch").args(["-t", "200001010000"]).arg(&aged).status().expect("touch must be spawnable");
-    assert!(touched.success(), "touch could not age {}", aged.display());
+    std::fs::write(repo.join("mark.sh"), "printf '<%s>' \"$CHECKWRIGHT_HOOK_OBSERVED\" >>mark.txt\n").expect("the brief command");
+    std::fs::write(repo.join("witness.knobs"), "CONTEXT_KIT_BRIEF_COMMANDS[] = sh mark.sh\n").expect("the knob file");
     let mut env = log_env(&s);
-    env.push(("CONTEXT_KIT_SWEEP_HORIZON_HOURS", "1".to_string()));
-    env.push(("GATE_SDK_TMP_DIR", ".tmp".to_string()));
+    env.push(("CONTEXT_KIT_KNOB_FILE", "witness.knobs".to_string()));
     let start = r#"{"session_id":"s-3","hook_event_name":"SessionStart"}"#;
     silent(&fire(&s, &repo, &["session-context", "--observe"], &env, start), "observed");
-    assert!(aged.is_file(), "an observed session-context swept the scratch dir");
     assert!(lines(&s)[0].contains("member=session-context event=SessionStart session=s-3"), "{:?}", lines(&s));
     let f = fire(&s, &repo, &["session-context"], &env, start);
-    assert!(f.stdout.contains("Tidied 1 stale scratch path(s)"), "{}", f.stdout);
-    assert!(!aged.exists(), "the enforcing run kept the stale path, so the trial proved nothing");
+    let marks = std::fs::read_to_string(repo.join("mark.txt")).expect("the brief command never ran");
+    assert_eq!(marks, "<1><>", "the observed child, then the enforcing run: {} {}", f.stdout, f.stderr);
 }
 
 // spec: gate-sdk/SPEC.md §The harness-integration arm — a fork dispatch the guard blocks outright is

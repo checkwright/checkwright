@@ -201,6 +201,53 @@ out="$(run_enter "$hl" scope)"; rc=$?
 [[ "$rc" -eq 0 ]] || note headingless-entry "want exit 0, got $rc -- $out"
 grep -qF '## late' <<<"$out" || note headingless-advisory "a heading-less journal whose last line is not the mark raised no advisory: $out"
 
+# --- a scratch setting that names a project is refused before anything is deleted or stamped ---
+# spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — every value is an absolute path inside this sandbox, so a build that does delete reaches nothing else
+inventory() { ( cd "$1" && find . -type f | sort | while IFS= read -r f; do cksum "$f"; done ); }
+enter_with() {  # $1=the tree  $2=the scratch setting, rest = argv
+    local sb="$1" tmp="$2"; shift 2
+    ( cd "$sb" && gate_env LIFECYCLE_KIT_KNOB_FILE="$sb/lifecycle-config.knobs" GATE_SDK_TMP_DIR="$tmp" \
+                           LIFECYCLE_KIT_SESSION_ID=deadbeef01 \
+        && gate_arm_run --enter-stage "$@" 2>&1 )
+}
+refused() {  # $1=label  $2=the tree  $3=the scratch setting  $4=what the refusal says of it, rest = argv
+    local label="$1" sb="$2" tmp="$3" why="$4" before out rc; shift 4
+    [[ "$tmp" == "$SANDBOX"/?* && "$sb" == "$SANDBOX"/?* ]] || { note "$label-setup" "outside the sandbox: $tmp"; return; }
+    before="$(inventory "$SANDBOX/guard")"
+    out="$(enter_with "$sb" "$tmp" "$@")"; rc=$?
+    [[ "$rc" -eq 2 ]] || note "$label-status" "want exit 2, got $rc -- $out"
+    grep -qF 'GATE_SDK_TMP_DIR' <<<"$out" || note "$label-knob" "the refusal does not name the knob: $out"
+    grep -qF "$why" <<<"$out" || note "$label-reason" "want '$why' in: $out"
+    [[ "$(inventory "$SANDBOX/guard")" == "$before" ]] || note "$label-kept" "the refused entry changed the tree"
+}
+tree() {  # $1=label; prints a fresh project one level down inside its own parent
+    local up="$SANDBOX/guard/$1"
+    rm -rf "$SANDBOX/guard"
+    mkdir -p "$up/project"
+    seed "$up/project"
+    git init -q "$up/project"
+    printf '%s\n' "$up/project"
+}
+p="$(tree root)";   refused wipe-root "$p" "$p" 'the working directory' scope
+p="$(tree above)";  refused wipe-above "$p" "${p%/*}" 'the working directory' scope
+p="$(tree sim)";    refused wipe-simulate "$p" "$p" 'the working directory' --simulate scope
+p="$(tree state)";  refused wipe-state "$p" "$p/.workflow" 'holds' scope
+p="$(tree gitdir)"; refused wipe-gitdir "$p" "$p/.git" '.git' scope
+p="$(tree other)"
+mkdir -p "${p%/*}/other"
+printf 'gitdir: elsewhere\n' >"${p%/*}/other/.git"
+printf 'unsaved\n' >"${p%/*}/other/work.txt"
+refused wipe-other-checkout "$p" "${p%/*}/other" '.git' scope
+p="$(tree link)"
+ln -s "$p" "${p%/*}/link" 2>/dev/null
+if [[ -L "${p%/*}/link" ]]; then refused wipe-link "$p" "${p%/*}/link" 'the working directory' scope; fi
+
+p="$(tree outside)"
+mkdir -p "${p%/*}/shared"
+printf 'stale\n' >"${p%/*}/shared/doomed.log"
+out="$(enter_with "$p" "${p%/*}/shared" scope)"; rc=$?
+[[ "$rc" -eq 0 && ! -e "${p%/*}/shared/doomed.log" ]] || note wipe-outside "a scratch directory outside the work tree was not wiped, exit $rc -- $out"
+
 [[ "$fails" -eq 0 ]] || { echo "boundary-scratch-wipe.test: $fails assertion(s) failed"; exit 1; }
 echo "boundary-scratch-wipe.test: clean (boundary wipe keeps .gitkeep, the lead journal and every child a PRESERVE name or glob matches at the scratch root with a spared directory whole, deletes nested keep-names, reports the wiped set by immediate child, announces an undisposed prior segment without blocking, names the directions it left open and exempts the live one, and leaves non-boundary entries untouched)"
 exit 0

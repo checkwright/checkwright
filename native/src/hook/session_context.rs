@@ -4,7 +4,7 @@ use crate::emit::clear_verdict::{self, Posture};
 use crate::emit::handover_note;
 use crate::hook::{self, agent_context, binding, carry, Payload};
 use crate::knobs::dead_path;
-use crate::{proc, programs, walk};
+use crate::{evidence, proc, programs, walk};
 use serde_json::Value;
 use std::path::Path;
 
@@ -35,6 +35,7 @@ pub const KNOBS: &[&str] = &[
     clear_verdict::STATE_COMMANDS_KNOB,
     handover_note::NOTES_KNOB,
     "GATE_SDK_TMP_DIR",
+    "GATE_SDK_QUEUE_FILE",
     "GATE_SDK_NATIVE_BIN",
 ];
 
@@ -59,6 +60,7 @@ struct Knobs {
     posture: Posture,
     verdict: clear_verdict::Knobs,
     tmp_dir: String,
+    queue_file: String,
     door: String,
 }
 
@@ -81,6 +83,7 @@ fn knobs() -> Result<Knobs, String> {
         posture: Posture::parse(&walk::knob_scalar(clear_verdict::POSTURE_KNOB)?)?,
         verdict: clear_verdict::knobs()?,
         tmp_dir: walk::knob_scalar("GATE_SDK_TMP_DIR")?,
+        queue_file: walk::knob_scalar("GATE_SDK_QUEUE_FILE")?,
         door: crate::gates::door_spelling(&hook::at_project(&walk::knob_scalar("GATE_SDK_NATIVE_BIN")?)),
     })
 }
@@ -696,12 +699,32 @@ fn memory_backstop() -> String {
     }
 }
 
+// spec: context-kit/SPEC.md §The session-context hook — when a path came to stand where it is: a copy
+// keeps its source's modified time, and neither of these moves with it
+#[cfg(unix)]
+fn arrived(m: &std::fs::Metadata) -> Option<std::time::SystemTime> {
+    use std::os::unix::fs::MetadataExt;
+    std::time::UNIX_EPOCH.checked_add(std::time::Duration::from_secs(u64::try_from(m.ctime()).ok()?))
+}
+
+#[cfg(not(unix))]
+fn arrived(m: &std::fs::Metadata) -> Option<std::time::SystemTime> {
+    m.created().ok()
+}
+
 fn stale(path: &Path, now: std::time::SystemTime, horizon: u64) -> bool {
     path.symlink_metadata()
-        .and_then(|m| m.modified())
         .ok()
+        .and_then(|m| m.modified().ok().max(arrived(&m)))
         .and_then(|t| now.duration_since(t).ok())
         .is_some_and(|age| age.as_secs() > horizon)
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — a run record whose process lives, or whose
+// process cannot be read, outlives the horizon
+fn live_record(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e == "run")
+        && matches!(evidence::lock_read(path), evidence::LockRead::Held { pid, .. } if !matches!(evidence::pid_alive(&pid), Ok(false)))
 }
 
 struct Spare<'a> {
@@ -730,7 +753,7 @@ fn sweep_dir(dir: &Path, root: bool, now: std::time::SystemTime, horizon: u64, s
             if old && std::fs::remove_dir(&path).is_ok() {
                 swept += 1;
             }
-        } else if old && std::fs::remove_file(&path).is_ok() {
+        } else if old && !live_record(&path) && std::fs::remove_file(&path).is_ok() {
             swept += 1;
         }
     }
@@ -749,9 +772,15 @@ fn sweep(k: &Knobs, observed: bool, now: std::time::SystemTime) -> String {
     let mut lines: Vec<String> = Vec::new();
     if !observed && Path::new(&root).is_dir() {
         let spare = Spare { keep: &keep, marker: &marker };
-        match sweep_dir(Path::new(&root), true, now, horizon, &spare) {
-            0 => {}
-            n => lines.push(format!("Tidied {} stale scratch path(s) from {}/.", n, k.tmp_dir)),
+        match walk::sweep_bar(&here, &k.tmp_dir, &[&k.state_file, &k.queue_file]) {
+            Some(why) => lines.push(format!(
+                "scratch sweep skipped: GATE_SDK_TMP_DIR is '{}', which {} — name a directory that holds scratch alone",
+                k.tmp_dir, why
+            )),
+            None => match sweep_dir(Path::new(&root), true, now, horizon, &spare) {
+                0 => {}
+                n => lines.push(format!("Tidied {} stale scratch path(s) from {}/.", n, k.tmp_dir)),
+            },
         }
     }
     for e in k.keep.iter().filter(|e| e.contains('/')) {
@@ -895,6 +924,71 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    fn scratch_for_sweep(name: &str) -> (crate::scratch::Scratch, Knobs) {
+        let dir = crate::scratch::temp(format!("cw-session-{}-{}", name, std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch dir");
+        let k = Knobs { tmp_dir: dir.display().to_string(), ..knobs_for_test("", "") };
+        (dir, k)
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — a path that arrived inside the horizon is
+    // kept whatever modified time it carries, and goes once its arrival is past the horizon too
+    #[test]
+    fn a_recent_arrival_with_an_old_modified_time_is_kept() {
+        let _knobs = crate::knobenv::lock();
+        let (dir, k) = scratch_for_sweep("arrival");
+        let copied = dir.join("copied.txt");
+        std::fs::write(&copied, "x").expect("scratch file");
+        let now = std::time::SystemTime::now();
+        let old = now - std::time::Duration::from_secs(10 * 86400);
+        std::fs::File::options().write(true).open(&copied).and_then(|f| f.set_modified(old)).expect("an old modified time");
+        assert_eq!(sweep(&k, false, now), "");
+        assert!(copied.is_file(), "a fresh copy was swept on its source's date");
+        assert!(sweep(&k, false, now + std::time::Duration::from_secs(3600 + 60)).starts_with("Tidied 1 stale"));
+        assert!(!copied.exists());
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — a run record of a live process is kept at
+    // any age; a dead process's record and one no reader parses go as any stale path does
+    #[test]
+    fn a_live_producers_run_record_outlives_the_horizon() {
+        let _knobs = crate::knobenv::lock();
+        let (dir, k) = scratch_for_sweep("record");
+        let mut child = std::process::Command::new("git")
+            .args(["hash-object", "--stdin"])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .expect("a live child");
+        let record = format!("pid={} run=live\ntree=none\n", child.id());
+        std::fs::write(dir.join("live.run"), &record).expect("record");
+        std::fs::write(dir.join("unread.run"), "no record\n").expect("record");
+        let later = std::time::SystemTime::now() + std::time::Duration::from_secs(3600 + 60);
+        let first = sweep(&k, false, later);
+        let kept = dir.join("live.run").is_file();
+        drop(child.stdin.take());
+        child.wait().expect("the child ends");
+        assert!(kept, "a live producer's record was swept: {}", first);
+        assert!(first.starts_with("Tidied 1 stale") && !dir.join("unread.run").exists(), "{}", first);
+        assert!(sweep(&k, false, later).starts_with("Tidied 1 stale"));
+        assert!(!dir.join("live.run").exists());
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a scratch directory holding a .git entry is
+    // another checkout: the step names it in one line and sweeps nothing
+    #[test]
+    fn a_scratch_directory_that_is_a_checkout_is_named_and_kept() {
+        let _knobs = crate::knobenv::lock();
+        let (dir, k) = scratch_for_sweep("checkout");
+        std::fs::write(dir.join(".git"), "gitdir: elsewhere\n").expect("a .git file");
+        std::fs::write(dir.join("aged.txt"), "x").expect("scratch file");
+        let later = std::time::SystemTime::now() + std::time::Duration::from_secs(3600 + 60);
+        let out = sweep(&k, false, later);
+        assert!(dir.join("aged.txt").is_file() && dir.join(".git").is_file(), "{}", out);
+        assert!(out.starts_with("scratch sweep skipped: GATE_SDK_TMP_DIR is '") && out.contains(".git") && out.trim_end().lines().count() == 1, "{}", out);
+    }
+
     fn knobs_for_test(mark: &str, footer_file: &str) -> Knobs {
         Knobs {
             state_file: String::new(),
@@ -914,6 +1008,7 @@ mod tests {
             posture: Posture::Off,
             verdict: clear_verdict::Knobs::default(),
             tmp_dir: String::new(),
+            queue_file: String::new(),
             door: "./gates".to_string(),
         }
     }

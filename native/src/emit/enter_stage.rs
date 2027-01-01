@@ -863,6 +863,21 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
         cur_iter.clone()
     };
 
+    // spec: lifecycle-kit/SPEC.md §The state machine — a boundary whose scratch directory is no scratch
+    // directory is refused ahead of every write, a simulated one alike
+    if first {
+        let here = walk::cwd().map_err(Fault::tool)?;
+        if let Some(why) = walk::sweep_bar(&here, &c.tmpdir, &[&c.queue, &c.state]) {
+            eprintln!(
+                "enter-stage: GATE_SDK_TMP_DIR is '{}', which {} — the boundary empties that directory, \
+                 so nothing was deleted or stamped.\n  help: name a directory that holds scratch alone, \
+                 such as .tmp",
+                c.tmpdir, why
+            );
+            return Ok(exit::REFUSED);
+        }
+    }
+
     // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the session id is derived **in process**:
     // after the port this arm sits behind the front-end that cds to the git toplevel, so the cwd
     // source 3 slugs is the project directory the harness keys transcripts on.

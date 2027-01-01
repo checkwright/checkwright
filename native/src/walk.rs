@@ -1230,6 +1230,36 @@ fn dirs_in(here: &str, out: &str) -> Option<(String, String, Option<String>)> {
     Some((git_dir, common, lines.next().flatten()))
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — what makes `dir` no scratch directory for a sweep
+// run at `here`, each side by its resolved path, or `None` where a sweep may run; `files` are the
+// project's own, held by what each resolves to and by the directory it is named in
+pub fn sweep_bar(here: &str, dir: &str, files: &[&str]) -> Option<String> {
+    let named = abs_against(here, dir);
+    let Some(at) = canonical_path(&named) else {
+        return Path::new(&named).is_dir().then(|| "does not resolve".to_string());
+    };
+    let holds = |p: &Path| canonical_path(p).is_some_and(|p| p.starts_with(&at));
+    if let Some(live) = [Some(here.to_string()), cwd().ok()].into_iter().flatten().find(|d| holds(Path::new(d))) {
+        return Some(format!("is or holds the working directory {}", live));
+    }
+    if at.join(".git").symlink_metadata().is_ok() {
+        return Some("holds a .git entry, so it is a checkout".to_string());
+    }
+    if let Some((git_dir, common, top)) = git_dirs(here, true) {
+        if let Some(d) = [top, Some(common), Some(git_dir)].into_iter().flatten().find(|d| holds(Path::new(d))) {
+            return Some(format!("is or holds this project's {}", d));
+        }
+    }
+    files
+        .iter()
+        .filter(|f| !f.is_empty())
+        .find(|f| {
+            let p = PathBuf::from(abs_against(here, f));
+            holds(&p) || p.parent().is_some_and(holds)
+        })
+        .map(|f| format!("holds the project file {}", f))
+}
+
 // spec: gate-sdk/SPEC.md §install-hooks — whether the working directory is a linked worktree of a
 // clone that has a main checkout, and that checkout's root where git records it; a bare clone has none
 pub fn linked_checkout() -> Option<Option<String>> {
@@ -3608,6 +3638,49 @@ mod tests {
         assert_eq!(top(&at("a"), &["absent", ".."]), None);
         assert_eq!(top(&at("a/.git"), &[]), None, "a git dir has no work tree");
         assert_eq!(top(&root, &[]), None, "outside any repository");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a sweep is barred from each directory that
+    // holds the project or is a checkout, and runs in one inside the tree or beside it
+    #[test]
+    fn a_sweep_is_barred_from_what_holds_the_project() {
+        let _knobs = crate::knobenv::lock();
+        let base = crate::scratch::temp(format!("walk-sweep-bar-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        for d in ["p/sub", "p/state", "p/.tmp", "p/.git/scratch", "beside", "other", "clone/.git"] {
+            std::fs::create_dir_all(base.join(d)).expect("scratch");
+        }
+        let root = physical(&base.display().to_string()).expect("the scratch resolves");
+        let at = |p: &str| format!("{}/{}", root, p);
+        let c = crate::proc::run(&programs::GIT, &["init", "-q", &at("p")]).expect("git spawns");
+        assert_eq!(c.code(), Some(0));
+        std::fs::write(at("other/.git"), "gitdir: elsewhere\n").expect("a .git file");
+        let files = ["state/STATE.txt", "QUEUE.md", ""];
+        let bar = |here: &str, dir: &str| sweep_bar(&at(here), dir, &files);
+        for (here, dir, why) in [
+            ("p", ".", "working directory"),
+            ("p", "./", "working directory"),
+            ("p", "sub/..", "working directory"),
+            ("p", "..", "working directory"),
+            ("p/sub", "..", "working directory"),
+            ("p", "/", "working directory"),
+            ("p", "state", "project file state/STATE.txt"),
+            ("p", ".git", "this project's"),
+            ("p", "../other", ".git entry"),
+            ("p", "../clone", ".git entry"),
+        ] {
+            let got = bar(here, dir).unwrap_or_default();
+            assert!(got.contains(why), "{} from {}: {:?}", dir, here, got);
+        }
+        for dir in [".tmp", "../beside", ".git/scratch", "absent", &at("beside")] {
+            assert_eq!(bar("p", dir), None, "{}", dir);
+        }
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(at("p"), at("link")).expect("a symlink");
+            assert!(bar("p", "../link").is_some_and(|w| w.contains("working directory")));
+        }
         let _ = std::fs::remove_dir_all(&base);
     }
 

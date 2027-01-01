@@ -108,10 +108,11 @@ knobs 'git rev-parse --sq-quote stage-rules-ran'
     printf 'CONTEXT_KIT_CARRY_ROLES[Main] = main\nCONTEXT_KIT_CARRY_ROLES[Every] = agent\nCONTEXT_KIT_CARRY_ROLES[Review] = agent:review\n'
     printf 'CONTEXT_KIT_AGENT_COMMANDS[] = git rev-parse --sq-quote agent-command-ran\n'
     printf 'CONTEXT_KIT_SWEEP_HORIZON_HOURS = 1\n'
+    printf 'CONTEXT_KIT_SWEEP_PRESERVE[] = nested/name\n'
 } >>"$repo/witness.knobs"
 mkdir -p "$repo/.tmp"
-printf 'stale\n' >"$repo/.tmp/stale.txt"
-touch -t 200001010000 "$repo/.tmp/stale.txt"
+# spec: context-kit/SPEC.md §The session-context hook — a shell cannot age a file's arrival, so the sweep is witnessed by the keep-list line it alone prints; the crate's own tests hold what it removes
+swept="sweep keep-list entry 'nested/name' spares nothing"
 
 child="$(fed ',"agent_id":"a1","agent_type":"review"')"
 got="$(grep -oE "$live|every-agent-rule|review-agent-rule|agent-command-ran" <<<"$child" | tr '\n' '|')"
@@ -119,7 +120,7 @@ got="$(grep -oE "$live|every-agent-rule|review-agent-rule|agent-command-ran" <<<
 for absent in "$queue" main-only-rule brief-command-ran brief-nonzero-ran stage-rules-ran '───'; do
     grep -qF -- "$absent" <<<"$child" && note child-absent "a dispatched agent was given the session's '$absent': $child"
 done
-[[ -e "$repo/.tmp/stale.txt" ]] || note child-sweep "a dispatched agent's compaction swept the session's scratch"
+grep -qF "$swept" <<<"$child" && note child-sweep "a dispatched agent's compaction swept the session's scratch: $child"
 
 printf 'lead parent01\n' >"$repo/.tmp/session-role"
 [[ "$(fed ',"agent_id":"a1","agent_type":"review"')" == "$child" ]] || note child-role "a session-role marker naming the parent's session changed the agent's brief"
@@ -137,14 +138,12 @@ grep -qF 'every-agent-rule' <<<"$out" || note child-other-type "another type los
 grep -qF 'review-agent-rule' <<<"$out" && note child-other-type "another type was given the review rule: $out"
 
 for main in ',"agent_type":"review"' ',"agent_id":null,"agent_type":"review"'; do
-    touch -t 200001010000 "$repo/.tmp/stale.txt"
     out="$(fed "$main")"
     for want in "$queue" "$live" main-only-rule brief-command-ran stage-rules-ran; do
         grep -qF -- "$want" <<<"$out" || note main-brief "a payload naming no child ($main) lost the session brief's '$want': $out"
     done
     grep -qF 'every-agent-rule' <<<"$out" && note main-brief "a payload naming no child ($main) was given an agent rule: $out"
-    [[ -e "$repo/.tmp/stale.txt" ]] && note main-sweep "a payload naming no child ($main) did not sweep, so the agent's unswept scratch proves nothing"
-    printf 'stale\n' >"$repo/.tmp/stale.txt"
+    grep -qF "$swept" <<<"$out" || note main-sweep "a payload naming no child ($main) did not sweep, so the agent's unswept scratch proves nothing: $out"
 done
 
 knobs 'git rev-parse --sq-quote stage-rules-ran'
@@ -171,6 +170,22 @@ typed '@ghost'
 out="$(start ghost)"; rc=$?
 [[ "$rc" -eq 0 && "$out" != *typed-command-ran* ]] || note start-declined "want exit 0 and no brief from a selector with no command, got $rc -- $out"
 grep -qF 'a selector has no command after it' "$SANDBOX/stderr.txt" || grep -qF 'a selector has no command after it' <<<"$out" || note start-refusal "the selector with no command is not named: $out"
+
+# 7. a scratch setting that names a project is named in one line, and nothing under it is swept
+# spec: context-kit/SPEC.md §The session-context hook — every value is an absolute path inside this sandbox, so a build that does sweep reaches nothing else
+held="$SANDBOX/held/project"
+mkdir -p "$held"
+git init -q "$held"
+printf 'CONTEXT_KIT_STATE_FILE = state.txt\nCONTEXT_KIT_SWEEP_HORIZON_HOURS = 1\n' >"$held/witness.knobs"
+printf 'the work\n' >"$held/work.txt"
+find "$held" -type f -exec touch -t 200001010000 {} +
+inventory() { find "$SANDBOX/held" | sort; }
+before="$(inventory)"
+for tmp in "$held" "${held%/*}" "$held/.git"; do
+    out="$( ( cd "$held" && GATE_SDK_TMP_DIR="$tmp" CONTEXT_KIT_KNOB_FILE=witness.knobs bash "$GATE_SDK_ROOT/bin/run-gates.sh" --hook session-context </dev/null 2>"$SANDBOX/stderr.txt" ) | tr -d '\r' )"
+    [[ "$(grep -cF 'scratch sweep skipped: GATE_SDK_TMP_DIR' <<<"$out")" -eq 1 ]] || note held-line "the setting ${tmp#"$SANDBOX"} is not named in one line: $out"
+    [[ "$(inventory)" == "$before" ]] || note held-kept "the setting ${tmp#"$SANDBOX"} let the sweep take files"
+done
 
 [[ "$fails" -eq 0 ]] || { echo "session-context-spawn.test: $fails assertion(s) failed; the last run's stderr: $(cat "$SANDBOX/stderr.txt" 2>/dev/null)"; exit 1; }
 echo "session-context-spawn.test: clean (a configured program is started with no shell: a brief command prints whatever status it exits and is silent when it cannot be started, the stage-rules program takes the stage last, and one that cannot be started is reported at 127 with the hook exiting 0; a brief over its budget folds the env profile to one line; a work clone whose marker designates a project briefs the project's cursor and footer, its commands run there; a compaction inside a dispatched agent prints the live-state line and that agent's rules and commands alone, whatever the session-role marker names, sweeps nothing and prints nothing where nothing is configured, while a child type with no child id gets the session brief; a selector gives a command to the types it names alone, the load report rows the type only a selector names, and a selector with no command is declined)"
