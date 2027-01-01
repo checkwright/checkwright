@@ -1046,6 +1046,13 @@ pub fn pid_alive(pid: &str) -> Result<bool, PidProbe> {
     pid_held_through(pid).map(|leg| leg.is_some())
 }
 
+// spec: evidence-kit/SPEC.md §The producer-liveness lock — a run record whose process lives, or cannot
+// be read, which neither sweep of the scratch directory takes
+pub fn live_record(path: &std::path::Path) -> bool {
+    path.extension().is_some_and(|e| e == "run")
+        && matches!(lock_read(path), LockRead::Held { pid, .. } if !matches!(pid_alive(&pid), Ok(false)))
+}
+
 // spec: evidence-kit/SPEC.md §The producer-liveness lock — the same predicate, naming the leg that
 // answered held for the one reader that prints it
 pub fn pid_held_through(pid: &str) -> Result<Option<&'static str>, PidProbe> {

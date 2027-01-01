@@ -444,6 +444,21 @@ const CORPUS: &[Case] = &[
         "./from-tracked/gates",
     ),
     absent(
+        "GATE_SDK_NATIVE_BIN from a tracked knob file opening with a byte-order mark, its lines CRLF",
+        &[],
+        &[(TRACKED, "\u{feff}GATE_SDK_NATIVE_BIN = from-tracked/gates \r\nGATE_SDK_GATES_DIR = scripts\r\n")],
+        "but ./from-tracked/gates is absent",
+    ),
+    absent(
+        "GATE_SDK_NATIVE_BIN empty in a CRLF overlay, falling through to a CRLF tracked file",
+        &[],
+        &[
+            (LOCAL, "# local\r\n\r\nGATE_SDK_NATIVE_BIN =\r\n"),
+            (TRACKED, "# tracked\r\n\r\nGATE_SDK_NATIVE_BIN = from-tracked/gates\r\n"),
+        ],
+        "but ./from-tracked/gates is absent",
+    ),
+    absent(
         "GATE_SDK_NATIVE_BIN from a GATE_SDK_KNOB_FILE override",
         &[("GATE_SDK_KNOB_FILE", "alt.knobs")],
         &[

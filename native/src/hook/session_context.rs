@@ -6,7 +6,7 @@ use crate::hook::{self, agent_context, binding, carry, Payload};
 use crate::knobs::dead_path;
 use crate::{evidence, proc, programs, walk};
 use serde_json::Value;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub const NAME: &str = "session-context";
 
@@ -422,7 +422,7 @@ fn gather(k: &Knobs, payload: Option<&Value>) -> Gathered {
         commands,
         nudge,
         backstop: memory_backstop(),
-        sweep: (!metered).then(|| sweep(k, hook::observed(), std::time::SystemTime::now())),
+        sweep: (!metered).then(|| sweep(k, std::time::SystemTime::now())),
         footer: footer(k),
         rules,
         profile: profile.flatten(),
@@ -720,13 +720,6 @@ fn stale(path: &Path, now: std::time::SystemTime, horizon: u64) -> bool {
         .is_some_and(|age| age.as_secs() > horizon)
 }
 
-// spec: context-kit/SPEC.md §The session-context hook — a run record whose process lives, or whose
-// process cannot be read, outlives the horizon
-fn live_record(path: &Path) -> bool {
-    path.extension().is_some_and(|e| e == "run")
-        && matches!(evidence::lock_read(path), evidence::LockRead::Held { pid, .. } if !matches!(evidence::pid_alive(&pid), Ok(false)))
-}
-
 struct Spare<'a> {
     keep: &'a [String],
     marker: &'a str,
@@ -753,7 +746,7 @@ fn sweep_dir(dir: &Path, root: bool, now: std::time::SystemTime, horizon: u64, s
             if old && std::fs::remove_dir(&path).is_ok() {
                 swept += 1;
             }
-        } else if old && !live_record(&path) && std::fs::remove_file(&path).is_ok() {
+        } else if old && !evidence::live_record(&path) && std::fs::remove_file(&path).is_ok() {
             swept += 1;
         }
     }
@@ -763,21 +756,24 @@ fn sweep_dir(dir: &Path, root: bool, now: std::time::SystemTime, horizon: u64, s
 // spec: context-kit/SPEC.md §The session-context hook — the scratch dir and the marker resolve against
 // the toplevel the member runs at, or the project it follows away from its own, so the marker match
 // compares whole paths; an observed run deletes nothing (gate-sdk/SPEC.md §The harness-integration arm)
-fn sweep(k: &Knobs, observed: bool, now: std::time::SystemTime) -> String {
+fn sweep(k: &Knobs, now: std::time::SystemTime) -> String {
     let Some(horizon) = k.horizon else { return String::new() };
     let Some(here) = hook::away_root().or_else(|| walk::cwd().ok()) else { return String::new() };
-    let root = walk::abs_against(&here, &k.tmp_dir);
-    let marker = walk::abs_against(&here, &k.role_file);
+    let named = PathBuf::from(walk::abs_against(&here, &k.role_file));
+    let marker = named.parent().zip(named.file_name()).map_or_else(String::new, |(dir, leaf)| {
+        let dir = walk::physical_against(&here, &dir.to_string_lossy());
+        walk::normalize_abs(&walk::child(Path::new(&dir), &leaf.to_string_lossy()).to_string_lossy())
+    });
     let keep: Vec<String> = k.keep.iter().filter(|e| !e.contains('/')).cloned().collect();
     let mut lines: Vec<String> = Vec::new();
-    if !observed && Path::new(&root).is_dir() {
+    if !hook::observed() {
         let spare = Spare { keep: &keep, marker: &marker };
-        match walk::sweep_bar(&here, &k.tmp_dir, &[&k.state_file, &k.queue_file]) {
-            Some(why) => lines.push(format!(
+        match walk::sweep_root(&here, &k.tmp_dir, &[&k.state_file, &k.queue_file]) {
+            Err(why) => lines.push(format!(
                 "scratch sweep skipped: GATE_SDK_TMP_DIR is '{}', which {} — name a directory that holds scratch alone",
                 k.tmp_dir, why
             )),
-            None => match sweep_dir(Path::new(&root), true, now, horizon, &spare) {
+            Ok(root) => match root.map_or(0, |r| sweep_dir(&r, true, now, horizon, &spare)) {
                 0 => {}
                 n => lines.push(format!("Tidied {} stale scratch path(s) from {}/.", n, k.tmp_dir)),
             },
@@ -901,7 +897,7 @@ mod tests {
             keep: Vec::new(),
             ..knobs_for_test("", "")
         };
-        assert_eq!(sweep(&k, false, later), "");
+        assert_eq!(sweep(&k, later), "");
         assert!(dir.join("aged.txt").is_file());
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -910,16 +906,19 @@ mod tests {
     // stale path the enforcing run takes survives the trial
     #[test]
     fn an_observed_run_sweeps_nothing() {
-        let _knobs = crate::knobenv::lock();
+        let env = crate::knobenv::lock();
         let dir = crate::scratch::temp(format!("cw-session-observed-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch dir");
         std::fs::write(dir.join("aged.txt"), "x").expect("scratch file");
         let k = Knobs { horizon: Some(3600), tmp_dir: dir.display().to_string(), ..knobs_for_test("", "") };
         let later = std::time::SystemTime::now() + std::time::Duration::from_secs(3600 + 60);
-        assert_eq!(sweep(&k, true, later), "");
+        env.set(hook::OBSERVED_VAR, "1");
+        let trial = sweep(&k, later);
+        env.remove(hook::OBSERVED_VAR);
+        assert_eq!(trial, "");
         assert!(dir.join("aged.txt").is_file());
-        assert!(sweep(&k, false, later).starts_with("Tidied 1 stale scratch path(s)"));
+        assert!(sweep(&k, later).starts_with("Tidied 1 stale scratch path(s)"));
         assert!(!dir.join("aged.txt").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -943,9 +942,9 @@ mod tests {
         let now = std::time::SystemTime::now();
         let old = now - std::time::Duration::from_secs(10 * 86400);
         std::fs::File::options().write(true).open(&copied).and_then(|f| f.set_modified(old)).expect("an old modified time");
-        assert_eq!(sweep(&k, false, now), "");
+        assert_eq!(sweep(&k, now), "");
         assert!(copied.is_file(), "a fresh copy was swept on its source's date");
-        assert!(sweep(&k, false, now + std::time::Duration::from_secs(3600 + 60)).starts_with("Tidied 1 stale"));
+        assert!(sweep(&k, now + std::time::Duration::from_secs(3600 + 60)).starts_with("Tidied 1 stale"));
         assert!(!copied.exists());
     }
 
@@ -965,13 +964,13 @@ mod tests {
         std::fs::write(dir.join("live.run"), &record).expect("record");
         std::fs::write(dir.join("unread.run"), "no record\n").expect("record");
         let later = std::time::SystemTime::now() + std::time::Duration::from_secs(3600 + 60);
-        let first = sweep(&k, false, later);
+        let first = sweep(&k, later);
         let kept = dir.join("live.run").is_file();
         drop(child.stdin.take());
         child.wait().expect("the child ends");
         assert!(kept, "a live producer's record was swept: {}", first);
         assert!(first.starts_with("Tidied 1 stale") && !dir.join("unread.run").exists(), "{}", first);
-        assert!(sweep(&k, false, later).starts_with("Tidied 1 stale"));
+        assert!(sweep(&k, later).starts_with("Tidied 1 stale"));
         assert!(!dir.join("live.run").exists());
     }
 
@@ -984,7 +983,7 @@ mod tests {
         std::fs::write(dir.join(".git"), "gitdir: elsewhere\n").expect("a .git file");
         std::fs::write(dir.join("aged.txt"), "x").expect("scratch file");
         let later = std::time::SystemTime::now() + std::time::Duration::from_secs(3600 + 60);
-        let out = sweep(&k, false, later);
+        let out = sweep(&k, later);
         assert!(dir.join("aged.txt").is_file() && dir.join(".git").is_file(), "{}", out);
         assert!(out.starts_with("scratch sweep skipped: GATE_SDK_TMP_DIR is '") && out.contains(".git") && out.trim_end().lines().count() == 1, "{}", out);
     }

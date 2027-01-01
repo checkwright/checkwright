@@ -248,6 +248,46 @@ printf 'stale\n' >"${p%/*}/shared/doomed.log"
 out="$(enter_with "$p" "${p%/*}/shared" scope)"; rc=$?
 [[ "$rc" -eq 0 && ! -e "${p%/*}/shared/doomed.log" ]] || note wipe-outside "a scratch directory outside the work tree was not wiped, exit $rc -- $out"
 
+p="$(tree dotdot)"
+mkdir -p "$p/src/deep"
+ln -s "$p/src" "$p/scratch/link" 2>/dev/null
+if [[ -L "$p/scratch/link" ]]; then refused wipe-dotdot "$p" "$p/scratch/link/.." 'the working directory' scope; fi
+
+p="$(tree tracked)"
+mkdir -p "$p/src"
+printf 'committed\n' >"$p/src/main.txt"
+git -C "$p" add src/main.txt
+printf 'unsaved\n' >"$p/src/new.txt"
+refused wipe-tracked "$p" "$p/src" 'holds main.txt, a file git tracks' scope
+git -C "$p" add -f scratch/.gitkeep
+out="$(enter_with "$p" "$p/scratch" scope)"; rc=$?
+[[ "$rc" -eq 0 && ! -e "$p/scratch/doomed.log" ]] || note wipe-placeholder "a scratch directory git tracks a placeholder in alone was not wiped, exit $rc -- $out"
+
+# --- the record of a live process outlives the wipe, at the root and below it ---
+p="$(tree record)"
+sleep 300 &
+live_pid=$!
+for f in live.run doomed-sub/live.run; do printf 'pid=%s run=live\ntree=none\n' "$live_pid" >"$p/scratch/$f"; done
+printf 'pid=99999999 run=dead\ntree=none\n' >"$p/scratch/dead.run"
+out="$(enter_with "$p" scratch scope)"; rc=$?
+kill "$live_pid" 2>/dev/null
+wait "$live_pid" 2>/dev/null
+[[ "$rc" -eq 0 && -f "$p/scratch/live.run" && -f "$p/scratch/doomed-sub/live.run" ]] || note wipe-live-record "a live process's record was wiped, exit $rc -- $out"
+[[ ! -e "$p/scratch/dead.run" && ! -e "$p/scratch/doomed-sub/nested.txt" ]] || note wipe-dead-record "a dead process's record or a live one's sibling was kept: $out"
+grep -qxF '  note: boundary-wipe kept the record of a run that is not over: scratch/doomed-sub/live.run scratch/live.run' <<<"$out" || note wipe-live-named "the kept records are not named: $out"
+grep -qF 'could not remove' <<<"$out" && note wipe-live-failed "a kept record was reported as a failed removal: $out"
+
+# --- a stamp lands on a line of its own under a last line with no newline, in the file's own line end ---
+for end in '' $'\r'; do
+    p="$(tree unended)"
+    st="$p/.workflow/WORKFLOW-STATE.txt"
+    body="$(cat "$st")"
+    printf '%s' "${body//$'\n'/$end$'\n'}" >"$st"
+    out="$(enter_with "$p" scratch build)"; rc=$?
+    [[ "$rc" -eq 0 && "$(tail -n 2 "$st" | head -n 1)" == "demo-iteration close dddddddd 2026-06-04 none$end" ]] || note unended-glued "the stamp was glued to the last line, exit $rc -- $(tail -n 2 "$st")"
+    [[ "$(tail -n 1 "$st")" == "demo-iteration build deadbeef "*"$end" ]] || note unended-stamp "the stamp is not the last line: $(tail -n 2 "$st")"
+done
+
 [[ "$fails" -eq 0 ]] || { echo "boundary-scratch-wipe.test: $fails assertion(s) failed"; exit 1; }
 echo "boundary-scratch-wipe.test: clean (boundary wipe keeps .gitkeep, the lead journal and every child a PRESERVE name or glob matches at the scratch root with a spared directory whole, deletes nested keep-names, reports the wiped set by immediate child, announces an undisposed prior segment without blocking, names the directions it left open and exempts the live one, and leaves non-boundary entries untouched)"
 exit 0

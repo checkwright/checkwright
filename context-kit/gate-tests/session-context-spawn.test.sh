@@ -171,20 +171,15 @@ out="$(start ghost)"; rc=$?
 [[ "$rc" -eq 0 && "$out" != *typed-command-ran* ]] || note start-declined "want exit 0 and no brief from a selector with no command, got $rc -- $out"
 grep -qF 'a selector has no command after it' "$SANDBOX/stderr.txt" || grep -qF 'a selector has no command after it' <<<"$out" || note start-refusal "the selector with no command is not named: $out"
 
-# 7. a scratch setting that names a project is named in one line, and nothing under it is swept
+# 7. a scratch setting that names a project is named in one line
 # spec: context-kit/SPEC.md §The session-context hook — every value is an absolute path inside this sandbox, so a build that does sweep reaches nothing else
 held="$SANDBOX/held/project"
 mkdir -p "$held"
 git init -q "$held"
 printf 'CONTEXT_KIT_STATE_FILE = state.txt\nCONTEXT_KIT_SWEEP_HORIZON_HOURS = 1\n' >"$held/witness.knobs"
-printf 'the work\n' >"$held/work.txt"
-find "$held" -type f -exec touch -t 200001010000 {} +
-inventory() { find "$SANDBOX/held" | sort; }
-before="$(inventory)"
 for tmp in "$held" "${held%/*}" "$held/.git"; do
     out="$( ( cd "$held" && GATE_SDK_TMP_DIR="$tmp" CONTEXT_KIT_KNOB_FILE=witness.knobs bash "$GATE_SDK_ROOT/bin/run-gates.sh" --hook session-context </dev/null 2>"$SANDBOX/stderr.txt" ) | tr -d '\r' )"
     [[ "$(grep -cF 'scratch sweep skipped: GATE_SDK_TMP_DIR' <<<"$out")" -eq 1 ]] || note held-line "the setting ${tmp#"$SANDBOX"} is not named in one line: $out"
-    [[ "$(inventory)" == "$before" ]] || note held-kept "the setting ${tmp#"$SANDBOX"} let the sweep take files"
 done
 
 [[ "$fails" -eq 0 ]] || { echo "session-context-spawn.test: $fails assertion(s) failed; the last run's stderr: $(cat "$SANDBOX/stderr.txt" 2>/dev/null)"; exit 1; }

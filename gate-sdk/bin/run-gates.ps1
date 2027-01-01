@@ -209,13 +209,13 @@ function Get-GatesDir {
     return 'scripts'
 }
 
-# spec: gate-sdk/SPEC.md §lib/gate.sh — _gate_prebinary_file_value: the first line naming the knob, blanks trimmed round its name and value, comment and '='-less lines skipped; split on LF alone, as bash's read splits
+# spec: gate-sdk/SPEC.md §lib/gate.sh — _gate_prebinary_file_value: the first line naming the knob, blanks trimmed round its name and value, comment and '='-less lines skipped; split on LF alone, as bash's read splits, then one CR dropped, a byte-order mark being ReadAllText's own to drop
 function Get-KnobFileValue {
     param([string] $File, [string] $Name)
     if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return $null }
     $blank = [char[]]@(' ', "`t")
     foreach ($line in ([System.IO.File]::ReadAllText($File) -split "`n")) {
-        $line = $line.TrimStart($blank)
+        $line = ($line -creplace '\r\z', '').TrimStart($blank)
         if (-not $line -or $line.StartsWith('#') -or -not $line.Contains('=')) { continue }
         $at = $line.IndexOf('=')
         if ($line.Substring(0, $at).TrimEnd($blank) -cne $Name) { continue }

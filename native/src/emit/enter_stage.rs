@@ -3,6 +3,7 @@
 // an `Arm::Run` because the exit contract is four-state and every code is load-bearing: 0 a
 // stamp or a no-op, 1 a refusal, 2 a usage or configuration refusal, 3 a tool error.
 use crate::ere::EreCapture;
+use crate::evidence;
 use crate::exit::{self, Fault};
 use crate::marker::{bare, eol};
 use crate::proc;
@@ -10,7 +11,7 @@ use crate::programs::{self, Program};
 use crate::registry;
 use crate::stages;
 use crate::walk;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the declared roster: the `LIFECYCLE_KIT_*`
 // family, the gate-sdk names the arm and its pre-flight gates read, and the session-role
@@ -865,17 +866,25 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
     };
 
     // spec: lifecycle-kit/SPEC.md §The state machine — a boundary whose scratch directory is no scratch
-    // directory is refused ahead of every write, a simulated one alike
+    // directory is refused ahead of every write, a simulated one alike, and a repository git refuses
+    // ahead of that, since git answers nothing about the directory there
+    let mut scratch_root = None;
     if first {
+        if c.worktree_check == "1" {
+            inside_git()?;
+        }
         let here = walk::cwd().map_err(Fault::tool)?;
-        if let Some(why) = walk::sweep_bar(&here, &c.tmpdir, &[&c.queue, &c.state]) {
-            eprintln!(
-                "enter-stage: GATE_SDK_TMP_DIR is '{}', which {} — the boundary empties that directory, \
-                 so nothing was deleted or stamped.\n  help: name a directory that holds scratch alone, \
-                 such as .tmp",
-                c.tmpdir, why
-            );
-            return Ok(exit::REFUSED);
+        match walk::sweep_root(&here, &c.tmpdir, &[&c.queue, &c.state]) {
+            Ok(root) => scratch_root = root,
+            Err(why) => {
+                eprintln!(
+                    "enter-stage: GATE_SDK_TMP_DIR is '{}', which {} — the boundary empties that directory, \
+                     so nothing was deleted or stamped.\n  help: name a directory that holds scratch alone, \
+                     such as .tmp",
+                    c.tmpdir, why
+                );
+                return Ok(exit::REFUSED);
+            }
         }
     }
 
@@ -934,10 +943,13 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
         .filter(|_| !already_waived)
         .map(|_| format!("{} {} {} {} {}", stamp_iter, c.waiver_token, id, today, head_at));
     let end = eol(&state_text);
-    let appended = match &waiver_line {
-        Some(w) => format!("{}{end}{}{end}", w, stamp_line),
-        None => format!("{}{end}", stamp_line),
-    };
+    let ended = state_text.is_empty() || state_text.ends_with('\n');
+    let appended = format!(
+        "{}{}{}{end}",
+        if ended { "" } else { end },
+        waiver_line.as_ref().map_or_else(String::new, |w| format!("{}{end}", w)),
+        stamp_line
+    );
 
     let scratch = Scratch::new(&c.tmpdir, "", say.sim)?;
     let tmpstate = scratch.path("state");
@@ -960,12 +972,7 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
         write_file(&tmpstate, &format!("{}{end}{end}{}{end}", header_only, stamp_line))?;
         &tmpqueue
     } else {
-        let mut s = state_text.clone();
-        if !s.is_empty() && !s.ends_with('\n') {
-            s.push_str(end);
-        }
-        s.push_str(&appended);
-        write_file(&tmpstate, &s)?;
+        write_file(&tmpstate, &format!("{}{}", state_text, appended))?;
         &c.queue
     };
 
@@ -1502,8 +1509,8 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
     // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the boundary scratch wipe, distinct from
     // the truncate above. Runs last so this run's own temporaries are already gone and never
     // candidates; '.gitkeep', '.gitignore' and the lead journal are invariants a keep-list can't unset.
-    if first && Path::new(&c.tmpdir).is_dir() {
-        wiped = wipe(&c.tmpdir, &c.lead_journal, &c.boundary_preserve);
+    if let Some(root) = &scratch_root {
+        wiped = wipe(root, &c.tmpdir, &c.lead_journal, &c.boundary_preserve);
         unspared = non_root_preserve(&c.boundary_preserve);
     }
 
@@ -1620,6 +1627,12 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
             "  note: boundary-wipe could not remove from {}: {}",
             c.tmpdir,
             wiped.failed.join(" ")
+        );
+    }
+    if !wiped.live.is_empty() {
+        println!(
+            "  note: boundary-wipe kept the record of a run that is not over: {}",
+            wiped.live.join(" ")
         );
     }
     for e in &unspared {
@@ -2140,22 +2153,32 @@ fn is_separator(l: &str) -> bool {
 struct Wiped {
     removed: Vec<String>,
     failed: Vec<String>,
+    live: Vec<String>,
+}
+
+#[derive(Default)]
+struct Kept {
+    failed: Vec<PathBuf>,
+    live: Vec<PathBuf>,
 }
 
 // spec: lifecycle-kit/SPEC.md §The state machine — the report names the removed set the way it
 // names the truncated set: one line per immediate child the wipe deletes, never the nested paths
-// `remove_member`'s recursion touches to delete it
-fn wipe(dir: &str, lead_journal: &str, preserve: &[String]) -> Wiped {
+// `remove_member`'s recursion touches; `root` is the resolved path, `shown` the setting it is spelled by
+fn wipe(root: &Path, shown: &str, lead_journal: &str, preserve: &[String]) -> Wiped {
     let mut out = Wiped::default();
-    let root = Path::new(dir);
-    let mut take = |child: &Path, is_dir: bool, remove: fn(&Path, bool, &mut Vec<String>)| {
-        let mut failed: Vec<String> = Vec::new();
-        remove(child, is_dir, &mut failed);
-        if failed.is_empty() {
-            out.removed.push(child.display().to_string());
-        } else {
-            out.failed.extend(failed);
+    let spelled = |p: &Path| match p.strip_prefix(root) {
+        Ok(rest) => walk::child(Path::new(shown), &rest.display().to_string()).display().to_string(),
+        Err(_) => p.display().to_string(),
+    };
+    let mut take = |child: &Path, is_dir: bool, remove: fn(&Path, bool, &mut Kept)| {
+        let mut kept = Kept::default();
+        remove(child, is_dir, &mut kept);
+        if kept.failed.is_empty() && kept.live.is_empty() {
+            out.removed.push(spelled(child));
         }
+        out.failed.extend(kept.failed.iter().map(|p| spelled(p)));
+        out.live.extend(kept.live.iter().map(|p| spelled(p)));
     };
     for (child, is_dir) in walk::unnamed_children(root) {
         take(&child, is_dir, remove_unnamed);
@@ -2179,32 +2202,38 @@ fn spared(base: &str, preserve: &[String]) -> bool {
 
 // spec: lifecycle-kit/SPEC.md §The state machine — a residue path is the finding, so a failure
 // keeps its own path however deep it sits; only a wholly-removed child's own path reaches the
-// caller's removed set
-fn remove_member(p: &Path, is_dir: bool, failed: &mut Vec<String>) {
+// caller's removed set. A live run's record is kept with the directories above it
+fn remove_member(p: &Path, is_dir: bool, kept: &mut Kept) {
     let dir = is_dir && !p.is_symlink();
+    let live = kept.live.len();
     if dir {
         // spec: gate-sdk/SPEC.md §The crate's crosser — the listing goes through `walk`, the crate's
         // one filesystem-walking module, and `list_dir` sorts, which keeps the report order stable
         for (kid, kid_dir) in walk::unnamed_children(p) {
-            remove_unnamed(&kid, kid_dir, failed);
+            remove_unnamed(&kid, kid_dir, kept);
         }
         if let Ok(kids) = walk::list_dir(p) {
             for (base, kid_dir) in kids {
-                remove_member(&walk::child(p, &base), kid_dir, failed);
+                remove_member(&walk::child(p, &base), kid_dir, kept);
             }
         }
+    } else if evidence::live_record(p) {
+        kept.live.push(p.to_path_buf());
+    }
+    if kept.live.len() > live {
+        return;
     }
     let res = if dir { std::fs::remove_dir(p) } else { std::fs::remove_file(p) };
     if res.is_err() {
-        failed.push(p.display().to_string());
+        kept.failed.push(p.to_path_buf());
     }
 }
 
 // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — a member no listing names is removed whole, and a failure is named at it
-fn remove_unnamed(p: &Path, is_dir: bool, failed: &mut Vec<String>) {
+fn remove_unnamed(p: &Path, is_dir: bool, kept: &mut Kept) {
     let res = if is_dir && !p.is_symlink() { std::fs::remove_dir_all(p) } else { std::fs::remove_file(p) };
     if res.is_err() {
-        failed.push(p.display().to_string());
+        kept.failed.push(p.to_path_buf());
     }
 }
 
@@ -2562,7 +2591,7 @@ mod tests {
         std::fs::write(dir.join("x/y/.gitkeep"), "").expect("w");
         std::fs::write(dir.join("kept-dir/deep/file"), "live").expect("w");
         let keep = ["keep-me".to_string(), "kept-dir".to_string()];
-        let wiped = wipe(&dir.display().to_string(), "lead.md", &keep);
+        let wiped = wipe(&dir, ".tmp", "lead.md", &keep);
         assert!(dir.join(".gitkeep").exists(), "the kit invariant was deleted");
         assert!(dir.join(".gitignore").exists(), "the scratch dir's self-ignore was deleted");
         assert!(dir.join("keep-me").exists(), "a PRESERVE member was deleted");
@@ -2627,7 +2656,7 @@ mod tests {
         std::fs::write(dir.join(bad), "").expect("w");
         std::fs::write(dir.join("plain"), "").expect("w");
         std::fs::write(dir.join(".gitkeep"), "").expect("w");
-        let wiped = wipe(&dir.display().to_string(), "lead.md", &[]);
+        let wiped = wipe(&dir, ".tmp", "lead.md", &[]);
         let left = walk::list_dir(&dir);
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(left, Ok(vec![(".gitkeep".to_string(), false)]), "the wipe left {:?}, failing {:?}", left, wiped.failed);
@@ -2642,10 +2671,10 @@ mod tests {
     // named at its own path, never rolled into a parent's name
     #[test]
     fn a_removal_that_fails_is_named_at_its_own_path() {
-        let mut failed: Vec<String> = Vec::new();
+        let mut kept = Kept::default();
         let missing = crate::scratch::temp(format!("enter-stage-absent-{}", std::process::id()));
-        remove_member(&missing, false, &mut failed);
-        assert_eq!(failed, vec![missing.display().to_string()]);
+        remove_member(&missing, false, &mut kept);
+        assert_eq!(kept.failed, vec![missing.to_path_buf()]);
         assert_eq!(
             non_root_preserve(&["session-role".to_string(), "a/b".to_string()]),
             vec!["a/b".to_string()]
@@ -2667,7 +2696,7 @@ mod tests {
         std::fs::write(dir.join("locked-child/file"), "").expect("w");
         std::fs::set_permissions(dir.join("locked-child"), std::fs::Permissions::from_mode(0o555))
             .expect("chmod");
-        let wiped = wipe(&dir.display().to_string(), "lead.md", &[]);
+        let wiped = wipe(&dir, ".tmp", "lead.md", &[]);
         let _ = std::fs::set_permissions(
             dir.join("locked-child"),
             std::fs::Permissions::from_mode(0o755),
