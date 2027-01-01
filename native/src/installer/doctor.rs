@@ -375,6 +375,9 @@ fn latest_line(r: &crate::emit::update_notice::Reading) -> String {
 pub(super) fn hooks_line(hooks: &Hooks) -> String {
     let (lead, missing) = match hooks {
         Hooks::Out => return "not opted in".to_string(),
+        Hooks::PassedOver { value, args } => {
+            return format!("placed, and git does not start them: core.hooksPath names {} — run {}", value, args)
+        }
         Hooks::Keyed { missing } => ("opted in".to_string(), missing),
         Hooks::Named { dir, file, missing } => {
             (format!("{} names the hooks directory in {}", dir.display(), file), missing)
@@ -388,16 +391,17 @@ pub(super) fn hooks_line(hooks: &Hooks) -> String {
 }
 
 // spec: installer/SPEC.md §doctor — how this clone reaches the placed hooks: not at all, by its own
-// key, or by a file of the directory git starts hooks from
+// key, or by a file of the directory git starts hooks from; or they are placed and the key passes them over
 pub(super) enum Hooks {
     Out,
+    PassedOver { value: String, args: &'static str },
     Keyed { missing: Vec<String> },
     Named { dir: std::path::PathBuf, file: String, missing: Vec<String> },
 }
 
 impl Hooks {
     pub(super) fn opted_in(&self) -> bool {
-        !matches!(self, Hooks::Out)
+        matches!(self, Hooks::Keyed { .. } | Hooks::Named { .. })
     }
 }
 
@@ -413,7 +417,10 @@ pub(super) fn hooks_reading(root: &std::path::Path) -> Result<Hooks, String> {
     }
     Ok(match hook_launcher::pointer(&root, &dir)? {
         Some((dir, file)) => Hooks::Named { dir, file, missing },
-        None => Hooks::Out,
+        None => Some(&dir)
+            .filter(|d| hook_launcher::holds_served(d))
+            .and_then(|d| crate::emit::install_hooks::passed_over(&root, d))
+            .map_or(Hooks::Out, |(value, args)| Hooks::PassedOver { value, args }),
     })
 }
 
@@ -429,6 +436,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
     let mut err = String::new();
     let mut artifact_finding = String::new();
     let mut kit_root_finding = String::new();
+    let mut hooks_help = String::new();
 
     // spec: installer/SPEC.md §doctor — the reach a report renders comes from the selection where
     // there is one, since that is the tree the kits were resolved in; a bare report derives over
@@ -572,7 +580,13 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
                 }
             }
 
-            let _ = writeln!(out, "  {:<12} {}", "hooks", hooks_finding(&hooks_reading(&root)));
+            let hooks = hooks_reading(&root);
+            let _ = writeln!(out, "  {:<12} {}", "hooks", hooks_finding(&hooks));
+            if let Ok(Hooks::PassedOver { args, .. }) = hooks {
+                let seam = manifest.own_file(&format!("{}/gate-sdk-config.knobs", gates_dir));
+                let bin = super::host_binary(&root, &seam).unwrap_or_else(|| "the gate binary with".to_string());
+                hooks_help = format!("run {} {}", bin, args);
+            }
             if caller == Caller::Bare {
                 if let (_, Err(cause)) = tree_kit_roots(&root) {
                     let _ = writeln!(out, "  {:<12} refused — {}", "kit roots", cause);
@@ -609,6 +623,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
     let findings: Vec<(&str, &str, &str)> = [
         ("artifact", artifact_finding.as_str(), "re-run init; it re-verifies the published digest and rewrites the binary"),
         ("kit-root", kit_root_finding.as_str(), "restore the kit, or drop it from GATE_SDK_KIT_DIRS; the battery refuses until then"),
+        ("hooks", if hooks_help.is_empty() { "" } else { "git does not start the placed hooks, so no gate runs at a commit" }, hooks_help.as_str()),
     ]
     .into_iter()
     .filter(|(_, f, _)| !f.is_empty())

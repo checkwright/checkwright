@@ -526,3 +526,188 @@ fn a_page_of_yours_at_a_moved_graph_path_is_kept() {
 fn a_page_of_yours_outside_the_repository_is_kept() {
     the_page_meets_the_rule("page-outside", Some("../graph.html"), Path::new("../graph.html"), "../graph.html", false);
 }
+
+// spec: gate-sdk/SPEC.md §git-hook — a commit git makes through whatever hooks this clone starts, with
+// its status and both streams
+fn commit(s: &Scratch) -> (bool, String) {
+    let mut c = common::scrubbed("git");
+    c.arg("-C").arg(&s.repo).args(["commit", "-q", "--allow-empty", "-m", "docs: a note"]);
+    let out = c.env("HOME", s.dir.join("home")).stdin(Stdio::null()).output().expect("git did not spawn");
+    (out.status.success(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
+}
+
+fn installed(case: &str) -> Scratch {
+    let s = scratch(case);
+    let (code, _, err) = verb(&s, &s.bin, &["--init"]);
+    assert_eq!(code, Some(0), "the install failed: {}", err);
+    s
+}
+
+// spec: installer/SPEC.md §doctor — the hooks finding moves no exit status, so the last lines carry it
+fn doctor(s: &Scratch) -> String {
+    let (code, out, err) = verb(s, &s.bin, &["--doctor"]);
+    assert_eq!(code, Some(0), "doctor did not exit 0: {}{}", out, err);
+    out
+}
+
+fn key(s: &Scratch) -> String {
+    git(s, &["config", "--get", "core.hooksPath"]).trim_end().to_string()
+}
+
+fn placed(repo: &Path) -> String {
+    repo.join(".git").join("gate-hooks").display().to_string()
+}
+
+const SPOKE: &str = "the hook speaks";
+const CLEAN: &str = "\nDOCTOR: clean\n";
+
+// spec: gate-sdk/SPEC.md §install-hooks — a clone whose key names a gate-hooks directory not its own:
+// doctor names the path and the command, and that command, run bare, starts this clone's hooks with
+// the earlier one chained from this clone
+fn repaired_by_a_bare_run(s: &Scratch, was: &Path) {
+    let said = doctor(s);
+    assert!(said.contains(&placed(was)) && said.contains("--install-hooks") && !said.ends_with(CLEAN), "{}", said);
+    assert!(!said.contains("--force"), "a command stronger than the repair needs: {}", said);
+    opted_in(s);
+    assert_eq!(key(s), placed(&s.repo));
+    let record = std::fs::read_to_string(s.repo.join(".git").join("gate-hooks").join("chain")).expect("the chain record");
+    assert!(record.contains(&format!("dir={}\n", s.repo.join(".git").join("hooks").display())), "{}", record);
+    assert!(record.contains("restore=\n"), "the restore value is not the one before the first opt-in: {}", record);
+    let (landed, said) = commit(s);
+    assert!(landed && said.contains(SPOKE), "the earlier hook did not run: {}", said);
+    assert!(doctor(s).ends_with(CLEAN), "{}", doctor(s));
+}
+
+#[test]
+fn a_moved_clone_is_named_and_repaired() {
+    let mut s = installed("hooks-moved");
+    hook(&s, &format!("echo '{}'", SPOKE));
+    opted_in(&s);
+    assert!(doctor(&s).ends_with(CLEAN), "{}", doctor(&s));
+    let was = s.repo.clone();
+    s.repo = s.dir.join("moved");
+    std::fs::rename(&was, &s.repo).expect("the clone moved");
+    repaired_by_a_bare_run(&s, &was);
+}
+
+#[test]
+fn a_copied_clone_is_named_and_repaired_with_the_first_left_alone() {
+    let mut s = installed("hooks-copied");
+    hook(&s, &format!("echo '{}'", SPOKE));
+    opted_in(&s);
+    let was = s.repo.clone();
+    s.repo = s.dir.join("copy");
+    by_a_child("cp -R \"$1\" \"$2\"", &[was.as_os_str(), s.repo.as_os_str()]);
+    repaired_by_a_bare_run(&s, &was);
+    s.repo = was;
+    assert_eq!(key(&s), placed(&s.repo));
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — another tool's directory beside the clone's own hooks, its
+// pre-commit holding `body`
+fn managed(s: &Scratch, body: &str) -> PathBuf {
+    let dir = s.repo.join(".git").join("managed");
+    std::fs::create_dir_all(&dir).expect("the other tool's directory");
+    let text = format!("#!/bin/sh\n{}\n", body);
+    by_a_child("printf '%s' \"$1\" > \"$2\" && chmod 755 \"$2\"", &[OsStr::new(&text), dir.join("pre-commit").as_os_str()]);
+    dir
+}
+
+// spec: installer/SPEC.md §doctor — the key another tool took after the opt-in is named with a command
+// that repairs it
+#[test]
+fn a_key_another_tool_took_is_named_and_repaired() {
+    let s = installed("hooks-taken");
+    opted_in(&s);
+    let dir = managed(&s, &format!("echo '{}'", SPOKE)).display().to_string();
+    git(&s, &["config", "core.hooksPath", &dir]);
+    let said = doctor(&s);
+    assert!(said.contains(&dir) && said.contains("--install-hooks --force") && !said.ends_with(CLEAN), "{}", said);
+    let placed_bin = s.repo.join("scripts").join(s.bin.file_name().expect("a binary name"));
+    let (code, _, err) = verb(&s, &placed_bin, &["--install-hooks", "--force"]);
+    assert_eq!(code, Some(0), "the named command failed: {}", err);
+    let (landed, said) = commit(&s);
+    assert!(landed && said.contains(SPOKE), "the other tool's hook did not run: {}", said);
+    assert!(doctor(&s).ends_with(CLEAN), "{}", doctor(&s));
+}
+
+// spec: installer/SPEC.md §doctor — no finding where the hooks were never placed, where the key is
+// unset, and where the other directory starts ours through a path it reads from a file beside its hooks
+#[test]
+fn a_clone_that_chose_its_hooks_is_no_finding() {
+    let s = installed("hooks-chosen");
+    let chained = "next=\"$(cat \"$(dirname \"$0\")/hooks-dir\")\"\n[ -x \"$next/pre-commit\" ] || exit 0\nexec \"$next/pre-commit\" \"$@\"";
+    let dir = managed(&s, chained);
+    git(&s, &["config", "core.hooksPath", &dir.display().to_string()]);
+    assert!(doctor(&s).ends_with(CLEAN), "never placed: {}", doctor(&s));
+    git(&s, &["config", "--unset", "core.hooksPath"]);
+    opted_in(&s);
+    std::fs::write(dir.join("hooks-dir"), format!("{}\n", placed(&s.repo))).expect("the file it reads");
+    git(&s, &["config", "core.hooksPath", &dir.display().to_string()]);
+    assert!(doctor(&s).ends_with(CLEAN), "the other directory starts ours: {}", doctor(&s));
+    git(&s, &["config", "--unset", "core.hooksPath"]);
+    assert!(doctor(&s).ends_with(CLEAN), "the key unset: {}", doctor(&s));
+}
+
+// spec: installer/SPEC.md §uninstall — the hooks stay while `holder` names another install, the dry run
+// saying so first; the removal still commits through them, and so does the commit after it
+fn kept_for(s: &Scratch, holder: &str) {
+    let hooks = s.repo.join(".git").join("gate-hooks");
+    let (code, out, err) = verb(s, &s.bin, &["--uninstall", "--dry-run"]);
+    assert_eq!(code, Some(0), "the plan failed: {}", err);
+    assert!(out.contains("would keep the placed git hooks") && out.contains(holder), "{}", out);
+    let (code, out, err) = verb(s, &s.bin, &["--uninstall"]);
+    assert_eq!(code, Some(0), "uninstall failed: {}{}", out, err);
+    assert!(hooks.join("pre-commit").is_file(), "the hooks another install uses were removed: {}", out);
+    assert!(out.contains("kept the placed git hooks") && out.contains(holder), "{}", out);
+    assert!(out.contains("git config --unset core.hooksPath") && out.contains(&hooks.display().to_string()), "{}", out);
+    assert!(!out.contains(LEFT), "the kept directory was reported removed: {}", out);
+    assert_eq!(key(s), placed(&s.repo));
+    let (landed, said) = commit(s);
+    assert!(landed && said.contains("no gate ran"), "a commit after the uninstall: {}", said);
+}
+
+#[test]
+fn an_uninstall_keeps_the_hooks_another_branch_uses() {
+    let s = installed("hooks-branch");
+    opted_in(&s);
+    git(&s, &["branch", "still-installed"]);
+    kept_for(&s, "still-installed");
+    git(&s, &["checkout", "-q", "still-installed"]);
+    let (code, out, err) = verb(&s, &s.bin, &["--uninstall"]);
+    assert_eq!(code, Some(0), "the last uninstall failed: {}{}", out, err);
+    assert!(!s.repo.join(".git").join("gate-hooks").exists(), "the last uninstall kept the hooks: {}", out);
+}
+
+// spec: installer/SPEC.md §uninstall — a registry of yours stays, and the kept hooks still let this
+// worktree commit, its binary gone
+#[test]
+fn an_uninstall_keeps_the_hooks_another_worktree_uses() {
+    let s = installed("hooks-worktree");
+    opted_in(&s);
+    let other = s.dir.join("other");
+    git(&s, &["worktree", "add", "-q", "--detach", &other.display().to_string()]);
+    std::fs::write(s.repo.join("scripts").join("gates.list"), "# ours now\n").expect("an edited registry");
+    git(&s, &["commit", "-qam", "our registry", "--no-verify"]);
+    kept_for(&s, &other.display().to_string());
+    assert!(s.repo.join("scripts").join("gates.list").is_file(), "the edited registry was removed");
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — git runs a hook with no shebang line through `sh`, so a chained
+// one runs as it ran before the opt-in
+#[test]
+fn a_chained_hook_with_no_shebang_line_runs() {
+    let s = installed("hooks-no-shebang");
+    let file = s.repo.join(".git").join("hooks").join("pre-commit");
+    hook(&s, "");
+    let body = format!("echo '{}' \"$#\"\nexit \"$(cat .git/verdict)\"\n", SPOKE);
+    by_a_child("printf '%s' \"$1\" > \"$2\"", &[OsStr::new(&body), file.as_os_str()]);
+    opted_in(&s);
+    for (verdict, lands) in [("0", true), ("7", false)] {
+        std::fs::write(s.repo.join(".git").join("verdict"), verdict).expect("the verdict the hook reads");
+        let (landed, said) = commit(&s);
+        assert!(said.contains(&format!("{} 0", SPOKE)), "the earlier hook did not run: {}", said);
+        assert_eq!(landed, lands, "{}", said);
+        assert_eq!(said.contains("exited 7"), !lands, "{}", said);
+    }
+}

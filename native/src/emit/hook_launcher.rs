@@ -579,12 +579,12 @@ fn started_again(hook: &str, started_as: &str) -> Option<String> {
     ))
 }
 
-// spec: gate-sdk/SPEC.md §git-hook — on unix the prior hook starts directly, as git starts it
+// spec: gate-sdk/SPEC.md §git-hook — on unix the prior hook starts as git starts it
 #[cfg(not(windows))]
 fn start_prior(_hook: &str, _dir: &Path, path: &Path, args: &[String], env: &[(String, String)]) -> Result<i32, String> {
     let argv: Vec<&str> = args.iter().map(String::as_str).collect();
     let prior = programs::Program::consumer(programs::CHAINED_HOOK, path.display().to_string());
-    proc::run_to_env(&prior, &argv, env, &proc::Sink::Inherit)
+    proc::run_prior_hook(&prior, &argv, env)
 }
 
 // spec: gate-sdk/SPEC.md §git-hook — on native Windows git's own lookup and shebang handling start
@@ -657,6 +657,22 @@ fn holds_no_install(root: &Path, list: &str) -> bool {
     }
 }
 
+// spec: gate-sdk/SPEC.md §git-hook — a worktree whose uninstall kept the hooks for another install: the
+// binary is gone, and the manifest is the residue over kept files or its removal is staged
+fn uninstalled(root: &Path, bin: &str) -> bool {
+    use crate::installer::lock;
+    if root.join(bin).exists() {
+        return false;
+    }
+    let file = lock::path(root);
+    if file.exists() {
+        return lock::Manifest::read(&file).is_some_and(|m| m.schema_ok() && m.field("version").is_empty());
+    }
+    let root = root.display().to_string();
+    let staged = ["-C", &root, "diff", "--cached", "--quiet", "--no-renames", "--diff-filter=D", "--", lock::FILE];
+    proc::run(&programs::GIT, &staged).is_ok_and(|c| c.code() == Some(1))
+}
+
 pub fn launch(hook: &str, started_as: &str, args: &[String]) -> i32 {
     if let Some(line) = started_again(hook, started_as) {
         eprintln!("{}", line);
@@ -694,16 +710,22 @@ pub fn launch(hook: &str, started_as: &str, args: &[String]) -> i32 {
         }
     }
     let list = crate::registry::list_path(&knobs::gates_dir());
-    if holds_no_install(Path::new("."), &list) {
-        return match no_install_verdict(knob_layered(NO_INSTALL_KNOB), || key_read(Path::new("."))) {
+    let here = Path::new(".");
+    let lacks = if holds_no_install(here, &list) {
+        Some(format!("no registry at {}", list))
+    } else {
+        uninstalled(here, &bin).then(|| "no install".to_string())
+    };
+    if let Some(lacks) = lacks {
+        return match no_install_verdict(knob_layered(NO_INSTALL_KNOB), || key_read(here)) {
             Ok((false, _)) => {
-                eprintln!("{}: no registry at {} in this worktree — no gate ran (the hooks serve every worktree of this clone)", hook, list);
+                eprintln!("{}: {} in this worktree — no gate ran (the hooks serve every worktree of this clone)", hook, lacks);
                 0
             }
             Ok((true, carrier)) => {
                 eprintln!(
-                    "{}: no registry at {} in this worktree, and {} is refuse — the commit is refused\n  help: install in this worktree, or bypass once with: git commit --no-verify",
-                    hook, list, carrier
+                    "{}: {} in this worktree, and {} is refuse — the commit is refused\n  help: install in this worktree, or bypass once with: git commit --no-verify",
+                    hook, lacks, carrier
                 );
                 exit::REFUSED
             }

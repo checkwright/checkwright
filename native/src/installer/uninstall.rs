@@ -355,6 +355,8 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     let hooks_dir = crate::emit::hook_launcher::hooks_dir(&root_s).map_err(unspelled)?.filter(|d| d.is_dir());
     let hooks_line = hooks_line(&root_s, hooks_dir.as_deref()).map_err(unspelled)?;
     let pointer = hooks_dir.as_deref().and_then(|d| pointer_line(&root_s, d));
+    let held = hooks_dir.as_deref().and_then(|d| Some(kept_hooks(&other_install(&root)?, d, &hooks_line)));
+    let (hooks_dir, hooks_line, pointer) = if held.is_some() { (None, None, None) } else { (hooks_dir, hooks_line, pointer) };
 
     // spec: installer/SPEC.md §uninstall — a run with nothing to remove says so and exits 0: the
     // install is still there, so narrowing the manifest here would disown an install that has not
@@ -462,6 +464,9 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
                 crate::emit::update_notice::CACHE_FILE
             );
         }
+        if let Some(l) = &held {
+            println!("\nwould keep {}", l);
+        }
         if hooks_dir.is_some() {
             println!("\nwould remove the placed git hooks, {} in this clone's git directory.", crate::emit::hook_launcher::DIR);
         }
@@ -551,6 +556,9 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     // that shared it probes once to rewrite it
     if let Some(left) = crate::emit::update_notice::cache_path(&root).and_then(|c| reclaim_cache(&c)) {
         println!("\n{}", left);
+    }
+    if let Some(l) = &held {
+        println!("\nkept {}", l);
     }
     if let Some(d) = &hooks_dir {
         match std::fs::remove_dir_all(d) {
@@ -749,6 +757,43 @@ fn hooks_line(root: &str, hooks_dir: Option<&std::path::Path>) -> Result<HooksLi
         }
         _ => Ok(None),
     }
+}
+
+// spec: installer/SPEC.md §uninstall — another worktree or local branch whose manifest records an
+// install; the residue over kept files carries no version
+fn other_install(root: &std::path::Path) -> Option<String> {
+    let trees = super::git_capture(root, &["worktree", "list", "--porcelain"]).unwrap_or_default();
+    let tree = trees.lines().filter_map(|l| l.strip_prefix("worktree ")).find(|t| {
+        let at = std::path::Path::new(t);
+        !crate::emit::hook_launcher::same_dir(at, root)
+            && lock::Manifest::read(&lock::path(at)).is_some_and(|m| !m.field("version").is_empty())
+    });
+    if let Some(t) = tree {
+        return Some(format!("the worktree {}", t));
+    }
+    let listed = super::git_capture(root, &["for-each-ref", "--format=%(HEAD)%(refname)", "refs/heads"]).unwrap_or_default();
+    let refs: Vec<String> = listed.lines().filter_map(|l| l.strip_prefix(' ')).map(str::to_string).collect();
+    super::chunks(&refs).into_iter().find_map(|some| {
+        let mut args = vec!["grep", "-l", "-F", "\"version\":"];
+        args.extend(some.iter().map(String::as_str));
+        args.extend(["--", lock::FILE]);
+        let found = super::git_capture(root, &args).unwrap_or_default();
+        let name = found.lines().next()?.strip_prefix("refs/heads/")?.rsplit_once(':')?.0;
+        Some(format!("the branch {}", name))
+    })
+}
+
+fn kept_hooks(holder: &str, dir: &std::path::Path, line: &HooksLine) -> String {
+    let undo = match line {
+        Some(Ok(l)) => format!(" run: {}\n  then", l),
+        _ => String::new(),
+    };
+    format!(
+        "the placed git hooks: {} still holds an install, and uninstalling there removes them. To stop them now,{} delete {}",
+        holder,
+        undo,
+        dir.display()
+    )
 }
 
 // spec: installer/SPEC.md §uninstall — read before the directory's removal: the file of the directory

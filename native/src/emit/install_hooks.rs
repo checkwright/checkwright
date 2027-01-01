@@ -481,6 +481,9 @@ fn unmoved_key(here: &str, hooks_dir: &Path) -> Result<Option<String>, Fault> {
 fn plan(here: &str, hooks_dir: &Path, bin: &str, refuse: bool, force: bool) -> Result<Plan, Fault> {
     let top = walk::toplevel_in_opt(here).map_err(Fault::tool)?.unwrap_or_else(|| here.to_string());
     let prior = clone_prior(&top, hooks_dir)?;
+    if let Some(was) = strayed(&prior) {
+        return plan_strayed(&top, was, hooks_dir, bin, force);
+    }
     let (dir, set, names) = match prior {
         Prior::Own => return plan_rerun(&top, hooks_dir, force),
         Prior::Quiet { dir, set } => (dir, set, None),
@@ -527,16 +530,76 @@ fn plan(here: &str, hooks_dir: &Path, bin: &str, refuse: bool, force: bool) -> R
         )),
         _ => None,
     };
-    let (chained, replaced) = match names {
-        None => (None, set),
+    let replaced = set.filter(|_| names.is_none());
+    let plan = plan_record(hook_launcher::Chain { dir, restore: local_hooks_path(&top)?, forced }, names, bin)?;
+    Ok(Plan { replaced, earlier, ..plan })
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the directory a key names where it is another clone's hooks
+// directory of ours, or this clone's own before it moved
+fn strayed(prior: &Prior) -> Option<&Path> {
+    let (Prior::Quiet { dir, set: Some(_) } | Prior::Live { dir, set: Some(_), .. }) = prior else {
+        return None;
+    };
+    let ours = dir.file_name()? == hook_launcher::DIR && (!dir.exists() || crate::walk::child(dir.parent()?, "HEAD").is_file());
+    ours.then_some(dir)
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — such a key is re-pointed: this clone's own record is kept, a
+// directory it names in the other clone read as the same one in this clone
+fn plan_strayed(top: &str, was: &Path, hooks_dir: &Path, bin: &str, force: bool) -> Result<Plan, Fault> {
+    let (git, other) = (hooks_dir.parent(), was.parent());
+    let default = hook_launcher::Chain { dir: hooks_dir.with_file_name("hooks"), restore: String::new(), forced: false };
+    let held = hook_launcher::read_chain(hooks_dir).map_err(Fault::input)?;
+    let mut chain = held.filter(|c| c.dir != was).unwrap_or(default);
+    for (from, to) in [(other, git), (other.and_then(Path::parent), git.and_then(Path::parent))] {
+        if let (Some(Ok(rest)), Some(to)) = (from.map(|f| chain.dir.strip_prefix(f)), to) {
+            chain.dir = to.join(rest);
+            break;
+        }
+    }
+    if force {
+        chain.forced = forced_over(&chain.dir, hooks_dir);
+    }
+    let live = live_hooks(&chain.dir).map_err(Fault::input)?;
+    if let Some(file) = if chain.forced { None } else { starts_ours(&chain.dir, &live, hooks_dir)? } {
+        let rekey = Some(Rekey { top: top.to_string(), restore: chain.restore });
+        let idle = hook_launcher::uncovered(&live);
+        return Ok(Plan::keeping(Keep { dir: chain.dir, file, idle, rekey, chain: Earlier::Removed, value: None }, Vec::new()));
+    }
+    let plan = plan_record(chain, (!live.is_empty()).then_some(live), bin)?;
+    let earlier = Some(format!(
+        "install-hooks: core.hooksPath named {}, the hooks directory of another clone or of this one before it moved; it now names {}",
+        was.display(),
+        hooks_dir.display()
+    ));
+    Ok(Plan { earlier, ..plan })
+}
+
+// spec: installer/SPEC.md §doctor — the value that keeps git from the placed hooks, and the arguments
+// that point git back at them
+pub(crate) fn passed_over(root: &str, hooks_dir: &Path) -> Option<(String, &'static str)> {
+    let top = walk::toplevel_in_opt(root).ok()?.unwrap_or_else(|| root.to_string());
+    let prior = clone_prior(&top, hooks_dir).ok()?;
+    let args = if strayed(&prior).is_some() { "--install-hooks" } else { "--install-hooks --force" };
+    match prior {
+        Prior::Live { dir, names, .. } if matches!(hook_launcher::starts_ours(&dir, &names, hooks_dir), Ok(Some(_))) => None,
+        Prior::Quiet { set: Some(value), .. } | Prior::Live { set: Some(value), .. } => Some((value, args)),
+        _ => None,
+    }
+}
+
+fn plan_record(chain: hook_launcher::Chain, names: Option<Vec<String>>, bin: &str) -> Result<Plan, Fault> {
+    let hook_launcher::Chain { dir, restore, forced } = chain;
+    let chained = match names {
+        None => None,
         Some(names) => {
             if !chain_probe() {
                 return Err(Fault::refused(live_refusal(&dir, &names, bin)));
             }
-            (Some((dir.clone(), names)), None)
+            Some((dir.clone(), names))
         }
     };
-    let restore = local_hooks_path(&top)?;
     if hook_launcher::Shell::host() == hook_launcher::Shell::PowerShell {
         if let Some(refusal) = powershell_altered(&restore) {
             return Err(Fault::refused(refusal));
@@ -548,10 +611,10 @@ fn plan(here: &str, hooks_dir: &Path, bin: &str, refuse: bool, force: bool) -> R
         record: Some(record),
         forwards,
         chained,
-        replaced,
+        replaced: None,
         restore: Some(hook_launcher::Chain { dir, restore, forced }),
         keep: None,
-        earlier,
+        earlier: None,
     })
 }
 

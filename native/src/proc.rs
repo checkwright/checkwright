@@ -2416,6 +2416,23 @@ pub fn run_to_in(
     run_to_without(program, args, env, cwd, sink, &[])
 }
 
+// spec: gate-sdk/SPEC.md §git-hook — a prior hook started directly, and through `sh` where the host
+// answers that the file is no executable format, as git starts one with no shebang line
+#[cfg(unix)]
+pub fn run_prior_hook(hook: &Program, args: &[&str], env: &[(String, String)]) -> Result<i32, String> {
+    #[cfg(test)]
+    recorder::note(hook.invocation());
+    let sink = Sink::Inherit;
+    match sunk(hook, args, env, None, &sink, &[])?.status() {
+        Ok(s) => Ok(exit_code(&s)),
+        Err(e) if e.raw_os_error() == Some(libc::ENOEXEC) => {
+            let sh = Program::consumer(crate::programs::CHAINED_HOOK, "/bin/sh");
+            run_to_env(&sh, &[&[hook.invocation()], args].concat(), env, &sink)
+        }
+        Err(e) => Err(unrun(hook, e)),
+    }
+}
+
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — `run_to_env` for the one program a run has live, with
 // the interrupt caught and the program stopped by it. It keeps the caller's standard input, and where
 // that is a terminal the caller's group too
