@@ -1510,11 +1510,12 @@ The adapter self-spawns rather than translating in process because the members p
 
 **One leading `cd <word> &&` is read past.** `cd app && A=1 bin/checkwright-gates --hook <member>` runs its member, so the parser drops those three tokens, once, and reads what follows as any registration.
 
-- **The word** is one token that does not open with `-`, carries no shell syntax, no `(` and no backquote, and holds each quote character an even number of times. A quoted variable such as `"$APP_DIR"` is one. The first half of a quoted path with a blank, or of a substitution, is not.
+- **The word** is one token that does not open with `-`, carries no shell syntax, no `(` and no backquote, and leaves no quote open, its quotes paired in order as a shell pairs them. A quoted variable such as `"$APP_DIR"` is one. The first half of a quoted path with a blank, or of a substitution, is not.
 - **The word is not resolved.** The parser says that a member is registered, not that the directory exists.
 - **The path behind the `cd` is not read.** `command_index`, the walk that finds a command's own path for `check-settings-paths` and for `compare-settings-allow`, stops at the `cd`, since a relative path past it would resolve against the wrong directory.
 - **Stated limits.** Each of these reads as no member:
-  - the word followed by `;`, `||` or a newline, or by an `&&` that lacks a blank on either side
+  - the word followed by `;` or `||`, or by an `&&` that lacks a blank on either side
+  - a line break anywhere from the `cd` to its `&&`, an escaped one too
   - a `cd` with an option or with no word
   - a directory whose blank, quoted or escaped, splits it over tokens
   - a second `cd`

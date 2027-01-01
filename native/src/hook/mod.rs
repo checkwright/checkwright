@@ -263,9 +263,19 @@ pub fn command_tokens(hook: &Value) -> Vec<&str> {
         Some(args) => std::iter::once(cmd)
             .chain(args.iter().filter_map(Value::as_str))
             .collect(),
-        None => cmd.split_ascii_whitespace().collect(),
+        None => {
+            let mut tok: Vec<&str> = cmd.split_ascii_whitespace().collect();
+            let head = cmd.trim_start().split("&&").next().unwrap_or("");
+            if tok.first() == Some(&"cd") && tok.get(2) == Some(&"&&") && head.contains(['\n', '\r']) {
+                tok[2] = BROKEN_AND;
+            }
+            tok
+        }
     }
 }
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the `&&` of a `cd` a line break parts from it
+const BROKEN_AND: &str = "\n&&";
 
 // spec: context-kit/SPEC.md §check-settings-paths — leading `NAME=VALUE` assignments, an `env`
 // word before, between or after them, then a `bash`/`sh` word, are skipped; one walk for the grant
@@ -416,7 +426,24 @@ fn one_directory_word(t: &str) -> bool {
     !t.starts_with('-')
         && !shell_syntax(t)
         && !t.contains(['(', '`'])
-        && ['"', '\''].iter().all(|q| t.matches(*q).count() % 2 == 0)
+        && quotes_closed(t)
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — quotes paired in order, as a shell reads them
+fn quotes_closed(t: &str) -> bool {
+    let mut open = None;
+    let mut chars = t.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' if open != Some('\'') => {
+                chars.next();
+            }
+            '"' | '\'' if open.is_none() => open = Some(c),
+            _ if open == Some(c) => open = None,
+            _ => {}
+        }
+    }
+    open.is_none()
 }
 
 // spec: gate-sdk/SPEC.md §The harness-integration arm — the registration grammar's one parser: a
@@ -1356,6 +1383,7 @@ mod tests {
             "cd $CLAUDE_PROJECT_DIR && bin/checkwright-gates --hook shell-guard",
             "cd \"${CLAUDE_PROJECT_DIR}\" && bash gate-sdk/bin/run-gates.sh --hook shell-guard",
             "cd \"$CLAUDE_PROJECT_DIR\"/sub && A=1 bin/checkwright-gates --hook shell-guard",
+            "cd \"it's\" && bin/checkwright-gates --hook shell-guard",
             "cd app && env A=1 bash gate-sdk/bin/run-gates.sh --hook shell-guard || true",
         ] {
             assert_eq!(registration(&t(command)), member("shell-guard"), "{}", command);
@@ -1389,6 +1417,8 @@ mod tests {
             ("a quoted blank", "cd \"my app\" &&"),
             ("an escaped blank", "cd my\\ app &&"),
             ("a quoted list operator", "cd \"my && app\" &&"),
+            ("a quote left open behind a closed pair", "cd \"a'b\"c' &&"),
+            ("a quote an escaped one leaves open", "cd \"a\\\" &&"),
             ("a substitution holding a blank", "cd $(git rev-parse) &&"),
             ("a substitution of one word", "cd $(pwd) &&"),
             ("a backquoted substitution", "cd `pwd` &&"),
@@ -1405,6 +1435,21 @@ mod tests {
         let joined = "cd app &&bin/checkwright-gates --hook shell-guard";
         let tokens: Vec<&str> = joined.split_ascii_whitespace().collect();
         assert_eq!(registration(&tokens), Registration::NotAMember, "`&&` with no blank after it");
+    }
+
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — a line break between the `cd` and its
+    // `&&` leaves the member unread, and one on either side of the two does not
+    #[test]
+    fn a_line_break_inside_the_cd_opening_leaves_the_registration_unread() {
+        let hook = |opening: &str| serde_json::json!({"command": format!("{}bin/checkwright-gates --hook shell-guard", opening)});
+        for broken in ["cd app\n&& ", "cd app\r\n&& ", "cd\napp && ", "cd\n app \n && ", "\ncd app\n&& "] {
+            assert_eq!(registration(&command_tokens(&hook(broken))), Registration::NotAMember, "{:?}", broken);
+        }
+        for whole in ["cd app && ", "cd app &&\n", "\ncd app && ", "cd app && A=1\\\n "] {
+            assert_eq!(registration(&command_tokens(&hook(whole))), member("shell-guard"), "{:?}", whole);
+        }
+        let split = serde_json::json!({"command": "cd", "args": ["app", "&&", "bin/checkwright-gates", "--hook", "shell-guard"]});
+        assert_eq!(registration(&command_tokens(&split)), member("shell-guard"));
     }
 
     // spec: context-kit/SPEC.md §check-settings-paths — the command-token walk stops at `cd`, so a
