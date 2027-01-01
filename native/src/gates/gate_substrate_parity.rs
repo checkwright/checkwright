@@ -606,6 +606,22 @@ fn exec_placement(
     Ok(true)
 }
 
+// assertion D's scan: the files read, each manifest-class line a finding
+// spec: gate-sdk/SPEC.md §check-gate-substrate-parity
+fn annotations(impl_dir: &str, prune: &walk::Prune, findings: &mut Vec<String>) -> Result<usize, Fault> {
+    let files = walk::find_pruned(Path::new(impl_dir), prune).map_err(Fault::input)?;
+    for f in &files {
+        let p = f.display().to_string();
+        let text = read(&p).map_err(Fault::input)?;
+        for (i, line) in section::split_lines(&text).iter().enumerate() {
+            if manifest_class(line) {
+                findings.push(format!("manifest-class annotation in implementation source: {}:{} — the '# graph:' manifest belongs to the declaration path alone", p, i + 1));
+            }
+        }
+    }
+    Ok(files.len())
+}
+
 fn rule(args: &[String]) -> Result<i32, Fault> {
     let gates_dir = match args.first() {
         Some(a) => a.clone(),
@@ -936,19 +952,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // and the manifest must stay readable with no build and no execution
     let impl_dir = walk::knob_scalar("GATE_SDK_NATIVE_SRC").map_err(Fault::refused)?;
     let prune = walk::prune_dirs().map_err(Fault::refused)?;
-    let mut impl_scanned = 0usize;
-    if fresh::is_dir(&impl_dir) {
-        for f in walk::find_pruned(Path::new(&impl_dir), &prune).map_err(Fault::input)? {
-            impl_scanned += 1;
-            let p = f.display().to_string();
-            let text = read(&p).map_err(Fault::input)?;
-            for (i, line) in section::split_lines(&text).iter().enumerate() {
-                if manifest_class(line) {
-                    ctx.findings.push(format!("manifest-class annotation in implementation source: {}:{} — the '# graph:' manifest belongs to the declaration path alone", p, i + 1));
-                }
-            }
-        }
-    }
+    let impl_scanned = if fresh::is_dir(&impl_dir) { annotations(&impl_dir, &prune, &mut ctx.findings)? } else { 0 };
 
     // assertion E: opacity is held by structure — a ported gate's implementation source
     // may not reach the vendoring set, whose members are exactly the kit roots

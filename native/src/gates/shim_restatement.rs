@@ -40,6 +40,18 @@ fn is_shim(text: &str) -> bool {
     super::skill_binding::template_of(text).is_some()
 }
 
+// spec: lifecycle-kit/SPEC.md §check-shim-restatement — the default corpus's template half
+fn templates(roots: &[String]) -> Result<Vec<String>, String> {
+    let mut out: Vec<String> = Vec::new();
+    for root in roots {
+        let tdir = format!("{}/templates", root.trim_end_matches('/'));
+        if Path::new(&tdir).is_dir() {
+            out.extend(walk::find_files(Path::new(&tdir), &["md"])?.into_iter().map(|p| p.display().to_string()));
+        }
+    }
+    Ok(out)
+}
+
 pub fn run(args: &[String]) -> i32 {
     let dir = match args.first().filter(|a| !a.is_empty()) {
         Some(d) => d.clone(),
@@ -108,17 +120,11 @@ pub fn run(args: &[String]) -> i32 {
             if Path::new(&agent).is_file() {
                 c.push(agent);
             }
-            for root in &roots {
-                let tdir = format!("{}/templates", root.trim_end_matches('/'));
-                if !Path::new(&tdir).is_dir() {
-                    continue;
-                }
-                match walk::find_files(Path::new(&tdir), &["md"]) {
-                    Ok(v) => c.extend(v.into_iter().map(|p| p.display().to_string())),
-                    Err(e) => {
-                        eprintln!("check-shim-restatement: {}", e);
-                        return exit::INPUT;
-                    }
+            match templates(&roots) {
+                Ok(v) => c.extend(v),
+                Err(e) => {
+                    eprintln!("check-shim-restatement: {}", e);
+                    return exit::INPUT;
                 }
             }
             c

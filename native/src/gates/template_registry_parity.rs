@@ -45,6 +45,17 @@ fn only_in(a: &[String], b: &[String]) -> Vec<String> {
     a.iter().filter(|x| !b.contains(x)).cloned().collect()
 }
 
+fn listed(at: &str, globs: &[String]) -> Result<Vec<String>, i32> {
+    let hits = walk::glob_files(Path::new(at), globs).map_err(|e| {
+        eprintln!(
+            "check-template-registry-parity: {} — the check could not run; treating as failure (not clean)",
+            e
+        );
+        exit::INPUT
+    })?;
+    Ok(hits.iter().map(|p| p.display().to_string()).collect())
+}
+
 pub fn run(args: &[String]) -> i32 {
     let root = match scan_root_or_status(args, "check-template-registry-parity") {
         Ok(r) => r,
@@ -82,27 +93,15 @@ pub fn run(args: &[String]) -> i32 {
     }
     let mut templates: Vec<String> = Vec::new();
     if !relative.is_empty() {
-        match walk::glob_files(Path::new(&root), &relative) {
-            Ok(hits) => templates.extend(hits.iter().map(|p| p.display().to_string())),
-            Err(e) => {
-                eprintln!(
-                    "check-template-registry-parity: {} — the check could not run; treating as failure (not clean)",
-                    e
-                );
-                return exit::INPUT;
-            }
+        match listed(&root, &relative) {
+            Ok(hits) => templates.extend(hits),
+            Err(rc) => return rc,
         }
     }
     for r in &absolute {
-        match walk::glob_files(Path::new(r), &["templates/*.list".to_string()]) {
-            Ok(hits) => templates.extend(hits.iter().map(|p| p.display().to_string())),
-            Err(e) => {
-                eprintln!(
-                    "check-template-registry-parity: {} — the check could not run; treating as failure (not clean)",
-                    e
-                );
-                return exit::INPUT;
-            }
+        match listed(r, &["templates/*.list".to_string()]) {
+            Ok(hits) => templates.extend(hits),
+            Err(rc) => return rc,
         }
     }
 

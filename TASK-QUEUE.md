@@ -45,16 +45,6 @@ Operator direction, 2026-12-25, lead-relayed: the docs become measurably easier 
 
 **Cost while deferred:** an evaluator reads what each kit does, and seldom which of its own problems it answers. About a build session, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close. Owner lookup: `problem example` in this file and the disposed-findings record, none; owner docs/site-architecture.md.
 
-### read-ground-line-pin
-
-[spec: SPEC-read-ground-function.md]
-
-A `?` read ground names the line of the walk it stands for, so a row added above that line by an unrelated unit reds the crate's locator test. In a side-by-side build the pinned file sat in another lane.
-
-**Deliverable:** feature, as the amendment rules: a ground names the function holding its walk, and the crate test wants exactly one walk in it. Five functions holding two or more part with one.
-
-**Cost while deferred:** an unrelated edit pays one red crate test and a repin. Counted at the scope of 2027-01-01: 30 of the 226 commits touching native/src since 2026-12-20 moved a pin, 41 pins in all, so every iteration pays it. A fifth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: the grammar is a stated contract with a parser and an assertion over every site. Owner lookup: `read ground`, `locator` in this file and the disposed-findings record, none; owner that section.
-
 ### rewrite-containment
 
 [spec: SPEC-rewrite-containment.md]
@@ -1192,4 +1182,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 ## Done
 
 - macos-path-test-expectation
+- read-ground-line-pin
 

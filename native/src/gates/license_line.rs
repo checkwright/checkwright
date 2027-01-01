@@ -242,6 +242,31 @@ fn site_key(p: &Path) -> String {
         .join("/")
 }
 
+// spec: docs/site-architecture.md §The license line — the site chrome states the license on every
+// page, so a hand-written page under `pages` carrying the heading repeats it; a README there is the
+// coverage walk's. The pages read are counted
+fn repeated_on_pages(root: &str, dir: &str, readme: &str, heading: &str, findings: &mut Vec<String>) -> Result<usize, Fault> {
+    let mut pages = 0usize;
+    for p in walk::find_files(&Path::new(root).join(dir), &["md"]).map_err(Fault::input)? {
+        let rel = site_key(p.strip_prefix(root).unwrap_or(&p));
+        if p.file_name().is_some_and(|n| n == readme) {
+            continue;
+        }
+        let text = fresh::read_captured(&p.display().to_string()).map_err(|e| Fault::input(format!("{}: {}", rel, e)))?;
+        if crate::spec::marked_generated(&text) {
+            continue;
+        }
+        pages += 1;
+        if license_section(&text, heading).is_some() {
+            findings.push(format!(
+                "  {}: a page under {} carries '{}', which the site chrome already states",
+                rel, dir, heading
+            ));
+        }
+    }
+    Ok(pages)
+}
+
 fn rule(args: &[String]) -> Result<i32, Fault> {
     let source = fresh::positional_or_knob(args, 0, "GATE_LOCAL_LICENSE_CONF").map_err(Fault::refused)?;
     let source = source.as_str();
@@ -318,29 +343,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
     }
 
-    // spec: docs/site-architecture.md §The license line — the site chrome states the license on
-    // every page, so a hand-written page under `pages` carrying the heading repeats it; a README
-    // there is the coverage walk's above
-    let mut pages = 0usize;
-    if let Some(dir) = &conf.pages {
-        for p in walk::find_files(&Path::new(&root).join(dir), &["md"]).map_err(Fault::input)? {
-            let rel = site_key(p.strip_prefix(&root).unwrap_or(&p));
-            if p.file_name().is_some_and(|n| n == readme.as_str()) {
-                continue;
-            }
-            let text = fresh::read_captured(&p.display().to_string()).map_err(|e| Fault::input(format!("{}: {}", rel, e)))?;
-            if crate::spec::marked_generated(&text) {
-                continue;
-            }
-            pages += 1;
-            if license_section(&text, heading).is_some() {
-                findings.push(format!(
-                    "  {}: a page under {} carries '{}', which the site chrome already states",
-                    rel, dir, heading
-                ));
-            }
-        }
-    }
+    let pages = match &conf.pages {
+        Some(dir) => repeated_on_pages(&root, dir, &readme, heading, &mut findings)?,
+        None => 0,
+    };
 
     let read_manifest = |rel: &str, k: Kind| -> Result<Option<String>, Fault> {
         let text = fresh::read_captured(&at_root(rel)).map_err(|e| Fault::reading(at_root(rel), format!("{}: {}", rel, e)))?;

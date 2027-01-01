@@ -853,6 +853,14 @@ impl<'a> Reader<'a> {
 }
 
 #[cfg(test)]
+impl Reader<'_> {
+    // spec: gate-sdk/SPEC.md §check-reads-couples — the body of each function of that name
+    pub fn bodies(&self, name: &str) -> Vec<Span> {
+        self.funcs.iter().filter(|f| f.name == name).map(|f| f.body).collect()
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::rust_code;

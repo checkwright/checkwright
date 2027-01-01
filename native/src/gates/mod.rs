@@ -1207,7 +1207,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-knob-default-coupling",
         knob_default_coupling::run,
-        &[("?", "", "", "dynamic@src/gates/knob_default_coupling.rs:390")],
+        &[("?", "", "", "dynamic@src/gates/knob_default_coupling.rs:rule")],
         crate::walk::prune_knobs!(
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
@@ -1547,7 +1547,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-door-binding",
         door_binding::run,
-        &[("?", "", "", "dynamic@src/gates/door_binding.rs:308")],
+        &[("?", "", "", "dynamic@src/gates/door_binding.rs:walk_tree")],
         &["GATE_SDK_KIT_DIRS", "GATE_SDK_WORKFLOW_DIR", "GUARD_KIT_DOOR_ROOTS"],
         "guard-kit",
         &[("git", "")],
@@ -1558,7 +1558,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-test-hermetic",
         test_hermetic::run,
-        &[("?", "", "", "dynamic@src/gates/test_hermetic.rs:70")],
+        &[("?", "", "", "dynamic@src/gates/test_hermetic.rs:scan_tests")],
         &["GATE_SDK_KIT_DIRS"],
         "gate-sdk",
         &[],
@@ -1566,7 +1566,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-assertion-strength",
         assertion_strength::run,
-        &[("?", "", "", "dynamic@src/gates/assertion_strength.rs:391")],
+        &[("?", "", "", "dynamic@src/gates/assertion_strength.rs:run")],
         &["GATE_SDK_KIT_DIRS", "GATE_SDK_ASSERTION_STRENGTH_WINDOW"],
         "gate-sdk",
         &[],
@@ -1577,7 +1577,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-template-registry-parity",
         template_registry_parity::run,
-        &[("?", "", "", "dynamic@src/gates/template_registry_parity.rs:85")],
+        &[("?", "", "", "dynamic@src/gates/template_registry_parity.rs:listed")],
         &["GATE_SDK_KIT_DIRS"],
         "gate-sdk",
         &[("git", "")],
@@ -1588,7 +1588,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-stage-skill-coverage",
         stage_skill_coverage::run,
-        &[("?", "", "", "dynamic@src/gates/stage_skill_coverage.rs:96")],
+        &[("?", "", "", "dynamic@src/gates/stage_skill_coverage.rs:run")],
         &["LIFECYCLE_KIT_SKILLS_DIR", "LIFECYCLE_KIT_STAGES", "LIFECYCLE_KIT_STAGE_EXECUTOR"],
         "lifecycle-kit",
         &[],
@@ -1596,7 +1596,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-skill-binding",
         skill_binding::run,
-        &[("?", "", "", "dynamic@src/gates/skill_binding.rs:93")],
+        &[("?", "", "", "dynamic@src/gates/skill_binding.rs:run")],
         &["LIFECYCLE_KIT_SKILLS_DIR"],
         "lifecycle-kit",
         &[],
@@ -1771,7 +1771,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-close-surfaces",
         close_surfaces::run,
-        &[("?", "", "", "dynamic@src/emit/close_surfaces.rs:313 via emit::close_surfaces::derive_fault")],
+        &[("?", "", "", "dynamic@src/emit/close_surfaces.rs:derive_fault via emit::close_surfaces::derive_fault")],
         crate::walk::prune_knobs!(
             "GATE_SDK_KIT_DIRS",
             "LIFECYCLE_KIT_ROSTER_BASENAME",
@@ -1788,7 +1788,7 @@ pub const REGISTRY: &[GateEntry] = &[
         authority_claim::run,
         &[
             (".", "glob:knob:LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS", "", ""),
-            ("?", "", "", "dynamic@src/gates/authority_claim.rs:160"),
+            ("?", "", "", "dynamic@src/gates/authority_claim.rs:kit_text"),
         ],
         crate::walk::prune_knobs!(
             "GATE_SDK_KIT_DIRS",
@@ -1861,7 +1861,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-audit-findings",
         audit_findings::run,
-        &[("?", "", "", "dynamic@src/emit/feature_roster.rs:387 via emit::feature_roster::names_at")],
+        &[("?", "", "", "dynamic@src/emit/feature_roster.rs:skill_templates via emit::feature_roster::names_at")],
         &[
             "LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS",
             "LIFECYCLE_KIT_AUDIT_VERDICTS",
@@ -1882,8 +1882,8 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-shim-restatement",
         shim_restatement::run,
         &[
-            ("?", "", "", "dynamic@src/gates/shim_restatement.rs:116"),
-            ("?", "", "", "dynamic@src/gates/shim_restatement.rs:155"),
+            ("?", "", "", "dynamic@src/gates/shim_restatement.rs:templates"),
+            ("?", "", "", "dynamic@src/gates/shim_restatement.rs:run"),
         ],
         crate::walk::prune_knobs!(
             "GATE_SDK_KIT_DIRS",
@@ -1946,7 +1946,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-release-bump",
         release_bump::run,
-        &[("?", "", "", "dynamic@src/gates/release_bump.rs:261")],
+        &[("?", "", "", "dynamic@src/gates/release_bump.rs:rule")],
         &["GATE_SDK_RELEASE_POSTS_DIR", "GATE_SDK_RELEASE_SECTIONS", "GATE_SDK_RELEASE_SECTION_ALIASES"],
         "gate-sdk",
         &[("git", "")],
@@ -1954,7 +1954,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-tightened-gates-grammar",
         tightened_gates_grammar::run,
-        &[("?", "", "", "dynamic@src/gates/tightened_gates_grammar.rs:54")],
+        &[("?", "", "", "dynamic@src/gates/tightened_gates_grammar.rs:rule")],
         &["GATE_SDK_RELEASE_POSTS_DIR", "GATE_SDK_RELEASE_SECTIONS", "GATE_SDK_RELEASE_SECTION_ALIASES"],
         "gate-sdk",
         &[("git", "")],
@@ -1963,9 +1963,9 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-release-declaration-parity",
         release_declaration_parity::run,
         &[
-            ("?", "", "", "dynamic@src/gates/release_bump.rs:459 via gates::release_bump::untagged_notes"),
-            ("?", "", "", "dynamic@src/gates/release_declaration_parity.rs:196"),
-            ("?", "", "", "dynamic@src/gates/release_declaration_parity.rs:196"),
+            ("?", "", "", "dynamic@src/gates/release_bump.rs:untagged_notes via gates::release_bump::untagged_notes"),
+            ("?", "", "", "dynamic@src/gates/release_declaration_parity.rs:files"),
+            ("?", "", "", "dynamic@src/gates/release_declaration_parity.rs:files"),
         ],
         &["GATE_SDK_RELEASE_POSTS_DIR", "GATE_SDK_RELEASE_SECTIONS", "GATE_SDK_RELEASE_SECTION_ALIASES", "GATE_SDK_INSTALL_DOCS", "GATE_SDK_NATIVE_SRC"],
         "gate-sdk",
@@ -2017,7 +2017,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-docs-kit-parity",
         docs_kit_parity::run,
-        &[("?", "", "", "dynamic@src/gates/docs_kit_parity.rs:73")],
+        &[("?", "", "", "dynamic@src/gates/docs_kit_parity.rs:rule")],
         &["GATE_LOCAL_KIT_REGISTRY_PAGE"],
         "-",
         &[],
@@ -2030,7 +2030,7 @@ pub const REGISTRY: &[GateEntry] = &[
         docs_mirror_fresh::run,
         // spec: canon-kit/SPEC.md §The reference-link grammar — beside the orphan sweep's root, the
         // manifest set the mirror's citation renderer resolves a path-less citation into
-        manifest_roots!(("?", "", "", "dynamic@src/gates/docs_mirror_fresh.rs:69")),
+        manifest_roots!(("?", "", "", "dynamic@src/gates/docs_mirror_fresh.rs:rule")),
         // spec: gate-sdk/SPEC.md §The non-gate arm — the generator it now calls in-process reads
         // the blob ref and the manifest set, so the comparator declares what its callee reads.
         crate::walk::prune_knobs!(
@@ -2050,7 +2050,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-docs-nav-reachable",
         docs_nav_reachable::run,
-        &[("?", "", "", "dynamic@src/nav.rs:154 via nav::load")],
+        &[("?", "", "", "dynamic@src/nav.rs:load via nav::load")],
         &["SITE_KIT_DOCS_DIR", "GATE_LOCAL_OFFNAV_LIST"],
         "-",
         &[("git", "")],
@@ -2061,7 +2061,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-install-toolchain",
         install_toolchain::run,
-        &[("?", "", "", "dynamic@src/toolfloor.rs:165 via toolfloor::derived_kit_audience_here")],
+        &[("?", "", "", "dynamic@src/toolfloor.rs:kit_arms_at via toolfloor::derived_kit_audience_here")],
         &["GATE_SDK_KIT_DIRS", "GATE_SDK_NATIVE_SRC", "GATE_SDK_INSTALL_DOCS", "GATE_LOCAL_CONTRIBUTING_FILE"],
         "-",
         &[("git", "")],
@@ -2120,7 +2120,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-npm-publish-spec",
         npm_publish_spec::run,
-        &[("?", "", "", "dynamic@src/gates/npm_publish_spec.rs:102")],
+        &[("?", "", "", "dynamic@src/gates/npm_publish_spec.rs:rule")],
         &["GATE_LOCAL_WORKFLOWS_DIR"],
         "-",
         &[("git", "")],
@@ -2166,7 +2166,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-plugin-parity",
         plugin_parity::run,
-        &[("?", "", "", "dynamic@src/gates/plugin_parity.rs:264")],
+        &[("?", "", "", "dynamic@src/gates/plugin_parity.rs:shims")],
         &[
             "LIFECYCLE_KIT_SKILLS_DIR",
             "QUEUE_KIT_QUEUE_FILE",
@@ -2218,8 +2218,8 @@ pub const REGISTRY: &[GateEntry] = &[
         value_rollup_fresh::run,
         &[
             (".", "glob:lit:*/SPEC.md", "", ""),
-            ("?", "", "", "dynamic@src/emit/enforcement_map.rs:369 via emit::value_rollup::emit"),
-            ("?", "", "", "dynamic@src/emit/footprint.rs:90 via emit::value_rollup::emit"),
+            ("?", "", "", "dynamic@src/emit/enforcement_map.rs:monitor_section via emit::value_rollup::emit"),
+            ("?", "", "", "dynamic@src/emit/footprint.rs:kit_triggered via emit::value_rollup::emit"),
         ],
         crate::walk::prune_knobs!(
             "GATE_SDK_GATES_DIR",
@@ -2248,7 +2248,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-llms-fresh",
         llms_fresh::run,
-        &[("?", "", "", "dynamic@src/nav.rs:154 via emit::llms::render")],
+        &[("?", "", "", "dynamic@src/nav.rs:load via emit::llms::render")],
         &["GATE_SDK_NATIVE_BIN", "SITE_KIT_DOCS_DIR", "GATE_LOCAL_PRODUCT_STATEMENT_CONF"],
         "-",
         &[],
@@ -2264,7 +2264,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-release-table-fresh",
         release_table_fresh::run,
-        &[("?", "", "", "dynamic@src/emit/release_table.rs:68 via emit::release_table::render")],
+        &[("?", "", "", "dynamic@src/emit/release_table.rs:notes via emit::release_table::render")],
         &[
             "GATE_SDK_NATIVE_BIN",
             "GATE_SDK_RELEASE_POSTS_DIR",
@@ -2292,7 +2292,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-hook-knobs-fresh",
         hook_knobs_fresh::run,
-        &[("?", "", "", "dynamic@src/emit/hook_knobs.rs:62 via emit::hook_knobs::pages")],
+        &[("?", "", "", "dynamic@src/emit/hook_knobs.rs:pages via emit::hook_knobs::pages")],
         &["GATE_SDK_NATIVE_BIN", "GATE_SDK_HOOK_PAGES_DIR"],
         "gate-sdk",
         &[],
@@ -2303,7 +2303,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             (".", "name:knob:GATE_LOCAL_README_FILE", "", ""),
             (".", "name:knob:GATE_LOCAL_LICENSE_MANIFEST_NAMES", "", ""),
-            ("?", "", "", "dynamic@src/gates/license_line.rs:326"),
+            ("?", "", "", "dynamic@src/gates/license_line.rs:repeated_on_pages"),
         ],
         crate::walk::prune_knobs!(
             "GATE_LOCAL_LICENSE_CONF",
@@ -2321,7 +2321,7 @@ pub const REGISTRY: &[GateEntry] = &[
         footprint_fresh::run,
         &[
             (".", "glob:lit:*/SPEC.md", "", ""),
-            ("?", "", "", "dynamic@src/emit/footprint.rs:90 via emit::footprint::emit"),
+            ("?", "", "", "dynamic@src/emit/footprint.rs:kit_triggered via emit::footprint::emit"),
         ],
         &["CONTEXT_KIT_SURFACES", "CONTEXT_KIT_FOOTPRINT_FILE", "GATE_SDK_NATIVE_BIN"],
         "-",
@@ -2332,7 +2332,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-enforcement-fresh",
         enforcement_fresh::run,
-        &[("?", "", "", "dynamic@src/emit/enforcement_map.rs:369 via emit::enforcement_map::emit")],
+        &[("?", "", "", "dynamic@src/emit/enforcement_map.rs:monitor_section via emit::enforcement_map::emit")],
         crate::walk::prune_knobs!(
             "GATE_SDK_ENFORCEMENT_FILE",
             "GATE_SDK_ENFORCEMENT_FRONT_MATTER",
@@ -2388,8 +2388,8 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-context-load",
         context_load::run,
         &[
-            ("?", "", "", "dynamic@src/emit/context_load.rs:251 via emit::context_load::measure"),
-            ("?", "", "", "dynamic@src/emit/context_load.rs:251 via emit::context_load::measure"),
+            ("?", "", "", "dynamic@src/emit/context_load.rs:listed via emit::context_load::measure"),
+            ("?", "", "", "dynamic@src/emit/context_load.rs:listed via emit::context_load::measure"),
         ],
         &[
             "CONTEXT_KIT_LOAD_LIMITS",
@@ -2445,7 +2445,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-agent-tier-explicit",
         agent_tier_explicit::run,
-        &[("?", "", "", "dynamic@src/emit/agent_tiers.rs:164 via emit::agent_tiers::definitions")],
+        &[("?", "", "", "dynamic@src/emit/agent_tiers.rs:definitions via emit::agent_tiers::definitions")],
         crate::walk::prune_knobs!(
             "DELEGATION_KIT_AGENT_DIR",
             "DELEGATION_KIT_TIER_MODEL",
@@ -2473,7 +2473,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-delegation-clauses",
         delegation_clauses::run,
-        &[("?", "", "", "dynamic@src/emit/agent_tiers.rs:164 via emit::agent_tiers::definitions")],
+        &[("?", "", "", "dynamic@src/emit/agent_tiers.rs:definitions via emit::agent_tiers::definitions")],
         crate::walk::prune_knobs!(
             "DELEGATION_KIT_CLAUSE_TARGETS",
             "DELEGATION_KIT_TARGET_CLAUSES",
@@ -2585,7 +2585,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-readme-roster",
         readme_roster::run,
-        &[("?", "", "", "dynamic@src/gates/readme_roster.rs:103")],
+        &[("?", "", "", "dynamic@src/gates/readme_roster.rs:listed")],
         &["GATE_SDK_KIT_DIRS"],
         "gate-sdk",
         &[],
@@ -2611,7 +2611,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-memory-off",
         memory_off::run,
-        &[("?", "", "", "dynamic@src/gates/memory_off.rs:132")],
+        &[("?", "", "", "dynamic@src/gates/memory_off.rs:run")],
         &[
             "CONTEXT_KIT_MEMORY_DIRS",
             "CONTEXT_KIT_SETTINGS_FILE",
@@ -2672,8 +2672,8 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-gate-substrate-parity",
         gate_substrate_parity::run,
         &[
-            ("?", "", "", "dynamic@src/gates/gate_substrate_parity.rs:941"),
-            ("?", "", "", "dynamic@src/gates/gate_substrate_parity.rs:966"),
+            ("?", "", "", "dynamic@src/gates/gate_substrate_parity.rs:annotations"),
+            ("?", "", "", "dynamic@src/gates/gate_substrate_parity.rs:rule"),
         ],
         crate::walk::prune_knobs!(
             "GATE_SDK_GATES_DIR",
@@ -2807,7 +2807,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-install-disposition",
         install_disposition::run,
-        &[("?", "", "", "dynamic@src/gates/install_disposition.rs:241")],
+        &[("?", "", "", "dynamic@src/gates/install_disposition.rs:run")],
         &["GATE_SDK_KIT_DIRS", "GATE_SDK_NATIVE_SRC"],
         "gate-sdk",
         &[("git", "")],
@@ -2893,7 +2893,7 @@ pub const REGISTRY: &[GateEntry] = &[
         docs_since::run,
         &[
             (".", "glob:knob:SITE_KIT_SINCE_PAGES", "", ""),
-            ("?", "", "", "dynamic@src/gates/release_bump.rs:459 via emit::docs_since::note"),
+            ("?", "", "", "dynamic@src/gates/release_bump.rs:untagged_notes via emit::docs_since::note"),
         ],
         crate::walk::prune_knobs!(
             "SITE_KIT_SINCE_PAGES",
@@ -2931,7 +2931,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-leftover-files",
         leftover_files::run,
-        &[("?", "", "", "dynamic@src/gates/leftover_files.rs:92")],
+        &[("?", "", "", "dynamic@src/gates/leftover_files.rs:corpus")],
         crate::walk::prune_knobs!(
             "GATE_SDK_LEFTOVER_ROOTS",
             "GATE_SDK_LEFTOVER_CLASSES",
@@ -3033,7 +3033,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-docs-link-convention",
         docs_link_convention::run,
-        &[("?", "", "", "dynamic@src/gates/docs_link_convention.rs:111")],
+        &[("?", "", "", "dynamic@src/gates/docs_link_convention.rs:inner")],
         &["CANON_KIT_LINK_ROOT", "CANON_KIT_LINK_OFFROOT", "CANON_KIT_SPEC_NAME"],
         "canon-kit",
         &[("git", "")],
@@ -3074,7 +3074,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-pipefail-readers",
         pipefail_readers::run,
-        &[("?", "", "", "dynamic@src/gates/pipefail_readers.rs:68")],
+        &[("?", "", "", "dynamic@src/gates/pipefail_readers.rs:corpus")],
         crate::walk::prune_knobs!(
             "GATE_SDK_PIPEFAIL_PATHS",
             "GATE_SDK_PIPEFAIL_LIBRARIES",
@@ -3221,7 +3221,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-path-dialect",
         path_dialect::run,
-        &[("?", "", "", "dynamic@src/gates/path_dialect.rs:716")],
+        &[("?", "", "", "dynamic@src/gates/path_dialect.rs:rule")],
         crate::walk::prune_knobs!("GATE_SDK_NATIVE_SRC", "GATE_SDK_TEST_GLOBS"),
         "gate-sdk",
         &[("git", "")],
@@ -3298,7 +3298,7 @@ const _: () = {
             let (r, f, p, g) = roots[j];
             assert!(
                 root_declaration_holds(r, f, p, g),
-                "a `?` walk root needs a ground `<class>@<path>:<line>`, the class `dynamic`, and \
+                "a `?` walk root needs a ground `<class>@<path>:<fn>`, the class `dynamic`, and \
                  no filter or prune, and any other root carries no ground \
                  (gate-sdk/SPEC.md §check-reads-couples)"
             );
@@ -4492,18 +4492,19 @@ mod tests {
         text[..at].chars().next_back().is_some_and(ident_char)
     }
 
-    // spec: gate-sdk/SPEC.md §check-reads-couples — a call of a root-entry roster member, never its
-    // definition and never a comment
-    fn calls_root_entry_point(line: &str) -> bool {
-        if line.trim_start().starts_with("//") {
-            return false;
-        }
-        ROOT_ENTRY_POINTS.iter().any(|name| {
-            let needle = format!("{}(", name);
-            line.match_indices(&needle).any(|(at, _)| {
-                !preceded_by_ident(line, at) && !line[..at].trim_end().ends_with("fn")
-            })
-        })
+    // spec: gate-sdk/SPEC.md §check-reads-couples — the calls of a root-entry roster member in the body
+    // of the one shipped function `func` names. The classifier gets no glob: a registered module is
+    // shipped code whatever its name
+    fn walks_in(path: &str, text: &str, func: &str) -> Result<usize, String> {
+        let view = crate::rust_code::read(text).map_err(|l| format!("{}:{} does not parse", path, l))?;
+        let test_from = walk::test_code(path, text, &[]);
+        let mut bodies = crate::test_paths::Reader::new(text, &view, false).bodies(func);
+        bodies.retain(|(start, _)| walk::shipped_line(test_from, view.line_of(*start)));
+        let [(start, end)] = bodies[..] else {
+            return Err(format!("{} defines `{}` {} times, not exactly once", path, func, bodies.len()));
+        };
+        let inside = view.calls.iter().filter(|c| start <= c.start && c.start < end);
+        Ok(inside.filter(|c| ROOT_ENTRY_POINTS.contains(&c.name())).count())
     }
 
     fn names_symbol(text: &str, symbol: &str) -> bool {
@@ -4514,7 +4515,7 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §check-reads-couples — the `via` clause's first hop and no further: the
-    // symbol resolves, and the home module names it; the chain from it to the walk line is recorded,
+    // symbol resolves, and the home module names it; the chain from it to the walk's function is recorded,
     // never proven
     fn via_verdict(site: &Site, via: &str, root: &std::path::Path) -> Result<(), String> {
         if let Some(name) = via.strip_prefix("const ") {
@@ -4558,7 +4559,7 @@ mod tests {
         let g = site.ground.as_str();
         let (class, rest) = g
             .split_once('@')
-            .ok_or_else(|| format!("`{}` is not `<class>@<path>:<line>`", g))?;
+            .ok_or_else(|| format!("`{}` is not `<class>@<path>:<fn>`", g))?;
         if !GROUND_CLASSES.contains(&class) {
             return Err(format!("`{}` is not a ground class ({:?})", class, GROUND_CLASSES));
         }
@@ -4566,18 +4567,13 @@ mod tests {
             Some((l, v)) => (l, Some(v)),
             None => (rest, None),
         };
-        let (path, n) = loc
-            .rsplit_once(':')
-            .and_then(|(p, n)| n.parse::<usize>().ok().map(|n| (p, n)))
-            .ok_or_else(|| format!("`{}` is not `<path>:<line>`", loc))?;
+        let (path, func) =
+            loc.rsplit_once(':').ok_or_else(|| format!("`{}` is not `<path>:<fn>`", loc))?;
         let text = std::fs::read_to_string(root.join(path))
             .map_err(|e| format!("{} does not resolve: {}", loc, e))?;
-        let walk_line = text
-            .lines()
-            .nth(n.wrapping_sub(1))
-            .ok_or_else(|| format!("{} does not resolve: {} has no line {}", loc, path, n))?;
-        if !calls_root_entry_point(walk_line) {
-            return Err(format!("{} calls no root-entry roster member: {}", loc, walk_line.trim()));
+        let walks = walks_in(path, &text, func)?;
+        if walks != 1 {
+            return Err(format!("`{}` holds {} calls of a root-entry roster member, not one", func, walks));
         }
         match (site.home.as_deref() == Some(path), via) {
             (true, None) => Ok(Placement::InModule),
@@ -4595,8 +4591,8 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §check-reads-couples — unit test D, the locator assertion: every `?` site
-    // resolves on a line calling a root-entry roster member, its `via` clause present exactly where
-    // the line lies off the site's home module. Its enumeration is what reports the site counts.
+    // names a function holding one call of a root-entry roster member, its `via` clause present exactly
+    // where that function lies off the site's home module. Its enumeration reports the site counts.
     #[test]
     fn every_question_mark_ground_locates_a_root_entry_call_at_its_placement() {
         let root = crate_root();
@@ -4635,7 +4631,7 @@ mod tests {
         );
         assert!(
             offenders.is_empty(),
-            "a `?` ground's locator names where its walk is, and these do not (gate-sdk/SPEC.md \
+            "a `?` ground's locator names the function its walk is in, and these do not (gate-sdk/SPEC.md \
              §check-reads-couples):\n  {}",
             offenders.join("\n  ")
         );
@@ -4672,17 +4668,40 @@ mod tests {
             Ok(Placement::OffModule),
             "a well-formed `via const` locator at a site inside that const was refused"
         );
-        let (inm_path, _) = inm_loc.rsplit_once(':').expect("a live locator has a line");
         let (off_module, _) = off_via.rsplit_once("::").expect("an inline off-module via names a fn");
-        let seeded = |base: &Site, ground: String, kind: &str| {
+        let refused = |base: &Site, root: &std::path::Path, ground: String, kind: &str| {
             let site = Site { ground: ground.clone(), ..base.clone() };
-            match locator_verdict(&site, &root) {
+            match locator_verdict(&site, root) {
                 Ok(p) => panic!("seeded {} locator `{}` was accepted as {:?}", kind, ground, p),
                 Err(e) => assert!(e.contains(kind), "seeded `{}` refused for the wrong reason: {}", ground, e),
             }
         };
-        seeded(&inm, format!("{}:999999", inm_path), "does not resolve");
-        seeded(&inm, format!("{}:1", inm_path), "calls no root-entry roster member");
+        let seeded = |base: &Site, ground: String, kind: &str| refused(base, &root, ground, kind);
+        seeded(&inm, "dynamic@src/gates/no_such_module_seeded.rs:run".to_string(), "does not resolve");
+
+        // spec: gate-sdk/SPEC.md §check-reads-couples — the function half's seeds stand in a module of
+        // their own, so no live function has to hold two walks or lose one
+        let made = crate::scratch::temp(format!("cw-ground-locator-{}", std::process::id()));
+        std::fs::create_dir_all(made.join("src/gates")).expect("the seeded crate");
+        let module = "src/gates/seeded.rs";
+        let source = "fn one(d: &Path) -> Vec<PathBuf> { find_files(d, &[\"rs\"]) }\n\
+                      fn gone() { /* find_files(d) */ let _ = \"glob_files(d)\"; list_dir(d); }\n\
+                      fn both(d: &Path) { one(find_files(d, &[])); glob_files(d, &[]); }\n\
+                      fn twice() { find_files(d); }\nmod m { fn twice() { find_files(d); } }\n\
+                      #[cfg(test)]\nmod tests { fn tested() { find_files(d); } }\n";
+        std::fs::write(made.join(module), source).expect("the seeded module");
+        let own = Site { home: Some(module.to_string()), ..inm.clone() };
+        let at = |func: &str| format!("dynamic@{}:{}", module, func);
+        assert_eq!(locator_verdict(&Site { ground: at("one"), ..own.clone() }, &made), Ok(Placement::InModule));
+        for (func, kind) in [
+            ("absent", "0 times, not exactly once"),
+            ("tested", "0 times, not exactly once"),
+            ("twice", "2 times, not exactly once"),
+            ("gone", "holds 0 calls of a root-entry roster member"),
+            ("both", "holds 2 calls of a root-entry roster member"),
+        ] {
+            refused(&own, &made, at(func), kind);
+        }
         let (_, inm_rest) = inm_loc.split_once('@').expect("a live locator has a class");
         seeded(&inm, format!("static@{}", inm_rest), "not a ground class");
         seeded(&off, off_loc.to_string(), "carries no via clause");

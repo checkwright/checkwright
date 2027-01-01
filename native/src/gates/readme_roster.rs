@@ -62,6 +62,17 @@ fn roster_names(text: &str) -> BTreeSet<String> {
     out
 }
 
+fn listed(at: &str, globs: &[String]) -> Result<Vec<String>, i32> {
+    let hits = walk::glob_files(Path::new(at), globs).map_err(|e| {
+        eprintln!(
+            "check-readme-roster: {} — the check could not run; treating as failure (not clean)",
+            e
+        );
+        exit::INPUT
+    })?;
+    Ok(hits.iter().map(|p| p.display().to_string()).collect())
+}
+
 pub fn run(args: &[String]) -> i32 {
     let root = match scan_root_or_status(args, "check-readme-roster") {
         Ok(r) => r,
@@ -100,30 +111,15 @@ pub fn run(args: &[String]) -> i32 {
     }
     let mut declarations: Vec<String> = Vec::new();
     if !relative.is_empty() {
-        match walk::glob_files(Path::new(&root), &relative) {
-            Ok(hits) => declarations.extend(hits.iter().map(|p| p.display().to_string())),
-            Err(e) => {
-                eprintln!(
-                    "check-readme-roster: {} — the check could not run; treating as failure (not clean)",
-                    e
-                );
-                return exit::INPUT;
-            }
+        match listed(&root, &relative) {
+            Ok(hits) => declarations.extend(hits),
+            Err(rc) => return rc,
         }
     }
     for r in &absolute {
-        match walk::glob_files(
-            Path::new(r),
-            &["checks/*.sh".to_string(), "checks/*.gate".to_string()],
-        ) {
-            Ok(hits) => declarations.extend(hits.iter().map(|p| p.display().to_string())),
-            Err(e) => {
-                eprintln!(
-                    "check-readme-roster: {} — the check could not run; treating as failure (not clean)",
-                    e
-                );
-                return exit::INPUT;
-            }
+        match listed(r, &["checks/*.sh".to_string(), "checks/*.gate".to_string()]) {
+            Ok(hits) => declarations.extend(hits),
+            Err(rc) => return rc,
         }
     }
 
