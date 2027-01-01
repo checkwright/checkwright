@@ -230,7 +230,8 @@ mod tests {
         let outside = dir.join("outside.txt").exists();
         let kept = std::fs::read_to_string(&agent).expect("read");
         let _ = std::fs::remove_dir_all(&dir);
-        assert!(got.is_err_and(|e| e.to_string().contains("refusing to write through it")), "the escaping link did not refuse");
+        let why = got.err().map(|e| e.to_string()).unwrap_or_default();
+        assert!(why.contains("refusing to write through it") && why.contains("name the real path in the knob"), "{}", why);
         assert!(!outside, "the seed created the file outside the repository");
         assert_eq!(kept, "# agent\n", "the refusal wrote the agent file");
     }

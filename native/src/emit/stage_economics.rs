@@ -1362,14 +1362,11 @@ fn measure(r: &mut Run, state_file: &str, price_table: &str) -> Result<String, F
     // emitted, so a run that priced nothing neither creates nor rewrites it.
     if rows > 0 && r.writes {
         let at = crate::walk::capture_path(&log);
-        if let Some(dir) = std::path::Path::new(&at).parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
         let mut body = r.kept.join("\n");
         if !body.is_empty() {
             body.push('\n');
         }
-        super::rewrite::write_over(&at, body.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))?;
+        super::rewrite::write_over_made(&at, body.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))?;
     }
     head.push_str(&r.out);
     Ok(head)

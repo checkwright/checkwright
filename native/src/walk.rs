@@ -1638,6 +1638,10 @@ fn fold_from(abs: &str, root: &str, seps: &[char]) -> String {
     format!("{}/{}", root, stack.join("/"))
 }
 
+// spec: gate-sdk/SPEC.md §lib/inject.sh — the links a path may take before it settles, bounded as the
+// platform's own resolution bounds a link chain
+pub const LINK_HOPS: usize = 40;
+
 // spec: gate-sdk/SPEC.md §lib/inject.sh — a path with its `.` and `..` components folded by spelling,
 // its bytes kept
 pub fn folded_path(at: &Path) -> PathBuf {

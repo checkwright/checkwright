@@ -407,7 +407,7 @@ pub enum Landing {
     Endless,
 }
 
-pub const LINK_HOPS: usize = 40;
+pub use crate::walk::LINK_HOPS;
 
 // spec: guard-kit/SPEC.md §The declared confinement root — the landing path of a spelled one: the
 // deepest existing ancestor resolved and the rest appended, a link whose target does not resolve

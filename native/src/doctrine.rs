@@ -513,7 +513,7 @@ mod tests {
         let Err(err) = install_in(&dir, "GONE.md", "doctrine-kit/DOCTRINE.md", None) else {
             panic!("a dangling link installed");
         };
-        assert!(err.contains("resolves to no file"), "{}", err);
+        assert!(err.contains("resolves to no file") && err.contains("name the real path in the knob"), "{}", err);
         std::fs::remove_dir_all(&dir).ok();
     }
 

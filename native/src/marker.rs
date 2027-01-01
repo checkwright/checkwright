@@ -52,42 +52,87 @@ fn is_link(p: &Path) -> bool {
     std::fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink())
 }
 
-// spec: gate-sdk/SPEC.md §lib/inject.sh — the repository a path sits in, read off its own spelling:
-// the nearest directory above it holding a `.git` entry, a link among them skipped, since the
-// repository a linked directory holds is its target's
-fn repo_of(dir: &Path) -> Option<PathBuf> {
-    dir.ancestors()
-        .find(|a| !is_link(a) && std::fs::symlink_metadata(crate::walk::child(a, ".git")).is_ok())
-        .and_then(crate::walk::canonical_path)
+// spec: gate-sdk/SPEC.md §lib/inject.sh — one component of a path still to be walked; the last of a
+// link's own text carries that link and the repository holding it, where its one hop is judged
+struct Step {
+    part: std::ffi::OsString,
+    hop: Option<(PathBuf, PathBuf)>,
 }
 
-// spec: gate-sdk/SPEC.md §lib/inject.sh — the nearest existing directory resolved, since a component
-// not yet created is no link
-fn resolved_dir(dir: &Path) -> Option<PathBuf> {
-    dir.ancestors().find(|a| std::fs::symlink_metadata(a).is_ok()).and_then(crate::walk::canonical_path)
+fn pushed(todo: &mut Vec<Step>, path: &Path, hop: Option<(PathBuf, PathBuf)>) {
+    let from = todo.len();
+    todo.extend(path.components().rev().map(|c| Step { part: c.as_os_str().to_os_string(), hop: None }));
+    if let Some(last) = todo.get_mut(from) {
+        last.hop = hop;
+    }
+}
+
+// spec: gate-sdk/SPEC.md §lib/inject.sh — every link on the way judged where it stands: the nearest
+// `.git` at or above the real directory holding it bounds its one hop, and a linked directory no
+// repository holds is the machine's own layout
+fn contained(abs: &Path) -> Result<(), String> {
+    use std::path::Component;
+    let shown = |p: &Path| crate::walk::escaped_os(p.as_os_str());
+    let (mut real, mut todo, mut hops) = (PathBuf::new(), Vec::new(), 0);
+    pushed(&mut todo, abs, None);
+    while let Some(Step { part, hop }) = todo.pop() {
+        let mut next = real.clone();
+        let mut link = false;
+        match Path::new(&part).components().next() {
+            Some(Component::Normal(name)) => {
+                next.push(name);
+                link = is_link(&next);
+                if !link {
+                    next = crate::walk::same_place(&next);
+                }
+            }
+            Some(Component::ParentDir) => {
+                next.pop();
+            }
+            Some(Component::CurDir) | None => {}
+            Some(root) => next.push(root),
+        }
+        if let Some((from, _)) = hop.filter(|(_, repo)| !next.starts_with(repo)) {
+            return Err(format!("the link {} leads to {}, outside the repository it sits in", shown(&from), shown(&next)));
+        }
+        if !link {
+            real = next;
+            continue;
+        }
+        hops += 1;
+        if hops > crate::walk::LINK_HOPS {
+            return Err(format!("more than {} links on the way, {} among them", crate::walk::LINK_HOPS, shown(&next)));
+        }
+        let text = std::fs::read_link(&next).map_err(|e| format!("the link {} cannot be read: {}", shown(&next), e))?;
+        let plain = text.to_str().map(|t| PathBuf::from(crate::walk::strip_extended_prefix(t).as_ref()));
+        let holder = real.ancestors().find(|a| std::fs::symlink_metadata(crate::walk::child(a, ".git")).is_ok());
+        if holder.is_none() && todo.is_empty() {
+            return Err(format!("the link {} leads to {}, and no repository holds the link", shown(&next), shown(&text)));
+        }
+        let hop = holder.map(|repo| (next.clone(), repo.to_path_buf()));
+        pushed(&mut todo, plain.as_deref().unwrap_or(&text), hop);
+    }
+    Ok(())
 }
 
 // spec: gate-sdk/SPEC.md §lib/inject.sh — a link at the path is followed to the regular file it
-// names and rewritten while it stands; one resolving nowhere, to no regular file, or outside the
-// repository refuses before any read or write, as a directory resolving outside it does
+// names and rewritten while it stands; one resolving nowhere, to no regular file, or a link on the way
+// leading out of its repository refuses before any read or write, with the way out
 pub fn target(path: impl AsRef<Path>) -> Result<PathBuf, String> {
     let at = path.as_ref();
     let shown = |p: &Path| crate::walk::escaped_os(p.as_os_str());
-    let refused = |what: String| format!("{}: {} — refusing to write through it or replace it", shown(at), what);
+    let refused = |what: String| {
+        format!(
+            "{}: {} — refusing to write through it or replace it; name the real path in the knob or argument that gave this one, \
+             or put the real file or directory in the link's place",
+            shown(at),
+            what
+        )
+    };
     let cwd = crate::walk::canonical_path(".")
         .ok_or_else(|| format!("{}: the working directory resolves to nothing — refusing to write", shown(at)))?;
     let abs = from_designated_root(cwd.join(at));
-    let dir = abs.parent().unwrap_or(&abs);
-    let root = repo_of(&crate::walk::folded_path(dir));
-    if let (Some(root), Some(real_dir)) = (&root, resolved_dir(dir)) {
-        if !real_dir.starts_with(root) {
-            let below = dir.ancestors().take_while(|a| crate::walk::canonical_path(a).as_ref() != Some(root));
-            let link = below.filter(|a| is_link(a)).last().unwrap_or(dir);
-            let real = crate::walk::canonical_path(link).unwrap_or(real_dir);
-            let what = format!("the linked directory {} resolves to {}, outside the repository it sits in", shown(link), shown(&real));
-            return Err(refused(what));
-        }
-    }
+    contained(&abs).map_err(refused)?;
     if !is_link(&abs) {
         return Ok(at.to_path_buf());
     }
@@ -95,11 +140,6 @@ pub fn target(path: impl AsRef<Path>) -> Result<PathBuf, String> {
         let named = std::fs::read_link(&abs).unwrap_or_default();
         return Err(refused(format!("a link to {} that resolves to no file", shown(&named))));
     };
-    match root {
-        Some(root) if real.starts_with(&root) => {}
-        Some(_) => return Err(refused(format!("a link resolving to {}, outside the repository it sits in", shown(&real)))),
-        None => return Err(refused(format!("a link resolving to {}, and no repository holds the path", shown(&real)))),
-    }
     if !std::fs::metadata(&real).is_ok_and(|m| m.is_file()) {
         return Err(refused(format!("a link resolving to {}, which is no regular file", shown(&real))));
     }
@@ -871,7 +911,7 @@ mod tests {
             assert_eq!(wrote != seed, name != "installable", "{} did not rewrite the link's file", name);
             for (link, why) in [("ESCAPE.md", "outside the repository"), ("DANGLING.md", "resolves to no file")] {
                 let err = run(name, &at(link)).expect_err(&format!("{} wrote through {}", name, link));
-                assert!(err.contains(why), "{} on {}: {}", name, link, err);
+                assert!(err.contains(why) && err.contains("name the real path in the knob"), "{} on {}: {}", name, link, err);
                 assert!(is_link(link), "{} replaced {}", name, link);
             }
             assert_eq!(fresh::read_captured(&outside.display().to_string()).expect("read"), seed, "{} wrote outside", name);

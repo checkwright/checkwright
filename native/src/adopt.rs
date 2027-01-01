@@ -935,6 +935,18 @@ y
         (dir, targets)
     }
 
+    // spec: gate-sdk/SPEC.md §The bin/-tool contract — an adopt arm's refusal of a link gives the way out
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_target_is_refused_with_the_way_out() {
+        let (dir, files) = scratch("linked", &[("t.md", "text\n")]);
+        std::fs::create_dir(dir.join(".git")).expect("the repository");
+        let gone = crate::walk::child(&dir, "gone-link.md");
+        std::os::unix::fs::symlink("gone.md", &gone).expect("linked");
+        let e = read_all(&[files[0].clone(), gone.display().to_string()]).expect_err("the link was read");
+        assert!(e.to_string().contains("name the real path in the knob"), "{}", e);
+    }
+
     // spec: gate-sdk/SPEC.md §The adopt-arm contract — two spellings of one file with differing
     // selections refuse naming both and the knob; one selection, compared as a set, is admitted
     #[test]

@@ -1782,6 +1782,11 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
         Ok(w) => w,
         Err(why) => return run.failed(&format!("workspace: {}", why)),
     };
+    if workspace.is_none() && !argv_of(&cfg.resume, &a.adapter).is_empty() {
+        if let Err(why) = session_place(&session) {
+            return run.failed(&why);
+        }
+    }
     if a.commit.is_some() {
         let forms = [("DELEGATION_KIT_FOREIGN_ADAPTERS", &argv), ("DELEGATION_KIT_FOREIGN_RESUME", &argv_of(&cfg.resume, &a.adapter))];
         for (knob, form) in forms {
@@ -1973,6 +1978,12 @@ impl<'a> Turn<'a> {
     }
 }
 
+// spec: delegation-kit/SPEC.md §Resuming a session — every turn writes this file after it is paid for,
+// so a link the rewrite refuses fails before the spawn, the opening one included
+fn session_place(session: &Path) -> Result<(), String> {
+    crate::marker::target(session).map(|_| ()).map_err(|e| format!("{} (GATE_SDK_TMP_DIR places the session)", e))
+}
+
 // spec: delegation-kit/SPEC.md §Resuming a session — the next turn, in the kept clone and the same
 // vendor session: `OK` and `FAILED` advance the turn and keep the session, `REFUSED` ends it
 fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
@@ -1982,10 +1993,8 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
     let Ok(text) = std::fs::read_to_string(&session_path) else {
         return t.failed(&format!("no open session under {}", dir.display()));
     };
-    // spec: delegation-kit/SPEC.md §Resuming a session — the turn advances this file after it is paid
-    // for, so a link the rewrite refuses fails here
-    if let Err(e) = super::rewrite::resolved(&session_path) {
-        return t.failed(&format!("{} (GATE_SDK_TMP_DIR places the session)", e));
+    if let Err(why) = session_place(&session_path) {
+        return t.failed(&why);
     }
     let s = match Session::parse(&text) {
         Ok(s) => s,
@@ -3755,10 +3764,30 @@ mod tests {
         std::os::unix::fs::symlink(&moved, &session).expect("linked");
         let held = r.read("session.txt");
         let v = foreign_resume(&cfg, "prompt", "answer.md");
-        assert!(v.code == 2 && v.line.contains("exit=- wall_ms=-") && v.line.contains("a link resolving to"), "{}", v.line);
+        assert!(v.code == 2 && v.line.contains("exit=- wall_ms=-") && v.line.contains("session.txt leads to "), "{}", v.line);
         assert!(v.line.contains("GATE_SDK_TMP_DIR"), "{}", v.line);
         assert_eq!(r.read("session.txt"), held);
         assert!(!r.run_dir().join("report.1.txt").exists(), "the report was rotated");
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — an open whose session file would sit behind a link the
+    // rewrite refuses fails before its spawn with nothing made, where a one-shot adapter's runs
+    #[cfg(unix)]
+    #[test]
+    fn an_open_refuses_a_session_place_every_resume_would_refuse() {
+        let r = Repo::new("linked-open");
+        let out = r.root.join("outside");
+        std::fs::create_dir(&out).expect("the outside directory");
+        std::os::unix::fs::symlink(&out, r.root.join("src/tmp")).expect("linked");
+        let mut cfg = r.session_cfg(OPEN_STDOUT, RESUME_ECHO, MARKER, 60);
+        cfg.base = r.host(&["src", "tmp"]);
+        let v = foreign_run(&cfg, &r.args("s", false));
+        assert!(v.code == 2 && v.line.contains("budget=- exit=- wall_ms=-") && v.line.contains("outside "), "{}", v.line);
+        assert!(v.line.contains("GATE_SDK_TMP_DIR"), "{}", v.line);
+        assert!(!out.join("foreign").exists(), "a refused open made its run directory");
+        cfg.resume.clear();
+        let v = foreign_run(&cfg, &r.args("s", false));
+        assert!(v.code == 0 && v.line.ends_with("-> OK"), "{}", v.line);
     }
 
     // spec: delegation-kit/SPEC.md §Testing — a resumed turn ending FAILED hands over the session's

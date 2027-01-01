@@ -274,7 +274,7 @@ fn check_operand(
 // file its mode lets be written is replaced whole through its resolved path, anything else at the
 // path, or nothing, is written in place
 pub fn write_over(path: impl AsRef<Path>, content: &[u8]) -> Result<(), String> {
-    let named = resolved(path)?;
+    let named = crate::marker::target(path)?;
     match crate::walk::canonical_path(&named).filter(|at| at.is_file()) {
         Some(at) => {
             opens(&at).map_err(|e| e.to_string())?;
@@ -284,11 +284,14 @@ pub fn write_over(path: impl AsRef<Path>, content: &[u8]) -> Result<(), String> 
     }
 }
 
-// spec: gate-sdk/SPEC.md §The bin/-tool contract — the marker writers' resolution, its refusal of a
-// link closed by the way out
-pub fn resolved(path: impl AsRef<Path>) -> Result<PathBuf, String> {
-    crate::marker::target(path)
-        .map_err(|e| format!("{}; name the real path in the knob or argument that gave this one, or put the real file in the link's place", e))
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — the same write where the file's directory may be
+// absent too: the path is judged before the directory is made, so a refusal makes nothing
+pub fn write_over_made(path: impl AsRef<Path>, content: &[u8]) -> Result<(), String> {
+    let path = path.as_ref();
+    if let Some(dir) = crate::marker::target(path)?.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    write_over(path, content)
 }
 
 // spec: gate-sdk/SPEC.md §The bin/-tool contract — whether a file's mode lets it be written, asked of
@@ -298,7 +301,7 @@ fn opens(at: &Path) -> std::io::Result<()> {
 }
 
 pub fn writable(path: impl AsRef<Path>) -> std::io::Result<()> {
-    opens(&resolved(path).map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?)
+    opens(&crate::marker::target(path).map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?)
 }
 
 // spec: gate-sdk/SPEC.md §The bin/-tool contract — an act over several files asks this of them all
@@ -614,10 +617,10 @@ pub(crate) mod tests {
         let gone = s.link("gone.md", "gone-link.md");
         let out = s.outside.display().to_string();
         for (at, named, leads) in [
-            (file.clone(), &file, format!("resolving to {}/a.md, outside the repository", out)),
-            (dir.join("a.md"), &dir, format!("resolves to {}, outside the repository", out)),
-            (dir.join("new/b.md"), &dir, format!("resolves to {}, outside the repository", out)),
-            (s.repo.join("dir/../a.md"), &dir, format!("resolves to {}, outside the repository", out)),
+            (file.clone(), &file, format!("leads to {}/a.md, outside the repository", out)),
+            (dir.join("a.md"), &dir, format!("leads to {}, outside the repository", out)),
+            (dir.join("new/b.md"), &dir, format!("leads to {}, outside the repository", out)),
+            (s.repo.join("dir/../a.md"), &dir, format!("leads to {}, outside the repository", out)),
             (gone.clone(), &gone, "a link to gone.md that resolves to no file".to_string()),
         ] {
             let asked = writable(&at).expect_err("asked").to_string();
@@ -629,6 +632,105 @@ pub(crate) mod tests {
         }
         assert!(!s.repo.join("gone.md").exists(), "the dangling link's file was made");
         assert!(!s.outside.join("new").exists());
+        write_over_made(dir.join("new/b.md"), b"new\n").expect_err("made behind the link");
+        assert!(!s.outside.join("new").exists(), "a refused write made its directory");
+        write_over_made(s.repo.join("new/b.md"), b"new\n").expect("made with its directory");
+        assert_eq!(read(s.repo.join("new/b.md")), b"new\n");
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/inject.sh — a link is bounded by the repository holding the link, so
+    // one behind it never counts as the holder
+    #[cfg(unix)]
+    fn refused_into_the_other_repository(tag: &str, mark: impl FnOnce(&Path)) {
+        let _g = crate::knobenv::lock();
+        let s = Split::new(tag);
+        let dir = s.link("../outside", "dir");
+        let other = s.outside.join("other");
+        std::fs::create_dir(&other).expect("the other directory");
+        mark(&other.join(".git"));
+        std::fs::write(other.join("a.md"), b"old\n").expect("seeded");
+        let err = write_over(dir.join("other/a.md"), b"new\n").expect_err("written into the other repository");
+        assert!(err.contains(&format!("the link {} leads to {}, outside the repository", dir.display(), s.outside.display())), "{}", err);
+        assert_eq!(read(other.join("a.md")), b"old\n");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_git_directory_behind_a_link_out_does_not_hold_the_link() {
+        refused_into_the_other_repository("git-dir", |git| std::fs::create_dir(git).expect("the `.git` directory"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_git_file_behind_a_link_out_does_not_hold_the_link() {
+        refused_into_the_other_repository("git-file", |git| std::fs::write(git, b"gitdir: ../elsewhere\n").expect("the `.git` file"));
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/inject.sh — of a chain the link whose own hop leads out is named, and
+    // the way out is worded for a directory too
+    #[cfg(unix)]
+    #[test]
+    fn a_chain_of_links_names_the_one_that_leads_out() {
+        let _g = crate::knobenv::lock();
+        let s = Split::new("chain");
+        std::fs::create_dir(s.repo.join("sub")).expect("the directory");
+        s.link("sub", "in");
+        let out = s.link("../../outside", "sub/out");
+        s.link("in/out", "both");
+        s.link("b.md", "first.md");
+        let leaf = s.link("../outside/a.md", "b.md");
+        for (at, named) in [("in/out/a.md", &out), ("both/a.md", &out), ("first.md", &leaf)] {
+            let err = write_over(s.repo.join(at), b"new\n").expect_err("written through the chain");
+            assert!(err.contains(&format!("the link {} leads to {}", named.display(), s.outside.display())), "{}: {}", at, err);
+            assert!(err.contains("the real file or directory in the link's place"), "{}", err);
+        }
+        assert_eq!(read(s.outside.join("a.md")), b"old\n");
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/inject.sh — a chain that leads out and back in is refused at the link
+    // that leaves, and a loop at the bound
+    #[cfg(unix)]
+    #[test]
+    fn a_chain_that_comes_back_and_a_loop_are_refused() {
+        let _g = crate::knobenv::lock();
+        let s = Split::new("back");
+        std::fs::create_dir(s.repo.join("sub")).expect("the directory");
+        let out = s.link("../../outside", "sub/out");
+        std::os::unix::fs::symlink(&s.repo, s.outside.join("back")).expect("the link back");
+        let err = write_over(out.join("back/a.md"), b"new\n").expect_err("out and back");
+        assert!(err.contains(&format!("the link {} leads to", out.display())), "{}", err);
+        s.link("loop-b", "loop-a");
+        s.link("loop-a", "loop-b");
+        let err = write_over(s.repo.join("loop-a/a.md"), b"new\n").expect_err("a loop");
+        assert!(err.contains("links on the way"), "{}", err);
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/inject.sh — a linked directory no repository holds is followed, and the
+    // repository it leads to holds its own links
+    #[cfg(unix)]
+    #[test]
+    fn a_link_kept_inside_works_through_a_link_to_the_root() {
+        let _g = crate::knobenv::lock();
+        let s = Split::new("reached-in");
+        let proj = s.repo.with_file_name("proj");
+        std::os::unix::fs::symlink(&s.repo, &proj).expect("the link to the root");
+        s.link("a.md", "named.md");
+        write_over(proj.join("named.md"), b"new\n").expect("a link inside the repository");
+        assert_eq!(read(s.repo.join("a.md")), b"new\n");
+        assert!(std::fs::symlink_metadata(s.repo.join("named.md")).expect("stat").file_type().is_symlink());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_out_is_refused_through_a_link_to_the_root() {
+        let _g = crate::knobenv::lock();
+        let s = Split::new("reached-out");
+        let proj = s.repo.with_file_name("proj");
+        std::os::unix::fs::symlink(&s.repo, &proj).expect("the link to the root");
+        s.link("../outside", "out");
+        let err = write_over(proj.join("out/a.md"), b"new\n").expect_err("written through the link out");
+        assert!(err.contains(&format!("the link {} leads to", crate::walk::child(&s.repo, "out").display())), "{}", err);
+        assert_eq!(read(s.outside.join("a.md")), b"old\n");
     }
 
     // spec: gate-sdk/SPEC.md §The bin/-tool contract — the refused link is listed last, so a write made
@@ -666,7 +768,7 @@ pub(crate) mod tests {
         let link = s.outside.join("link.md");
         std::os::unix::fs::symlink("a.md", &link).expect("the link");
         let err = write_over(&link, b"new\n").expect_err("a link where no repository holds it");
-        assert!(err.contains("no repository holds the path"), "{}", err);
+        assert!(err.contains("no repository holds the link"), "{}", err);
         assert_eq!(read(s.outside.join("a.md")), b"newer\n");
     }
 

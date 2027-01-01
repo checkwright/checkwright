@@ -350,12 +350,9 @@ impl TaskLog {
 
     fn write(self) -> Result<String, Fault> {
         if self.written > 0 {
-            if let Some(parent) = std::path::Path::new(&self.at).parent() {
-                let _ = std::fs::create_dir_all(parent);
-            }
             let mut body = self.kept.join("\n");
             body.push('\n');
-            super::rewrite::write_over(&self.at, body.as_bytes())
+            super::rewrite::write_over_made(&self.at, body.as_bytes())
                 .map_err(|e| Fault::tool(format!("cannot write {}: {}", self.log, e)))?;
         }
         Ok(format!("  logged: {} ({} row(s))\n", self.log, self.written))

@@ -131,10 +131,7 @@ fn rewrite_keyed(path: &std::path::Path, session8: &str, line: &str) -> Result<(
     }
     kept.push_str(line);
     kept.push('\n');
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    super::rewrite::write_over(&at, kept.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", at, e)))
+    super::rewrite::write_over_made(&at, kept.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", at, e)))
 }
 
 pub(crate) fn inputs() -> Result<crate::sessions::Inputs, Fault> {

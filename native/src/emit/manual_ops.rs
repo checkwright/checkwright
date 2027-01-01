@@ -437,12 +437,9 @@ impl Ranking {
              can be the work itself)\n",
             if show_rows { " [rows]" } else { "" }
         ));
-        if let Some(parent) = std::path::Path::new(&at).parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
         let mut text = body.join("\n");
         text.push('\n');
-        super::rewrite::write_over(&at, text.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))?;
+        super::rewrite::write_over_made(&at, text.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))?;
         out.push_str(&format!("  logged: {} ({} key(s))\n", log, printed.len()));
         Ok(out)
     }

@@ -403,10 +403,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     };
     let r = render(&inputs);
     let at = crate::walk::capture_path(&file);
-    if let Some(dir) = std::path::Path::new(&at).parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    super::rewrite::write_over(&at, r.document.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", file, e)))?;
+    super::rewrite::write_over_made(&at, r.document.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", file, e)))?;
     Ok(format!(
         "statistics: wrote {} — {} closed iteration(s)\n{}",
         file,

@@ -52,7 +52,7 @@ pub type Arm<'a> = &'a dyn Fn(&[&str]) -> Result<(i32, Vec<u8>), String>;
 pub fn within(clone: &Path, p: &str) -> Option<PathBuf> {
     let root = PathBuf::from(walk::physical_against(clone.to_str()?, "."));
     let mut at = PathBuf::from(walk::physical_against(root.to_str()?, p));
-    for _ in 0..LINK_HOPS {
+    for _ in 0..walk::LINK_HOPS {
         if let Ok(target) = std::fs::read_link(&at) {
             at = PathBuf::from(walk::physical_against(at.parent()?.to_str()?, target.to_str()?));
             continue;
@@ -65,10 +65,6 @@ pub fn within(clone: &Path, p: &str) -> Option<PathBuf> {
     }
     None
 }
-
-// spec: installer/SPEC.md §impact — the link and fold steps a path may take before it settles,
-// bounded as the platform's own resolution bounds a link chain
-const LINK_HOPS: usize = 40;
 
 // spec: gate-sdk/SPEC.md §upgrade-smoke — phase A, step 3 of 3: the graph artifact's path is resolved
 // against the consumer's knob files by the new binary, never this process's, and the graph it emits
