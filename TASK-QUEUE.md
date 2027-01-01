@@ -4,26 +4,11 @@
 
   **Set record**
 
-  **The set (lead decision, 2027-01-01):** four units. The lead unit is `docs-problem-examples`, a feature (operator direction, 2026-12-25). One is debt: `macos-path-test-expectation`. Two are features of gate-sdk and the crate: `read-ground-line-pin` and `rewrite-containment`. Scope proposed `interrupt-grace-knob` too, and it is out and stays deferred: no adopter has reported the need, and a knob nobody asked for is cost.
-
-  **The lead's steers (2027-01-01), which spec could overrule with grounds and did not:**
-
-  - **Docs:** each problem and each example has exactly one home, and a page loses words rather than gaining a section. An example is real output of the shipped kit, checked by running it. A new check is added only if no existing one can hold the rule. The first reader round is committed before any page edit, whoever edits the pages never sees the held-back questions, and a miss is reported as a miss.
-  - **`read-ground-line-pin`:** remove the cause, a line number that moves on every edit, and do not automate the moving. A ground still fails when the read it stands for is gone.
-  - **`rewrite-containment`:** one refusal in the one function, for a link that leads out and for a dangling link, with an exemption only for a state file designated to another repository. Every caller it reaches is named.
-  - **All:** simplicity beats unjustified complexity, and deleting mechanism is preferred to adding it.
-
-  **Build order (2027-01-01, spec):** two batches, side by side. No file is in both, generated ones included, but this queue file, where batch B moves its entries to Done first and then batch A, and what a stage entry stamps.
-
-  - **Batch A, the docs:** `docs-problem-examples`, in two sessions, since whoever runs the reader round sees the held-back questions. The round session commits the questions and the first round. The page session then edits. The round session then runs the second round. It owns docs/, every kit's README.md, scripts/measured-claims.sh, scripts/docs-reader-questions.md, scripts/docs-reader-held-problem.md, .workflow/docs-reader-record.txt and the root amendment. It edits nothing under native/.
-  - **Batch B, the crate and gate-sdk/SPEC.md:** `macos-path-test-expectation`, then `read-ground-line-pin`, so the unit after it moves no pin, then `rewrite-containment`. It owns native/, gate-sdk/SPEC.md, delegation-kit/SPEC.md, .workflow/release-declarations.md and the two gate-sdk amendments.
-  - **Where they meet:** readers start only while no job's launch record is live in the project (drift-kit/templates/docs-reader.md), so batch B starts no suite while a round runs.
-
-  **Cut line (2027-01-01, scope, less the unit now out):** `rewrite-containment` drops first. The other three stay.
+  **The set (lead decision, 2027-01-01):** four units. The lead unit is `docs-problem-examples`, a feature (operator direction, 2026-12-25). One is debt: `macos-path-test-expectation`. Two are features of gate-sdk and the crate: `read-ground-line-pin` and `rewrite-containment`. All four landed.
 
   **Release hold (lead-relayed, 2027-01-01):** no tag until the lead has read the adopter's trial counts, due 2027-01-02. Work is not held.
 
-  **Still due (2027-01-01, scope):** the second-vendor review, since its vendor's tool does not resolve on this host.
+  **Still due (2027-01-01, close):** the second-vendor review, since its vendor's tool does not resolve on this host.
 
 ---
 
@@ -324,6 +309,84 @@ The untrusted-read rule misses two forms on Windows and says nothing. A prefix h
 **Deliverable:** debt: run both on Windows first. Then keep a share through the fold, and judge a hit there without opening the share. Fold a root as a word is folded, or have the config validator refuse one that names no drive.
 
 **Cost while deferred:** a project that arms the rule on Windows can have a bundle read on a share, or under a root it believes is guarded. The rule is off by default, and its section says a root is written natively. A quarter of a build session, inferred. Filed 2027-01-01 at unread-forms-pass' close from three inbox bullets, not fixed at the drain: both fixes move a verdict from pass to refuse. Read from source, not run on Windows. Owner lookup: `untrusted`, `download` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
+
+### boundary-wipe-bounds
+
+[cost: event/high] [surface: lifecycle-kit]
+
+**Leads the next scope, before the next release (lead decision, 2027-01-01).** The iteration boundary's scratch wipe can empty the project. With `GATE_SDK_TMP_DIR` set to `.`, the scope entry deleted the whole work tree, `.git` included, and exited 0, reproduced in a throwaway repository. gate-sdk/SPEC.md §Layout and configuration treats the value as legal, and nothing in `wipe` (native/src/emit/enter_stage.rs) or its caller asks what the directory holds. By the same code any shared directory the knob names is wiped, inferred.
+
+**Deliverable:** debt: refuse, before anything is deleted or stamped, a scratch directory that is or holds the working directory or the work tree's root, holds a `.git`, or holds the queue or the state file. One test per case.
+
+**Cost while deferred:** one knob value loses a project and its history, with no warning. A quarter of a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close. Owner lookup: `wipe`, `GATE_SDK_TMP_DIR` in this file and the disposed-findings record, none on this; owner lifecycle-kit/SPEC.md §bin/enter-stage.sh.
+
+### installed-hooks-stop-silently
+
+[cost: event/high] [surface: gate-sdk]
+
+**Leads the next scope, before the next release (lead decision, 2027-01-01).** Installed hooks can stop running and nothing says so, each case reproduced:
+
+- `--install-hooks` writes `core.hooksPath` as an absolute path, so a clone that is moved commits with no gate.
+- A copied clone runs the first clone's hooks, and its own `--install-hooks` is refused with remedies that do not fit.
+- An uninstall on one branch or worktree removes the clone-wide hooks that other installed branches still use, while `--doctor` says clean.
+
+**Deliverable:** debt: rule first whether the path can be written so that a move or a copy keeps it true. Then each case either works or is named by `--doctor` with a remedy that fits, and an uninstall leaves hooks another worktree or branch uses. In native/src/emit/install_hooks.rs and native/src/installer/uninstall.rs.
+
+**Cost while deferred:** a project believes its commits are checked and they are not. Half a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close. Owner lookup: `hooksPath`, `install-hooks` in this file and the disposed-findings record: the 2026-10-25 record rules that the path compares resolve physically, another question; owner gate-sdk/SPEC.md §install-hooks.
+
+### chained-hook-without-shebang
+
+[cost: event/high] [surface: gate-sdk]
+
+**Leads the next scope, before the next release (lead decision, 2027-01-01).** A project's earlier hook with no shebang line blocks every commit once `--install-hooks` chains it. Git runs such a file through `sh`. The hook launcher starts it directly and fails with "Exec format error", reproduced.
+
+**Deliverable:** debt: run the chained hook through `sh` where the host answers that it is no executable format, as git does, with a test that chains one. In native/src/emit/hook_launcher.rs.
+
+**Cost while deferred:** a project with such a hook cannot commit after the install, until someone reads the error and adds the line. A tenth of a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close. Owner lookup: `shebang`, `hook_launcher` in this file and the disposed-findings record, none on this; owner gate-sdk/SPEC.md §git-hook.
+
+### guard-git-option-reading
+
+[cost: event/high] [surface: guard-kit]
+
+**Leads the next scope (lead decision, 2027-01-01).** The shell guard misreads git's options, so a listed act passes in a legal spelling. Each line was judged with `--guard-verdict`, except the last, which the finder reproduced:
+
+- A long option by an unambiguous prefix, which git accepts, passes: `git push --mirr origin`, `git reset --har`, `git clean --forc -d`, `git switch --discard-c main`. `grant::meets` already matches prefixes.
+- `git -c clean.requireForce=false clean -d` passes.
+- `git clean -fdqe <pattern>` passes, a valued short option ending the group.
+- A valued global option the guard does not know shifts the verb: `git --attr-source HEAD clean -fd` passes.
+- With `GUARD_KIT_UNREAD_POSTURE` at `refuse`, `git -C "$X" checkout .` passes while `git -C "$X" restore .` is refused.
+- Under a live job a literal `--work-tree=<dir>` is refused with "Spell the directory literally".
+
+**Deliverable:** debt, one unit: one option reading in native/src/guard/ that matches prefixes and knows git's valued options, with a row per act that is red first.
+
+**Cost while deferred:** the guard's promise fails on spellings an agent can write, and the last case costs a turn. Half a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close from two inbox bullets. Owner lookup: `attr-source`, `prefix` with an option in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### suites-away-from-main-checkout
+
+[cost: event/low] [surface: evidence-kit]
+
+Two suites have no clean route away from the main checkout:
+
+- `scripts/gate-tests` is never green in a linked worktree. `check-crate-arms` refuses there by design, and the harness prints that refusal as a malformed fixture and exits 3, so a build batch reads past the red or runs the suite again after landing. Met in a crate batch whose other 30 pairs were green.
+- `native_crate` runs a local `cargo test` by its tracked command. A host that must send crate tests to another machine puts a forwarding `cargo` first through the gitignored knob overlay. It must keep that overlay for every later validate pass, or the command digest stops matching and the suite runs locally.
+
+**Deliverable:** design-pending: run that gate's pair in a scratch repository of its own, or have the harness report the refusal as not run. Then give `native_crate` a run command a host selects, or one sentence in the validate binding. Done when validate states the route and a rerun reuses the evidence with no overlay rebuilt by hand.
+
+**Cost while deferred:** each worktree batch meets a known red, and each validate on such a host sets the route up by hand. A third of a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close from two inbox bullets. Owner lookup: `linked worktree`, `crate-arms`, `native_crate` in this file and the disposed-findings record: [pooled-run-evidence](#pooled-run-evidence) asks for a suite's wall time, another question; owners gate-sdk/SPEC.md §check-crate-arms and evidence-kit/SPEC.md §bin/run-validate.sh.
+
+### line-and-slash-inputs
+
+[cost: event/low] [surface: gate-sdk]
+
+Three arms mishandle an input's line ends or its trailing slash, each reproduced:
+
+- `--emit file-gap` and `--emit file-survey` accept a line break in a field and write a record their own gate refuses.
+- A scan root with a trailing slash drops every root-relative prune, so a gate is red on `sub/` and not on `sub` (`dir_prune_matches`, native/src/walk.rs).
+- A `--queue` verb rewrites a CRLF queue file as LF, so every line changes.
+
+**Deliverable:** debt: refuse the line break before writing, strip the slash where the root is read, and keep the file's own line ends, each with a test.
+
+**Cost while deferred:** a red to undo by hand, or a diff that hides the one changed line on a CRLF checkout. A fifth of a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close. Owner lookup: `CRLF`, `newline`, `trailing slash` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §The committed gap inbox, gate-sdk/SPEC.md §check-reads-couples and queue-kit/SPEC.md.
 
 ## Icebox
 
@@ -1166,9 +1229,4 @@ A changed file under another workspace member, read by a test of a refined membe
 Four fixed bounds move an answer and carry neither a knob nor a stated ground: three on --clear-verdict and the handover note in context-kit, and the 8 names check-path-dialect follows; a consumer refused past one reopens it.
 
 ## Done
-
-- macos-path-test-expectation
-- read-ground-line-pin
-- rewrite-containment
-- docs-problem-examples
 

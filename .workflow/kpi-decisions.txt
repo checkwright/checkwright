@@ -26,3 +26,4 @@ guard-everywhere-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=wait
 decision: kpi-always-loaded none unread-forms-pass guard-everywhere-pass 12224 - the target is met: 12224 against 12500, unchanged over the five iterations since the last decision, and the surface ratchet and the brevity pass hold it there
 decision: kpi-queue-net-delta none unread-forms-pass guard-everywhere-pass -2.0 - the target is met: the mean over five iterations is -2.0, one better than at the last decision; this close clears seven entries and files one, a guard change a close may not land
 unread-forms-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
+docs-problem-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
