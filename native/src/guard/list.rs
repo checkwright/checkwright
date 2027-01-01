@@ -849,7 +849,8 @@ fn untrusted_read(ctx: &Ctx) -> Vec<Found> {
             if seg.dir.is_none() && !super::host::rooted(value) {
                 continue;
             }
-            if let Some(hit) = bundles.path(value, seg.dir.as_deref().unwrap_or(&cwd)).filter(|h| std::fs::symlink_metadata(&h.at).is_ok()) {
+            let named = seg.native(value);
+            if let Some(hit) = bundles.path(named.as_ref().unwrap_or(value), seg.dir.as_deref().unwrap_or(&cwd)).filter(|h| std::fs::symlink_metadata(&h.at).is_ok()) {
                 return block(untrusted::message(value, &hit, cfg));
             }
         }

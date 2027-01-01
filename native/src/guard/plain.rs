@@ -47,6 +47,7 @@ enum Sep {
 
 #[derive(Debug, Clone)]
 pub struct Segment {
+    pub shell: Shell,
     pub text: String,
     pub words: Vec<Word>,
     pub at: usize,
@@ -72,10 +73,16 @@ impl Segment {
         self.resolve(&w.value)
     }
 
+    // spec: guard-kit/SPEC.md §The generic ruleset — `/tmp` lies where Git Bash mounts it, for a segment bash reads
     pub fn resolve(&self, value: &str) -> Option<String> {
-        walk::shell_word_at(self.dir.as_deref(), value, cfg!(windows))
+        let temp = (cfg!(windows) && self.shell == Shell::Bash).then(|| std::env::temp_dir().display().to_string());
+        walk::shell_word_at(self.dir.as_deref(), value, cfg!(windows), temp.as_deref())
     }
 
+    // spec: guard-kit/SPEC.md §Untrusted downloads — a `/`-led word as Windows names it, where this host is Windows
+    pub fn native(&self, value: &str) -> Option<String> {
+        Some(value).filter(|v| cfg!(windows) && walk::root_on(v, false).is_some()).and_then(|v| self.resolve(v))
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -816,6 +823,7 @@ impl Lexer<'_> {
             return;
         }
         let mut seg = Segment {
+            shell: self.shell,
             text: self.slice(draft.from, to).trim().to_string(),
             words: draft.words,
             at: 0,

@@ -4097,6 +4097,7 @@ pub(crate) mod tests {
             ("emit/installer_smoke/masked.rs", 1),
             ("installer/demo.rs", 1),
             ("guard/list.rs", 1),
+            ("guard/plain.rs", 1),
         ];
         let spelling = concat!("env::", "temp_dir");
         let mut found: Vec<(String, usize)> = Vec::new();

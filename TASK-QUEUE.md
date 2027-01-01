@@ -53,26 +53,6 @@ No drift-kit arm reports the turns a person typed into a session. The exclusions
 
 ## Technical Debt
 
-### git-bash-paths-unread
-
-On Windows the shell guard misses two spellings of a path that Git Bash accepts. Both were read from the source and not run on Windows.
-
-- **A mount other than a drive**, `/tmp` and `/usr` among them. `delete_root` reads a path under one from the drive's own root, where it is normally absent, so a recursive delete of a work tree there passes. The path fold's stated limit says so.
-- **A drive, `/c/…`,** in rule `untrusted_bundle_read` and the prior-art advisory. Their shared path reader never folds it, so a read of `/c/Users/<name>/Downloads/x` lies under no root that `~/Downloads` names, and it passes.
-
-**Deliverable:** debt: the second fold first, for the shell half alone, since a file tool names native paths, held by a crate test that takes the host as a parameter. For the first, map the user's temp directory, which costs no spawn, then rule whether the other mounts are worth asking the shell for (`cygpath -m`, or `mount`).
-
-**Design (2027-01-01, spec), built after `untrusted-read-link-spelling`:**
-
-- **The drive.** On Windows `untrusted_read` and the prior-art note take a word that `/` roots through the segment's own reader, `Segment::resolve` over `walk::shell_word_at`, before they compare it. That reader folds a drive already, so no second fold is written. Every other word is read as today, a `~/` word against home and a relative one on the base its rule names, and so is a word the reader answers none for, one on a share other than the directory's own. Off Windows no word goes through it: the untrusted rule takes `\` as a separator on every host and the reader does not. The message prints the word as spelled, and the prior-art keys are matched on that spelling. A file tool's path never passes there and is not folded.
-- **`/tmp`.** The same reader then maps `/tmp` and what lies under it to `std::env::temp_dir()`, after the lexical fold and with no spawn. Git for Windows mounts `/tmp` there. The host and the temp directory are parameters beside `msys_drive`. It holds for a call of the Bash tool alone: PowerShell reads `/tmp` as a directory of its current drive, so mapping it there would lose a refusal, and `Segment` has to carry its shell.
-- **The other mounts stay unread, by ruling.** `/`, `/usr`, `/bin` and `/lib` follow the directory Git was installed in, which only a spawn (`cygpath -m`, `mount`) tells, on each call that names one. They hold programs and not work. A mount a user added stays unread too. A plain MSYS2 or Cygwin keeps `/tmp` under its own root, so there the mapping names the wrong directory. guard-kit/SPEC.md's path-fold limit states each.
-- **What the mapping gains.** Every rule and the grant that take a segment's path read `/tmp` where it lies, so each answers there as it does for the native spelling. An ordinary clone under the temp directory passes `delete_root` by design, on Linux too, so what that rule begins to refuse under `/tmp` is a delete of the call's own checkout, a linked work tree or a directory holding one, or home. A read under an untrusted root is refused there too.
-- **Tests.** Unit cases in walk.rs take the host and the temp directory as parameters and run on every leg. One integration test under native/tests/ builds a linked work tree and an untrusted root in the temp directory and asks the binary's `--guard-verdict` about each spelled `/tmp/…` and `/c/…`, and the PowerShell spelling of `/tmp`. It branches on the host, so it compiles everywhere. Both `crate-tests-windows` legs, x86_64 and aarch64, run it through `cargo test`. The closing push is its first run on Windows, so the build claims nothing there.
-- **Release declaration.** A behavior, tightened: on Windows the guard reads these spellings where they lie, and refuses what it refuses in the native one.
-
-**Cost while deferred:** on Windows a linked work tree with unsaved work under `/tmp` is lost to one command, and a downloaded file is read unrefused in that spelling. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from two inbox bullets, not fixed at the drain: each moves a verdict from pass to refuse. Owner lookup: `Git Bash`, `cygpath`, `/tmp` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset and §Untrusted downloads.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1219,4 +1199,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 - copied-session-transcripts
 - top-level-session-price
 - untrusted-read-link-spelling
+- git-bash-paths-unread
 

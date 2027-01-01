@@ -7,8 +7,7 @@ use crate::walk;
 
 const MAP_KNOB: &str = "GUARD_KIT_PRIOR_ART_MAP";
 
-// spec: guard-kit/SPEC.md §The prior-art advisory — one fired key: the root member as the knob holds
-// it, the key as the knob holds it, and the key's map value.
+// spec: guard-kit/SPEC.md §The prior-art advisory — one fired key, each part as its knob holds it
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Hit {
     pub(crate) root: String,
@@ -16,8 +15,7 @@ pub(crate) struct Hit {
     pub(crate) section: String,
 }
 
-// spec: guard-kit/SPEC.md §The prior-art advisory — the anchors a value resolves against: `HOME` for
-// a `~/`-led value, the toplevel for a relative member, the working directory for a relative word.
+// spec: guard-kit/SPEC.md §The prior-art advisory — what a `~/` value, a relative root and a relative word resolve against
 #[derive(Clone, Copy)]
 pub(crate) struct Anchors<'a> {
     pub(crate) home: Option<&'a str>,
@@ -58,21 +56,21 @@ pub(crate) fn placed(roots: &[String], at: &Anchors, windows: bool) -> Vec<(usiz
     roots.iter().enumerate().flat_map(|(i, r)| spelled(r, at.top, at, windows).into_iter().map(move |p| (i, p))).collect()
 }
 
-// spec: guard-kit/SPEC.md §The prior-art advisory — the first root, in list order, at or above a path in
-// any spelling of both, with the spelling it holds
+// spec: guard-kit/SPEC.md §The prior-art advisory — the first root, in list order, over any spelling of a path, and that spelling
 pub(crate) fn holding<'p>(placed: &[(usize, String)], path: &'p [String], windows: bool) -> Option<(usize, &'p String)> {
     placed.iter().find_map(|(i, r)| Some((*i, path.iter().find(|p| walk::at_or_under_on(r, p, windows))?)))
 }
 
-// spec: guard-kit/SPEC.md §The prior-art advisory — each fired key, in key byte order: a word under a
-// root and some other word holding the key, ASCII case-insensitively; containment splits on the
-// separators the Resolution fold reads.
-pub(crate) fn fired(words: &[String], roots: &[String], map: &[(String, String)], at: &Anchors) -> Vec<Hit> {
+// spec: guard-kit/SPEC.md §The prior-art advisory — each fired key, in key byte order; a word is its spelling and its native path
+pub(crate) fn fired(words: &[(String, Option<String>)], roots: &[String], map: &[(String, String)], at: &Anchors) -> Vec<Hit> {
     let windows = cfg!(windows);
     let placed = placed(roots, at, windows);
-    let under = |w: &String| Some(holding(&placed, &spelled(w, at.cwd, at, windows), windows)?.0);
+    let under = |(w, native): &(String, Option<String>)| {
+        let read: Vec<String> = [w].into_iter().chain(native).flat_map(|p| spelled(p, at.cwd, at, windows)).collect();
+        Some(holding(&placed, &read, windows)?.0)
+    };
     let first_root: Vec<Option<usize>> = words.iter().map(under).collect();
-    let lowered: Vec<String> = words.iter().map(|w| w.to_ascii_lowercase()).collect();
+    let lowered: Vec<String> = words.iter().map(|(w, _)| w.to_ascii_lowercase()).collect();
     let mut keys: Vec<&(String, String)> = map.iter().filter(|(k, _)| !k.is_empty()).collect();
     keys.sort_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));
     let mut out = Vec::new();
@@ -89,8 +87,7 @@ pub(crate) fn fired(words: &[String], roots: &[String], map: &[(String, String)]
     out
 }
 
-// spec: guard-kit/SPEC.md §The prior-art advisory — one note per section, its keys joined in the
-// order they fired, each reading the declaration canon-kit's reader finds on the page.
+// spec: guard-kit/SPEC.md §The prior-art advisory — one note per section, its keys in the order they fired
 pub(crate) fn notes(hits: &[Hit]) -> Vec<String> {
     let mut groups: Vec<(&str, Vec<&str>)> = Vec::new();
     for h in hits {
@@ -131,21 +128,19 @@ fn body(section: &str) -> String {
     }
 }
 
-// spec: guard-kit/SPEC.md §The prior-art advisory — the hit line takes the clock and three
-// configuration values and nothing else, so no word of a call can reach it.
+// spec: guard-kit/SPEC.md §The prior-art advisory — built from configuration alone, so no word of a call can reach it
 pub(crate) fn hit_line(stamp: &str, root: &str, verb: &str, section: &str) -> String {
     let enc = |s: &str| s.replace('\\', "\\\\").replace('\n', "\\n").replace('\t', "\\t");
     format!("{}\t{}\t{}\t{}", stamp, enc(root), enc(verb), enc(section))
 }
 
-// spec: guard-kit/SPEC.md §The prior-art advisory — the bash call's note, its hits appended to the
-// hit log best-effort; `None` with either knob empty, or when no key fires.
+// spec: guard-kit/SPEC.md §The prior-art advisory — the bash call's note, its hits logged best-effort
 pub fn note(host: &Host, call: &Call) -> Option<String> {
     if host.prior_art_roots.is_empty() || host.prior_art_map.is_empty() {
         return None;
     }
     let read = call.segments.iter().filter(|s| s.read);
-    let words: Vec<String> = read.flat_map(|s| &s.words).filter(|w| w.shut()).map(|w| w.value.clone()).collect();
+    let words: Vec<_> = read.flat_map(|s| s.words.iter().filter(|w| w.shut()).map(|w| (w.value.clone(), s.native(&w.value)))).collect();
     let top = crate::hook::away_root().unwrap_or_else(|| host.roots().cwd.clone());
     let (home, cwd) = (super::host::home(), host.working_dir());
     let at = Anchors { home: home.as_deref(), top: &top, cwd: &cwd };
@@ -175,6 +170,10 @@ mod tests {
 
     fn s(a: &[&str]) -> Vec<String> {
         a.iter().map(|x| x.to_string()).collect()
+    }
+
+    fn w(a: &[&str]) -> Vec<(String, Option<String>)> {
+        a.iter().map(|x| (x.to_string(), None)).collect()
     }
 
     fn map(a: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -210,16 +209,17 @@ mod tests {
     fn a_key_fires_on_a_root_word_and_another_verb_word() {
         let roots = s(&["~/runs", "old"]);
         let m = map(&[("release", "R.md§P")]);
-        let hit = fired(&s(&["grep", "-r", "Release", "/hm/u/runs/x"]), &roots, &m, &AT);
+        let hit = fired(&w(&["grep", "-r", "Release", "/hm/u/runs/x"]), &roots, &m, &AT);
         assert_eq!(hit, vec![Hit { root: "~/runs".into(), verb: "release".into(), section: "R.md§P".into() }]);
-        assert!(fired(&s(&["grep", "release", "/hm/u/runsx"]), &roots, &m, &AT).is_empty());
-        assert!(fired(&s(&["grep", "-r", "/hm/u/runs/release"]), &roots, &m, &AT).is_empty());
-        assert!(fired(&s(&["grep", "release", "src"]), &roots, &m, &AT).is_empty());
-        assert!(fired(&s(&["grep", "tag", "/hm/u/runs"]), &roots, &m, &AT).is_empty());
-        let rel = fired(&s(&["grep", "release", "../old/2"]), &roots, &m, &AT);
+        assert!(fired(&w(&["grep", "release", "/hm/u/runsx"]), &roots, &m, &AT).is_empty());
+        assert!(fired(&w(&["grep", "-r", "/hm/u/runs/release"]), &roots, &m, &AT).is_empty());
+        assert!(fired(&w(&["grep", "release", "src"]), &roots, &m, &AT).is_empty());
+        assert!(fired(&w(&["grep", "tag", "/hm/u/runs"]), &roots, &m, &AT).is_empty());
+        let rel = fired(&w(&["grep", "release", "../old/2"]), &roots, &m, &AT);
         assert_eq!(rel.iter().map(|h| h.root.as_str()).collect::<Vec<_>>(), ["old"]);
-        let first = fired(&s(&["cat", "/repo/old", "/hm/u/runs", "release"]), &roots, &m, &AT);
+        let first = fired(&w(&["cat", "/repo/old", "/hm/u/runs", "release"]), &roots, &m, &AT);
         assert_eq!(first[0].root, "~/runs", "the first member in knob order is the logged root");
+        assert_eq!(fired(&[("release".into(), None), ("/tmp/a".into(), Some("/repo/old/a".into()))], &roots, &m, &AT).len(), 1);
     }
 
     // spec: guard-kit/SPEC.md §The prior-art advisory — off Windows a backslash is a filename byte, so
@@ -229,8 +229,8 @@ mod tests {
     fn a_backslash_word_is_under_no_root_off_windows() {
         let roots = s(&["/repo/runs"]);
         let m = map(&[("release", "R.md§P")]);
-        assert!(fired(&s(&["grep", "release", r"/repo/runs\other"]), &roots, &m, &AT).is_empty());
-        assert_eq!(fired(&s(&["grep", "release", "/repo/runs/other"]), &roots, &m, &AT).len(), 1);
+        assert!(fired(&w(&["grep", "release", r"/repo/runs\other"]), &roots, &m, &AT).is_empty());
+        assert_eq!(fired(&w(&["grep", "release", "/repo/runs/other"]), &roots, &m, &AT).len(), 1);
     }
 
     // spec: guard-kit/SPEC.md §The prior-art advisory — notes in key byte order, keys naming one
@@ -239,7 +239,7 @@ mod tests {
     fn notes_are_ordered_and_joined_by_section() {
         let _knobs = crate::knobenv::lock();
         let m = map(&[("tag", "A.md§X"), ("Ship", "B.md§Y"), ("release", "A.md§X")]);
-        let hits = fired(&s(&["grep", "ship-release-tag", "/hm/u/runs"]), &s(&["~/runs"]), &m, &AT);
+        let hits = fired(&w(&["grep", "ship-release-tag", "/hm/u/runs"]), &s(&["~/runs"]), &m, &AT);
         let verbs: Vec<&str> = hits.iter().map(|h| h.verb.as_str()).collect();
         assert_eq!(verbs, ["Ship", "release", "tag"]);
         let n = notes(&hits);

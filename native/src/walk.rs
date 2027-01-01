@@ -1364,16 +1364,22 @@ pub fn msys_drive(p: &str, windows: bool) -> String {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a word on its segment's directory, folded before a drive
 // is read, since `/./c` and a `c` under `/` name one too; a `\`-led word names none, and `None` for a
-// share other than the directory's own, which nothing opens
-pub fn shell_word_at(dir: Option<&str>, value: &str, windows: bool) -> Option<String> {
+// share other than the directory's own, which nothing opens. `temp` is where the shell mounts `/tmp`
+pub fn shell_word_at(dir: Option<&str>, value: &str, windows: bool, temp: Option<&str>) -> Option<String> {
     let value = if windows { unqualified(value) } else { value };
     if let Some(at) = share_word(dir, value, windows)? {
         return Some(at);
     }
     let base = if root_on(value, windows).is_some() { "/" } else { dir? };
     let at = lexical_on(base, value, windows);
-    let drives = !value.starts_with('\\') && (!value.starts_with("//") || value.starts_with("///"));
-    Some(msys_drive(&at, windows && drives))
+    if !windows || value.starts_with('\\') || (value.starts_with("//") && !value.starts_with("///")) {
+        return Some(at);
+    }
+    let mounted = at.get(..4).filter(|m| m.eq_ignore_ascii_case("/tmp")).map(|m| &at[m.len()..]);
+    match temp.zip(mounted.filter(|r| r.is_empty() || r.starts_with('/'))) {
+        Some((temp, rest)) => shell_word_at(dir, &format!("{temp}/{rest}"), true, None),
+        None => Some(msys_drive(&at, true)),
+    }
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a word on the share its directory stands on, folded with
@@ -3468,13 +3474,59 @@ mod tests {
             ("/", "c", "c:/", "/c"),
             ("C:/w", "/cc", "/cc", "/cc"),
         ] {
-            assert_eq!(shell_word_at(Some(dir), word, true).as_deref(), Some(on_windows), "{word}");
-            assert_eq!(shell_word_at(Some(dir), word, false).as_deref(), Some(elsewhere), "{word}");
+            assert_eq!(shell_word_at(Some(dir), word, true, None).as_deref(), Some(on_windows), "{word}");
+            assert_eq!(shell_word_at(Some(dir), word, false, None).as_deref(), Some(elsewhere), "{word}");
         }
-        assert_eq!(shell_word_at(Some("c:/"), "a", true).as_deref(), Some("c:/a"));
-        assert_eq!(shell_word_at(Some("C:/w"), r"\c\a", true).as_deref(), Some("/c/a"));
-        assert_eq!(shell_word_at(None, "/c", true).as_deref(), Some("c:/"));
-        assert_eq!(shell_word_at(None, "c", true), None);
+        assert_eq!(shell_word_at(Some("c:/"), "a", true, None).as_deref(), Some("c:/a"));
+        assert_eq!(shell_word_at(Some("C:/w"), r"\c\a", true, None).as_deref(), Some("/c/a"));
+        assert_eq!(shell_word_at(None, "/c", true, None).as_deref(), Some("c:/"));
+        assert_eq!(shell_word_at(None, "c", true, None), None);
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — `/tmp` read where Git Bash mounts it, off the folded
+    // word and on a component boundary, by no host but Windows and by no shell that names no mount; the
+    // temp directory is a path like any other, so one on a foreign share is none
+    #[test]
+    fn the_shell_s_tmp_is_read_where_the_host_keeps_it() {
+        let temp = r"D:\t\Temp\";
+        for (dir, word, on_windows) in [
+            ("C:/w", "/tmp", "D:/t/Temp"),
+            ("C:/w", "/tmp/", "D:/t/Temp"),
+            ("C:/w", "/tmp/a/b.md", "D:/t/Temp/a/b.md"),
+            ("C:/w", "/TMP/a", "D:/t/Temp/a"),
+            ("C:/w", "/./usr/../tmp/a/*", "D:/t/Temp/a/*"),
+            ("C:/w", "///tmp/a", "D:/t/Temp/a"),
+            ("/", "tmp/a", "D:/t/Temp/a"),
+            ("C:/w", "/tmp/../c/a", "c:/a"),
+            ("C:/w", "/tmp/../ab", "/ab"),
+            ("C:/w", "/tmpx/a", "/tmpx/a"),
+            ("C:/w", "/opt/tmp/a", "/opt/tmp/a"),
+            ("C:/w", "/w/tmp/a", "w:/tmp/a"),
+            ("C:/w", "tmp/a", "C:/w/tmp/a"),
+            ("C:/w", "C:/tmp/a", "C:/tmp/a"),
+            ("C:/w", r"\tmp\a", "/tmp/a"),
+            ("C:/w", "//tmp/a/b", ""),
+        ] {
+            let read = shell_word_at(Some(dir), word, true, Some(temp));
+            assert_eq!(read.unwrap_or_default(), on_windows, "{word} from {dir}");
+        }
+        assert_eq!(shell_word_at(Some("C:/w"), "/tmp/a", true, None).as_deref(), Some("/tmp/a"));
+        assert_eq!(shell_word_at(Some("/w"), "/tmp/a", false, Some(temp)).as_deref(), Some("/tmp/a"));
+        assert_eq!(shell_word_at(None, "/tmp/a", true, Some("D:/t")).as_deref(), Some("D:/t/a"));
+        assert_eq!(shell_word_at(Some("C:/w"), "/tmp/a", true, Some(r"\\srv\x\t")), None);
+        assert_eq!(shell_word_at(Some("//srv/x"), "/tmp/a", true, Some(r"\\srv\x\t")).as_deref(), Some("//srv/x/t/a"));
+    }
+
+    // spec: guard-kit/SPEC.md §The prior-art advisory — the three answers of the share test
+    #[test]
+    fn a_word_is_on_no_share_or_the_directory_s_own_or_another() {
+        let on = |dir, word, windows| share_word(Some(dir), word, windows);
+        assert_eq!(on("C:/w", "C:/a", true), Some(None));
+        assert_eq!(on("//srv/x/w", "//srv/x/a", true), Some(Some("//srv/x/a".into())));
+        assert_eq!(on("C:/w", "//srv/x/a", true), None);
+        assert_eq!(on("//srv/x/w", "//srv/y/a", true), None);
+        assert_eq!(on("/w", "//srv/x/a", false), Some(None));
+        assert_eq!(share_word(None, "a", true), None);
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — a share is read where the directory stands on it, however
@@ -3501,11 +3553,11 @@ mod tests {
             ("//srv/x/w", "//other/x/a", None),
             ("//srv/x/w", "C:/a", Some("C:/a")),
         ] {
-            assert_eq!(shell_word_at(Some(dir), word, true).as_deref(), on_windows, "{word} from {dir}");
+            assert_eq!(shell_word_at(Some(dir), word, true, None).as_deref(), on_windows, "{word} from {dir}");
         }
-        assert_eq!(shell_word_at(None, "//srv/x/a", true), None);
-        assert_eq!(shell_word_at(Some("/w"), "//srv/x/a", false).as_deref(), Some("/srv/x/a"));
-        assert_eq!(shell_word_at(Some("//srv/x"), "a", false).as_deref(), Some("/srv/x/a"));
+        assert_eq!(shell_word_at(None, "//srv/x/a", true, None), None);
+        assert_eq!(shell_word_at(Some("/w"), "//srv/x/a", false, None).as_deref(), Some("/srv/x/a"));
+        assert_eq!(shell_word_at(Some("//srv/x"), "a", false, None).as_deref(), Some("/srv/x/a"));
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the moves step on disk as git's do, so a `..`
