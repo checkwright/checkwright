@@ -67,14 +67,6 @@ A `?` read ground names the line of the walk it stands for, so a row added above
 
 ## Technical Debt
 
-### macos-path-test-expectation
-
-The macOS crate-test leg of the `advisory` run is red on native/tests/git_bash_paths.rs, at its assertion that a read of a tracked file is allowed off Windows. The test spells its paths through the temp directory as the host gives it, which on macOS stands behind a link. The read grant wants a path inside the checkout both as spelled and where it lands, so the answer is `fallthrough`: a prompt, and no wrong allow. The expectation is at fault, not the guard.
-
-**Deliverable:** fix, in the test alone (lead decision, 2027-01-01): expect `allow` only where the temp directory is its own canonical path, and run the test once under a linked `TMPDIR` as its witness. The `block` rows hold on both.
-
-**Cost while deferred:** the advisory lane stays red on that leg at every push, which hides a new red there. A few lines, inferred; the close's push shows the leg green. Filed 2027-01-01 at scope from the inbox bullet of 2027-01-01 that unread-forms-pass' close generated. Re-verified on Linux with `--guard-verdict`: `cat` of a tracked file is `allow` under the real path and `fallthrough` under a linked one. Owner lookup: `git_bash_paths`, `TMPDIR`, `macOS` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The generic ruleset.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1198,4 +1190,6 @@ A changed file under another workspace member, read by a test of a refined membe
 Four fixed bounds move an answer and carry neither a knob nor a stated ground: three on --clear-verdict and the handover note in context-kit, and the 8 names check-path-dialect follows; a consumer refused past one reopens it.
 
 ## Done
+
+- macos-path-test-expectation
 

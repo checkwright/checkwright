@@ -105,11 +105,30 @@ fn a_path_under_the_temp_directory_answers_alike_in_each_spelling() {
         let withheld = cfg!(windows) && *at != mounted && answer == "fallthrough";
         assert!(answer == granted || withheld, "{}: {} against {}", at, answer, granted);
     }
-    assert!(cfg!(windows) || granted == "allow", "{}", granted);
+    // spec: guard-kit/SPEC.md §The generic ruleset — the grant wants the path inside the checkout as spelled
+    // and where it lands, so under a temp directory that is a link, macOS's own, the read is left to a prompt
+    let plain = top.canonicalize().is_ok_and(|real| real == *top);
+    assert!(cfg!(windows) || granted == if plain { "allow" } else { "fallthrough" }, "{}", granted);
 
     for (path, class) in [(&native, "block"), (&mounted, if cfg!(windows) || !mounts { "fallthrough" } else { "block" })] {
         let asked = format!("Remove-Item -Recurse -Force {}/wt", path);
         let (answer, text) = verdict(&top, true, &asked);
         assert_eq!(answer, class, "{}: {}", asked, text);
     }
+}
+
+// spec: guard-kit/SPEC.md §Testing — the case above once more, its temp directory reached through a link
+#[cfg(unix)]
+#[test]
+fn a_linked_temp_directory_answers_alike_too() {
+    let top = common::scratch::temp("linked-temp");
+    std::fs::create_dir_all(top.join("real")).expect("the temp directory");
+    assert!(link(&top.join("real"), &top.join("linked")), "no link to the temp directory");
+    let done = common::command(std::env::current_exe().expect("a running test has an executable"))
+        .args(["a_path_under_the_temp_directory_answers_alike_in_each_spelling", "--exact"])
+        .env("TMPDIR", top.join("linked"))
+        .output()
+        .expect("the test binary re-runs");
+    let out = String::from_utf8_lossy(&done.stdout);
+    assert!(done.status.success() && out.contains("1 passed"), "{}{}", out, String::from_utf8_lossy(&done.stderr));
 }
