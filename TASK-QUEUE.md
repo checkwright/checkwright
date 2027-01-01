@@ -4,14 +4,22 @@
 
   **Set record**
 
-  **The proposed set (2027-01-01, scope, before the lead's ruling):** five units. The lead unit is `docs-problem-examples`, a feature (operator direction, 2026-12-25). One is debt, promoted here on the lead's decision: `macos-path-test-expectation`. Three share the gate-sdk surface and the crate, and spec rules each before it is promoted: `read-ground-line-pin`, `rewrite-containment` and `interrupt-grace-knob`.
+  **The set (lead decision, 2027-01-01):** four units. The lead unit is `docs-problem-examples`, a feature (operator direction, 2026-12-25). One is debt: `macos-path-test-expectation`. Two are features of gate-sdk and the crate: `read-ground-line-pin` and `rewrite-containment`. Scope proposed `interrupt-grace-knob` too, and it is out and stays deferred: no adopter has reported the need, and a knob nobody asked for is cost.
 
-  **Build order (2027-01-01, scope):** two batches, side by side.
+  **The lead's steers (2027-01-01), which spec could overrule with grounds and did not:**
 
-  - **Batch A, the docs:** `docs-problem-examples`. Its first reader round is committed before any page changes. A check it turns out to owe lands after batch B, since both would edit the crate.
-  - **Batch B, the crate and gate-sdk/SPEC.md:** `macos-path-test-expectation`, then `read-ground-line-pin`, so the units after it move no pin. Then `rewrite-containment` and `interrupt-grace-knob`.
+  - **Docs:** each problem and each example has exactly one home, and a page loses words rather than gaining a section. An example is real output of the shipped kit, checked by running it. A new check is added only if no existing one can hold the rule. The first reader round is committed before any page edit, whoever edits the pages never sees the held-back questions, and a miss is reported as a miss.
+  - **`read-ground-line-pin`:** remove the cause, a line number that moves on every edit, and do not automate the moving. A ground still fails when the read it stands for is gone.
+  - **`rewrite-containment`:** one refusal in the one function, for a link that leads out and for a dangling link, with an exemption only for a state file designated to another repository. Every caller it reaches is named.
+  - **All:** simplicity beats unjustified complexity, and deleting mechanism is preferred to adding it.
 
-  **Cut line (2027-01-01, scope):** `interrupt-grace-knob` drops first, then `rewrite-containment`. The other three stay.
+  **Build order (2027-01-01, spec):** two batches, side by side. No file is in both, generated ones included, but this queue file, where batch B moves its entries to Done first and then batch A, and what a stage entry stamps.
+
+  - **Batch A, the docs:** `docs-problem-examples`, in two sessions, since whoever runs the reader round sees the held-back questions. The round session commits the questions and the first round. The page session then edits. The round session then runs the second round. It owns docs/, every kit's README.md, scripts/measured-claims.sh, scripts/docs-reader-questions.md, scripts/docs-reader-held-problem.md, .workflow/docs-reader-record.txt and the root amendment. It edits nothing under native/.
+  - **Batch B, the crate and gate-sdk/SPEC.md:** `macos-path-test-expectation`, then `read-ground-line-pin`, so the unit after it moves no pin, then `rewrite-containment`. It owns native/, gate-sdk/SPEC.md, delegation-kit/SPEC.md, .workflow/release-declarations.md and the two gate-sdk amendments.
+  - **Where they meet:** readers start only while no job's launch record is live in the project (drift-kit/templates/docs-reader.md), so batch B starts no suite while a round runs.
+
+  **Cut line (2027-01-01, scope, less the unit now out):** `rewrite-containment` drops first. The other three stay.
 
   **Release hold (lead-relayed, 2027-01-01):** no tag until the lead has read the adopter's trial counts, due 2027-01-02. Work is not held.
 
@@ -20,6 +28,42 @@
 ---
 
 ## New Features
+
+### docs-problem-examples
+
+[spec: SPEC-docs-problem-examples.md] [not-icebox-eligible: 2026-12-06 carries the operator direction, 2026-12-06, in its body]
+
+Operator direction, 2026-12-06: the problem-and-probe framing release notes carry (installer/SPEC.md §The upgrade contract) extends to the public documentation, so a project considering adoption sees, per kit or feature, the problems it solves with an example, beside the probe a release note carries. Cut from problem-probe-pass' set by lead decision under the budget, not a ruling.
+
+Operator direction, 2026-12-25, lead-relayed: the docs become measurably easier to use, with the fewest words, readable, using sub-pages and never repeating.
+
+**Read at the scope of 2027-01-01:** of the 11 kit pages (docs/<kit>/index.md) about half open on a problem and none gives an example. Six kit READMEs carry a `Why:` paragraph, and the site mirrors it beside the kit page, so a problem is already told twice there. The one worked example is the home page's `demo` output.
+
+**Deliverable:** feature, as the amendment rules. docs/kits.md holds each kit's problem, the kit page its example, and the README the mechanism. The pages end with fewer words than before, and one key under `check-measured-claim` holds every example to what the kit prints.
+
+**Measure:** the one-question reader round, before any page changes and after, by the rule of scripts/docs-reader-questions.md §The one-question round. A miss is recorded as a miss.
+
+**Cost while deferred:** an evaluator reads what each kit does, and seldom which of its own problems it answers. About a build session, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close. Owner lookup: `problem example` in this file and the disposed-findings record, none; owner docs/site-architecture.md.
+
+### read-ground-line-pin
+
+[spec: SPEC-read-ground-function.md]
+
+A `?` read ground names the line of the walk it stands for, so a row added above that line by an unrelated unit reds the crate's locator test. In a side-by-side build the pinned file sat in another lane.
+
+**Deliverable:** feature, as the amendment rules: a ground names the function holding its walk, and the crate test wants exactly one walk in it. Five functions holding two or more part with one.
+
+**Cost while deferred:** an unrelated edit pays one red crate test and a repin. Counted at the scope of 2027-01-01: 30 of the 226 commits touching native/src since 2026-12-20 moved a pin, 41 pins in all, so every iteration pays it. A fifth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: the grammar is a stated contract with a parser and an assertion over every site. Owner lookup: `read ground`, `locator` in this file and the disposed-findings record, none; owner that section.
+
+### rewrite-containment
+
+[spec: SPEC-rewrite-containment.md]
+
+`rewrite::write_over` has no containment check, unlike the marker writers. A tracked file that is a symlink leading out of the repository is rewritten through the link, and a dangling baseline link created a file outside it at exit 0. Confirmed in scratch copies; the direct writes the function replaced followed the link too.
+
+**Deliverable:** feature, as the amendment rules, since it adds a refusal to a stated contract (corrected at spec, 2027-01-01; filed as debt). The rewrite takes the marker writers' resolution, in the one function and in the question an act over several files asks first.
+
+**Cost while deferred:** an arm can write outside the tree where the tree itself carries such a link. A fifth of a build session with the ruling, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not fixed at the drain, since it is a new refusal with a design choice. Owner lookup: `write_over`, `containment` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The bin/-tool contract.
 
 ## Technical Debt
 
@@ -181,27 +225,6 @@ The Spec Kit extension is listed in Spec Kit's community catalog, which is disco
 
 **Cost while deferred:** a catalog reader takes two extra steps, `info` then `add --from`, and the install form names an archive URL. About a tenth of a session for the ask, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from its build's inbox bullet; distinct from the done `companion-toolkit-profile`, whose community-catalog listing landed. Not fixed or forwarded at the drain: the first step is an outward ask the drain may not make. Owner lookup: `default catalog`, `catalog.json` in this file and the disposed-findings record, none; owner companion/SPEC.md.
 
-### docs-problem-examples
-
-[not-icebox-eligible: 2026-12-06 carries the operator direction, 2026-12-06, in its body] [cost: event/low] [surface: docs]
-
-Operator direction, 2026-12-06: the problem-and-probe framing release notes carry (installer/SPEC.md §The upgrade contract) extends to the public documentation, so a project considering adoption sees, per kit or feature, the problems it solves with an example, beside the probe a release note carries. Cut from problem-probe-pass' set by lead decision under the budget, not a ruling.
-
-Operator direction, 2026-12-25, lead-relayed: the docs become measurably easier to use, with the fewest words, readable, using sub-pages and never repeating.
-
-**Read at the scope of 2027-01-01:** of the 11 kit pages (docs/<kit>/index.md) about half open on a problem and none gives an example. Six kit READMEs carry a `Why:` paragraph, and the site mirrors it beside the kit page, so a problem is already told twice there. The one worked example is the home page's `demo` output.
-
-**Deliverable:** feature, design-pending, for spec to rule:
-
-- **One home.** Which file owns a kit's problem and example, and what the other of the page and the README keeps. A README travels without the site.
-- **Replace, never add.** The problem and its example take the place of each kit page's opening prose, and docs/kits.md leads a reader from a problem to its kit. The edited pages hold fewer words in total than before.
-- **The example is real output.** Weigh printing a check's finding on its own `bad/` fixture, generated and held fresh, before writing one by hand.
-- **The seam.** The page shape is this site's. A check, if one is owed, ships as mechanism with its page list as configuration.
-
-**Measure:** a round of the one-question form of drift-kit/templates/docs-reader.md, before any page changes and after. Each question states a problem in an adopter's words and asks which kit or check answers it. The rule is that of scripts/docs-reader-questions.md §The one-question round: no fewer right answers, a median fall in words read of at least 20%, and 9 of 12 questions cheaper. Questions, key and rule are committed before the first reader, and the held-back ones are kept from whoever edits the pages. A miss is recorded as a miss.
-
-**Cost while deferred:** an evaluator reads what each kit does, and seldom which of its own problems it answers. About a build session, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close. Owner lookup: `problem example` in this file and the disposed-findings record, none; owner docs/site-architecture.md.
-
 ### price-table-preset
 
 [cost: event/low] [surface: drift-kit] [not-icebox-eligible: 2026-12-20 operator direction, 2026-12-12; its parser-free alternative waits on a spec session]
@@ -232,16 +255,6 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 **First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster landed as `feature-adoption-audit`; whether an arm is used stays here.
 
-### rewrite-containment
-
-[cost: event/low] [surface: gate-sdk]
-
-`rewrite::write_over` has no containment check, unlike the marker writers. A tracked file that is a symlink leading out of the repository is rewritten through the link, and a dangling baseline link created a file outside it at exit 0. Confirmed in scratch copies; the direct writes the function replaced followed the link too.
-
-**Deliverable:** design-pending: rule whether an arm refuses a target that resolves outside the repository. If so (debt), the refusal lives in the one function, with a leading-out and a dangling case, and an exemption for a state file another repository holds by designation.
-
-**Cost while deferred:** an arm can write outside the tree where the tree itself carries such a link. A fifth of a build session with the ruling, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not fixed at the drain, since it is a new refusal with a design choice. Owner lookup: `write_over`, `containment` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The bin/-tool contract.
-
 ### unowned-project-directory
 
 [cost: event/low] [surface: canon-kit]
@@ -260,6 +273,8 @@ A designated project directory with no repository of its own, inside an enclosin
 
 **Deliverable:** feature, since it adds a name (corrected at the scope of 2027-01-01): a knob of gate-sdk, `GATE_SDK_INTERRUPT_GRACE`, default 2, read where the constant is, with `0` for a kill at once. `EVIDENCE_KIT_MUTATION_CMD` keeps its kill at once. Rule in the same unit the stop's own grace, `STALL_GRACE` (native/src/runner.rs): 30 seconds, since v0.115.0 the bound on any signalled battery, and 35 on a validate suite run alone, with no knob for either.
 
+**Kept deferred (lead decision, 2027-01-01):** no adopter has reported the need, and a knob nobody asked for is cost. A report reopens it.
+
 **Cost while deferred:** an adopter's slow cleanup is cut short, with no way to lengthen it. None has reported it. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the baked-calibration audit (doctrine-kit/DOCTRINE.md, *Policy-as-choice*). Owner lookup: `CAUGHT_GRACE`, `interrupt` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The program roster.
 
 ### pooled-run-evidence
@@ -271,16 +286,6 @@ A validate run prints no wall time per suite, so what a side-by-side run saved, 
 **Deliverable:** feature, design-pending: each suite's verdict line, or a line of its own, gives the suite's wall time and, in a pooled run, when it started. With that, the roster here (scripts/evidence-config.knobs) is ordered so `native_crate` shares its run with a long suite, and one validate is read for it.
 
 **Cost while deferred:** a change to the pool is judged on a run's total alone. A fifth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from two inbox bullets. Owner lookup: `wall time`, `native_crate` in this file and the disposed-findings record: the iceboxed [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) asks that a suite's total have an owner, and the 2026-11-15 record is a path remap; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
-### read-ground-line-pin
-
-[cost: iteration/low] [surface: gate-sdk]
-
-A `?` read ground names the line of the walk it stands for, `<class>@<path>:<line>`, so a row added above that line by an unrelated unit reds the crate's locator test. In a side-by-side build the pinned file sat in another lane.
-
-**Deliverable:** design-pending: rule whether a ground names the calling function in place of the line. The locator assertion then has to find one walk in that function, and a function holding two needs an answer. gate-sdk/SPEC.md §check-reads-couples owns the grammar.
-
-**Cost while deferred:** an unrelated edit pays one red crate test and a repin. Counted at the scope of 2027-01-01: 30 of the 226 commits touching native/src since 2026-12-20 moved a pin, 41 pins in all, so every iteration pays it. A fifth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: the grammar is a stated contract with a parser and an assertion over every site. Owner lookup: `read ground`, `locator` in this file and the disposed-findings record, none; owner that section.
 
 ### binary-note-standing-run
 
