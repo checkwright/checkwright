@@ -54,6 +54,11 @@ case "${OSTYPE:-}" in
     *)
         want "grep-backslash-cwd" "$SANDBOX/root.knobs" 0 "{\"tool_name\":\"Grep\",\"cwd\":\"$slashed\\\\Downloads\\\\b\",\"tool_input\":{\"pattern\":\"x\"}}"
         want "grep-backslash-path" "$SANDBOX/root.knobs" 2 "{\"tool_name\":\"Grep\",\"tool_input\":{\"pattern\":\"x\",\"path\":\"$slashed\\\\Downloads\\\\b\"}}" "$note"
+        ln -s "$home/Downloads" "$repo/linked"
+        ln -s "$repo" "$SANDBOX/relinked"
+        want "read-linked"   "$SANDBOX/root.knobs" 2 "{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"$repo/linked/a.json\"}}" "$note"
+        want "grep-linked"   "$SANDBOX/root.knobs" 2 '{"tool_name":"Grep","tool_input":{"pattern":"x","path":"linked/b"}}' "$note"
+        want "read-relinked" "$SANDBOX/root.knobs" 0 "{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"$SANDBOX/relinked/a.json\"}}"
         ;;
 esac
 for p in "$read_under" "$grep_under" "$glob_under" "$grep_cwd" "$read_else"; do

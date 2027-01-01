@@ -1367,19 +1367,27 @@ pub fn msys_drive(p: &str, windows: bool) -> String {
 // share other than the directory's own, which nothing opens
 pub fn shell_word_at(dir: Option<&str>, value: &str, windows: bool) -> Option<String> {
     let value = if windows { unqualified(value) } else { value };
-    let rooted = root_on(value, windows).is_some();
-    let base = if rooted { "/" } else { dir? };
-    if let Some(share) = share_of(if rooted { value } else { base }, windows) {
-        let own = share_of(dir?, windows)?;
-        if !own.split(SEPS).map(str::to_ascii_lowercase).eq(share.split(SEPS).map(str::to_ascii_lowercase)) {
-            return None;
-        }
-        let at = if rooted { value.to_string() } else { format!("{}/{}", base, value) };
-        return Some(fold_from(&at, share, &SEPS).replace('\\', "/"));
+    if let Some(at) = share_word(dir, value, windows)? {
+        return Some(at);
     }
+    let base = if root_on(value, windows).is_some() { "/" } else { dir? };
     let at = lexical_on(base, value, windows);
     let drives = !value.starts_with('\\') && (!value.starts_with("//") || value.starts_with("///"));
     Some(msys_drive(&at, windows && drives))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a word on the share its directory stands on, folded with
+// the share kept: `Some(None)` for a word on no share, `None` for one on another
+pub fn share_word(dir: Option<&str>, value: &str, windows: bool) -> Option<Option<String>> {
+    let rooted = root_on(value, windows).is_some();
+    let Some(share) = share_of(if rooted { value } else { dir? }, windows) else { return Some(None) };
+    let dir = dir?;
+    let own = share_of(dir, windows)?;
+    if !own.split(SEPS).map(str::to_ascii_lowercase).eq(share.split(SEPS).map(str::to_ascii_lowercase)) {
+        return None;
+    }
+    let at = if rooted { value.to_string() } else { format!("{}/{}", dir, value) };
+    Some(Some(fold_from(&at, share, &SEPS).replace('\\', "/")))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the `//host/share` a path opens with on a Windows host, in

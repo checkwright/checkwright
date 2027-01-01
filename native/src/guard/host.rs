@@ -190,7 +190,7 @@ fn scalar(name: &str) -> Result<String, String> {
     Ok(knobs::resolve(name)?.0.wire())
 }
 
-fn list(name: &str) -> Result<Vec<String>, String> {
+pub fn list(name: &str) -> Result<Vec<String>, String> {
     match knobs::resolve(name)?.0 {
         Value::Indexed(v) => Ok(v.into_iter().filter(|e| !e.is_empty()).collect()),
         Value::Scalar(s) if s.is_empty() => Ok(Vec::new()),

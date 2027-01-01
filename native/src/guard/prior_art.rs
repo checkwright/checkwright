@@ -18,6 +18,7 @@ pub(crate) struct Hit {
 
 // spec: guard-kit/SPEC.md §The prior-art advisory — the anchors a value resolves against: `HOME` for
 // a `~/`-led value, the toplevel for a relative member, the working directory for a relative word.
+#[derive(Clone, Copy)]
 pub(crate) struct Anchors<'a> {
     pub(crate) home: Option<&'a str>,
     pub(crate) top: &'a str,
@@ -27,32 +28,50 @@ pub(crate) struct Anchors<'a> {
 // spec: guard-kit/SPEC.md §The prior-art advisory — lexical, `.` and `..` folded, the filesystem never
 // read, `\` a separator and a root where `windows`; an empty anchor resolves nothing.
 pub(crate) fn resolve(value: &str, home: Option<&str>, base: &str, windows: bool) -> Option<String> {
-    let joined = if let Some(rest) = value.strip_prefix("~/") {
-        format!("{}/{}", home.filter(|h| !h.is_empty())?, rest)
+    Some(walk::lexical_on("", &joined(value, home, base, windows)?, windows))
+}
+
+fn joined(value: &str, home: Option<&str>, base: &str, windows: bool) -> Option<String> {
+    let (base, value) = if let Some(rest) = value.strip_prefix("~/") {
+        (home.unwrap_or(""), rest)
     } else if walk::root_on(value, windows).is_some() {
-        value.to_string()
-    } else if base.is_empty() {
-        return None;
+        return Some(value.to_string());
     } else {
-        format!("{}/{}", base, value)
+        (base, value)
     };
-    walk::root_on(&joined, windows)?;
-    Some(walk::lexical_on("", &joined, windows))
+    Some(format!("{}/{}", base, value)).filter(|p| !base.is_empty() && walk::root_on(p, windows).is_some())
+}
+
+// spec: guard-kit/SPEC.md §The prior-art advisory — a value as `resolve` reads it and, where the disk
+// spells it otherwise, as it lands; the disk is asked of no share the working directory does not stand on
+pub(crate) fn spelled(value: &str, base: &str, at: &Anchors, windows: bool) -> Vec<String> {
+    let Some(named) = joined(value, at.home, base, windows) else { return Vec::new() };
+    let plain = walk::lexical_on("", &named, windows);
+    match walk::share_word(Some(at.cwd), &named, cfg!(windows)) {
+        Some(shared) => super::host::spellings(&shared.unwrap_or(plain)),
+        None => vec![plain],
+    }
+}
+
+// spec: guard-kit/SPEC.md §The prior-art advisory — each root's place in its list, under each spelling
+pub(crate) fn placed(roots: &[String], at: &Anchors, windows: bool) -> Vec<(usize, String)> {
+    roots.iter().enumerate().flat_map(|(i, r)| spelled(r, at.top, at, windows).into_iter().map(move |p| (i, p))).collect()
+}
+
+// spec: guard-kit/SPEC.md §The prior-art advisory — the first root, in list order, at or above a path in
+// any spelling of both, with the spelling it holds
+pub(crate) fn holding<'p>(placed: &[(usize, String)], path: &'p [String], windows: bool) -> Option<(usize, &'p String)> {
+    placed.iter().find_map(|(i, r)| Some((*i, path.iter().find(|p| walk::at_or_under_on(r, p, windows))?)))
 }
 
 // spec: guard-kit/SPEC.md §The prior-art advisory — each fired key, in key byte order: a word under a
 // root and some other word holding the key, ASCII case-insensitively; containment splits on the
 // separators the Resolution fold reads.
 pub(crate) fn fired(words: &[String], roots: &[String], map: &[(String, String)], at: &Anchors) -> Vec<Hit> {
-    let tops = super::host::spellings(at.top);
-    let members: Vec<(usize, String)> = roots.iter().enumerate().flat_map(|(i, m)| tops.iter().filter_map(move |t| Some((i, resolve(m, at.home, t, cfg!(windows))?)))).collect();
-    let first_root: Vec<Option<usize>> = words
-        .iter()
-        .map(|w| {
-            let v = resolve(w, at.home, at.cwd, cfg!(windows))?;
-            members.iter().find(|(_, m)| walk::at_or_under_on(m, &v, cfg!(windows))).map(|(i, _)| *i)
-        })
-        .collect();
+    let windows = cfg!(windows);
+    let placed = placed(roots, at, windows);
+    let under = |w: &String| Some(holding(&placed, &spelled(w, at.cwd, at, windows), windows)?.0);
+    let first_root: Vec<Option<usize>> = words.iter().map(under).collect();
     let lowered: Vec<String> = words.iter().map(|w| w.to_ascii_lowercase()).collect();
     let mut keys: Vec<&(String, String)> = map.iter().filter(|(k, _)| !k.is_empty()).collect();
     keys.sort_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));

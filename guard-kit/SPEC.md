@@ -202,7 +202,7 @@ A session asked to run a procedure sometimes searches a past run's evidence for 
 
 **When it fires.** A bash command fires the advisory when both of these hold over its words (§The plain read), across every segment:
 
-- **A root word.** Some word's value resolves under a member of `GUARD_KIT_PRIOR_ART_ROOTS`. A value opening `~/` is read against `HOME`, a relative value against the payload's working directory, or the toplevel where the payload names none. Both the value and the member are compared lexically with `..` folded by the path fold (§The generic ruleset), a member matching itself and the paths below it at a component boundary. A relative member lies in the project that supplies the configuration, under its path as spelled and as resolved. The boundary is the one the fold's own separators draw, so off Windows a backslash in a word is a filename byte and never a boundary. A glob character in the value is compared as written, so a glob below a root still resolves under it.
+- **A root word.** Some word's value resolves under a member of `GUARD_KIT_PRIOR_ART_ROOTS`. A value opening `~/` is read against `HOME`, a relative value against the payload's working directory, or the toplevel where the payload names none. Both the value and the member are read with `..` folded by the path fold (§The generic ruleset), and each is compared as spelled and, where a link on it leads elsewhere, as it lands on disk. A member matches itself and the paths below it at a component boundary. A relative member lies in the project that supplies the configuration. The disk is asked about no share on a Windows host that the working directory does not stand on, so a path on another one is compared as spelled. The boundary is the one the fold's own separators draw, so off Windows a backslash in a word is a filename byte and never a boundary. A glob character in the value is compared as written, so a glob below a root still resolves under it.
 - **A verb word.** Some other word's value contains a key of `GUARD_KIT_PRIOR_ART_MAP`, compared ASCII case-insensitively.
 
 No program roster gates it: the roots are the signal, since the consumer names them as past evidence, and a read of one holding a mapped verb is the slip whichever program reads it, a `grep` alone or a `cat` piped into one. A PowerShell command does not fire it: no measurement has ranked a PowerShell spelling of the slip.
@@ -229,7 +229,7 @@ The hit log is a capture-tier surface on the friction log's terms, counted and r
 
 close-surface: .workflow/prior-art-hits.log advisory reclaim=bash gate-sdk/bin/run-gates.sh --emit capture-drain .workflow/prior-art-hits.log
 
-**Honest limits.** The advisory sees only the call's words. A root spelled through an expansion other than the home directory's is not seen. A root reached through a symlink, a `--flag=<path>` operand, or a path the program reads from a file list is not seen. A verb key is a substring, so a short key notes words that merely contain it. A session that copies past commands from its own context, with no shell read, is the gate's page to answer and no call's.
+**Honest limits.** The advisory sees only the call's words. A root spelled through an expansion other than the home directory's is not seen. A `--flag=<path>` operand, or a path the program reads from a file list, is not seen. Links are followed as §Untrusted downloads says, with the limits it states. A verb key is a substring, so a short key notes words that merely contain it. A session that copies past commands from its own context, with no shell read, is the gate's page to answer and no call's.
 
 ## Untrusted downloads
 **It is off until a consumer lists what is untrusted.** `GUARD_KIT_UNTRUSTED_PREFIXES` and `GUARD_KIT_UNTRUSTED_ROOTS` both default to empty, and a member in either is the switch for both halves.
@@ -241,9 +241,11 @@ A file a session downloaded is data from an untrusted source, and the danger is 
 - **lies under a root**, a member of `GUARD_KIT_UNTRUSTED_ROOTS`, empty by default; or
 - **holds a component opening a prefix**, a member of `GUARD_KIT_UNTRUSTED_PREFIXES`, empty by default. The prefix serves a consumer whose bundles are unpacked into directories it names, such as `bundle-`.
 
-A root and a path are read as §The prior-art advisory reads its roots, a `~/`-led value against `HOME`. A relative path is read against the payload's working directory, and a relative root against the toplevel, or away from the session's project against the project its knobs come from (§Layout and configuration). Unlike the prior-art fold, a drive or a leading `\` roots and `\` separates on every host, since PowerShell reads both dialects on every host. The payload's working directory itself is taken as that fold takes it, so one it does not root gives way to the toplevel.
+A root and a path are read as §The prior-art advisory reads its roots, a `~/`-led value against `HOME`. A relative path is read against the payload's working directory, and a relative root against the toplevel, or away from the session's project against the project its knobs come from (§Layout and configuration). A link on either is followed, so a download is found by any link that leads to it, and a link to the root is the root. Unlike the prior-art fold, a drive or a leading `\` roots and `\` separates on every host, since PowerShell reads both dialects on every host. The payload's working directory itself is taken as that fold takes it, so one it does not root gives way to the toplevel.
 
 **The shell half reads plain forms.** A segment is refused where one of its words, or the target of an input redirect, is a bundle path that exists on disk, and its program is not a member of `GUARD_KIT_UNTRUSTED_HANDLERS`. An open word is judged by its lead. Text inside a pattern, a program or a heredoc is not searched for paths, and a word naming nothing on disk is no read.
+
+**Honest limits of the links.** A `..` after a link is folded before the link is followed, so `<link>/../x` is read beside the link. The disk is read before the command runs, so a link the same call makes is not seen. A path whose links cannot be resolved is compared as spelled. A program that takes only the link, as `git add` does, is refused like any other that is no handler.
 
 **The refusal names the consumer's own handlers**, the members its list adds to the kit's default. Where it adds none, the refusal says that programs which move the file may take it and names the knob.
 
@@ -763,7 +765,7 @@ guard-kit/
   gate-tests/guard-config-knobs.test.sh  # the knob values a decision-table row cannot vary, each under a sandbox GUARD_KIT_KNOB_FILE: the prior-art advisory's notes and hit log, the notice and the knob refusals' block
   gate-tests/guard-primer.test.sh  # the primer's lines and its notice
   gate-tests/guard-verdict.test.sh  # the --guard-verdict arm's grammar, modes and output
-  gate-tests/payload-cwd-readers.test.sh  # relative words from a subdirectory session, a working directory a decision-table row cannot vary
+  gate-tests/payload-cwd-readers.test.sh  # relative words from a subdirectory session and words through a link, a working directory and a disk a decision-table row cannot vary
   gate-tests/rewrite.test.sh  # the --rewrite arm's operand refusals and write
   gate-tests/scan-prompts.test.sh  # the ranking's split, groups and counts
   gate-tests/scratch-run.test.sh  # the --scratch-run arm's seam cases

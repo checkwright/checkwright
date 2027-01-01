@@ -62,7 +62,7 @@ On Windows the shell guard misses two spellings of a path that Git Bash accepts.
 
 **Deliverable:** debt: the second fold first, for the shell half alone, since a file tool names native paths, held by a crate test that takes the host as a parameter. For the first, map the user's temp directory, which costs no spawn, then rule whether the other mounts are worth asking the shell for (`cygpath -m`, or `mount`).
 
-**Design (2027-01-01, spec), built after [untrusted-read-link-spelling](#untrusted-read-link-spelling):**
+**Design (2027-01-01, spec), built after `untrusted-read-link-spelling`:**
 
 - **The drive.** On Windows `untrusted_read` and the prior-art note take a word that `/` roots through the segment's own reader, `Segment::resolve` over `walk::shell_word_at`, before they compare it. That reader folds a drive already, so no second fold is written. Every other word is read as today, a `~/` word against home and a relative one on the base its rule names, and so is a word the reader answers none for, one on a share other than the directory's own. Off Windows no word goes through it: the untrusted rule takes `\` as a separator on every host and the reader does not. The message prints the word as spelled, and the prior-art keys are matched on that spelling. A file tool's path never passes there and is not folded.
 - **`/tmp`.** The same reader then maps `/tmp` and what lies under it to `std::env::temp_dir()`, after the lexical fold and with no spawn. Git for Windows mounts `/tmp` there. The host and the temp directory are parameters beside `msys_drive`. It holds for a call of the Bash tool alone: PowerShell reads `/tmp` as a directory of its current drive, so mapping it there would lose a refusal, and `Segment` has to carry its shell.
@@ -72,27 +72,6 @@ On Windows the shell guard misses two spellings of a path that Git Bash accepts.
 - **Release declaration.** A behavior, tightened: on Windows the guard reads these spellings where they lie, and refuses what it refuses in the native one.
 
 **Cost while deferred:** on Windows a linked work tree with unsaved work under `/tmp` is lost to one command, and a downloaded file is read unrefused in that spelling. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from two inbox bullets, not fixed at the drain: each moves a verdict from pass to refuse. Owner lookup: `Git Bash`, `cygpath`, `/tmp` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset and §Untrusted downloads.
-
-### untrusted-read-link-spelling
-
-A read of an untrusted download passes where a link spells the call. `untrusted_bundle_read` holds a relative root under the project as spelled and as resolved, but the word only as the call spells it.
-
-- **A relative root.** Three calls pass, each run on Linux: a plain project read by an absolute path through a link to it; one opened through a link, the payload naming its `cwd` by that link; and a project designated by its resolved path, the payload `cwd` naming it by a link.
-- **A link to the root itself.** `cat <link>/.` passes where the link leads to `~/Downloads` and `cat ~/Downloads` is refused, run at the scope of 2027-01-01.
-
-`untrusted-read-guard` and the prior-art advisory compare the same way, read from the source.
-
-**Deliverable:** debt: ask the word in both spellings too, as confinement asks a spelled and a landing path, in the one path reader the three share. A unix test holds each call. guard-kit/SPEC.md §Untrusted downloads states both spellings.
-
-**Design (2027-01-01, spec), built before [git-bash-paths-unread](#git-bash-paths-unread):**
-
-- **One place.** A function beside `prior_art::resolve` answers a path as spelled and, where the disk spells it otherwise, as it lands: `resolve`, then `host::spellings`. `Bundles` and `fired` both ask it, for each root and for each word, and so replace the two loops that pair the roots with the project's spellings. A hit is any spelling of the word at or under any spelling of the root, and a prefix is asked of both spellings too. A link to the root itself is then one case and needs no rule. The disk is asked of no share that the call's own directory does not stand on, so a word on another is compared as spelled (guard-kit/SPEC.md §The generic ruleset, which opens no such share).
-- **The cost.** The path lookups of one resolution for each root and word, measured near 50 µs a word on Linux, and no spawn. A project that configures no untrusted root, no prefix and no prior-art root pays nothing, and that is the default. `untrusted_read` builds the roots once for a call and not once for each segment.
-- **The guard's lines.** native/src/guard/ stands at 4,500 now. The two loops become one, and `untrusted.rs`' own list reader gives way to the shared ones, `host::list` for the roots and `walk::knob_words` for the two word lists. That should free about as much as the two units add, inferred. New cases go outside that directory: the four calls to guard-kit/gate-tests/, since each needs a link on disk.
-- **Limits to state.** A `..` after a link is folded before the link is followed. The disk is read before the command runs, so a link the same call makes is not seen. guard-kit/SPEC.md §Untrusted downloads takes the new reading, and so does §The prior-art advisory's limit on a root reached through a symlink.
-- **Release declaration.** A behavior, tightened: a read of a download that a link spells is refused.
-
-**Cost while deferred:** a downloaded file is read unrefused through a link, on every host. A quarter of a build session beside [git-bash-paths-unread](#git-bash-paths-unread), inferred. Filed 2027-01-01 at scope from its inbox bullet of 2027-01-01, met after guard-everywhere-pass' close, not fixed inline: it moves a verdict from pass to refuse. Owner lookup: `untrusted_bundle_read`, `link` in this file and the disposed-findings record: [git-bash-paths-unread](#git-bash-paths-unread) owns the drive spelling in the same reader and not links; owner guard-kit/SPEC.md §Untrusted downloads.
 
 ## Deferred
 
@@ -1239,4 +1218,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 - hook-registration-behind-cd
 - copied-session-transcripts
 - top-level-session-price
+- untrusted-read-link-spelling
 

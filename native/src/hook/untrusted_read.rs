@@ -47,16 +47,16 @@ pub fn run(payload: &Payload) -> i32 {
         Ok(c) => c,
         Err(e) => return refused(&e, payload),
     };
+    if cfg.off() {
+        return 0;
+    }
     let top = walk::cwd().unwrap_or_default();
     let home = home();
     let cwd = working_dir(p, &top);
-    let b = Bundles::new(&cfg, &Anchors { home: home.as_deref(), top: &top, cwd });
-    if b.off() {
-        return 0;
-    }
+    let b = Bundles::new(&cfg, Anchors { home: home.as_deref(), top: &top, cwd });
     match hit(&b, p.get(TOOL_INPUT), cwd) {
-        Some(h) => {
-            eprintln!("{}", message(&h, &cfg));
+        Some((path, h)) => {
+            eprintln!("{}", message(&path, &h, &cfg));
             exit::HOOK_BLOCK
         }
         None => 0,
@@ -65,13 +65,14 @@ pub fn run(payload: &Payload) -> i32 {
 
 // spec: guard-kit/SPEC.md §Untrusted downloads — the fields the member reads: the read path, the
 // search path or the working directory in its absence, and a glob pattern rooted or opening `~/`.
-fn hit(b: &Bundles, input: Option<&Value>, cwd: &str) -> Option<Hit> {
+fn hit(b: &Bundles, input: Option<&Value>, cwd: &str) -> Option<(String, Hit)> {
+    let judged = |v: &str| Some((v.to_string(), b.path(v, cwd)?));
     let field = |k: &str| input.and_then(|i| i.get(k)).and_then(Value::as_str);
     if let Some(f) = field(WRITTEN_PATH) {
-        return b.path(f);
+        return judged(f);
     }
     let pattern = field(SEARCH_PATTERN).filter(|g| walk::path_root(g).is_some() || g.starts_with("~/"));
-    b.path(field(SEARCH_PATH).unwrap_or(cwd)).or_else(|| pattern.and_then(|g| b.path(g)))
+    judged(field(SEARCH_PATH).unwrap_or(cwd)).or_else(|| pattern.and_then(judged))
 }
 
 // spec: guard-kit/SPEC.md §Untrusted downloads — a refused knob read declines and never blocks, as
@@ -92,7 +93,7 @@ mod tests {
 
     fn judged(input: Value, cwd: &str) -> bool {
         let cfg = Config { roots: vec!["~/Downloads".into()], ..Config::default() };
-        hit(&Bundles::new(&cfg, &AT), Some(&input), cwd).is_some()
+        hit(&Bundles::new(&cfg, AT), Some(&input), cwd).is_some()
     }
 
     // spec: guard-kit/SPEC.md §Untrusted downloads — each field the member reads, the working

@@ -837,21 +837,20 @@ fn confined(ctx: &Ctx) -> Vec<Found> {
 
 fn untrusted_read(ctx: &Ctx) -> Vec<Found> {
     let cfg = &ctx.host.untrusted;
-    let (home, cwd) = (home(), ctx.host.working_dir());
-    if cfg.roots.is_empty() && cfg.prefixes.is_empty() {
+    if cfg.off() {
         return Vec::new();
     }
+    let (home, cwd) = (home(), ctx.host.working_dir());
+    let bundles = Bundles::new(cfg, Anchors { home: home.as_deref(), top: &ctx.host.top, cwd: &cwd });
     for seg in ctx.call.segments.iter().filter(|s| s.read && !cfg.handler(&s.program)) {
-        let at = Anchors { home: home.as_deref(), top: &ctx.host.top, cwd: seg.dir.as_deref().unwrap_or(&cwd) };
-        let bundles = Bundles::new(cfg, &at);
         let inputs = seg.redirects.iter().filter(|r| !r.write).map(|r| &r.word);
         for w in seg.words[seg.at..].iter().chain(inputs) {
             let Some(value) = (if w.shut() { Some(&w.value) } else { w.lead.as_ref() }).filter(|v| !v.is_empty()) else { continue };
             if seg.dir.is_none() && !super::host::rooted(value) {
                 continue;
             }
-            if let Some(hit) = bundles.path(value).filter(|h| std::fs::symlink_metadata(&h.at).is_ok()) {
-                return block(untrusted::message(&hit, cfg));
+            if let Some(hit) = bundles.path(value, seg.dir.as_deref().unwrap_or(&cwd)).filter(|h| std::fs::symlink_metadata(&h.at).is_ok()) {
+                return block(untrusted::message(value, &hit, cfg));
             }
         }
     }
