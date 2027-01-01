@@ -61,6 +61,7 @@ pub struct Window {
     pub dir: String,
     pub is_dir: bool,
     pub transcripts: usize,
+    pub left_out: Option<String>,
     pub ids: Vec<(String, Tokens)>,
 }
 
@@ -71,13 +72,14 @@ pub fn read_window() -> Result<Window, Fault> {
         .map_err(|_| Fault::refused("DRIFT_KIT_PRICE_COVERAGE_DAYS is not a non-negative integer"))?;
     let inputs = super::stage_economics::inputs()?;
     let dir = crate::sessions::sessions_dir(&inputs);
-    let files = window(&inputs, days);
+    let scan = window(&inputs, days);
     Ok(Window {
         days,
         is_dir: std::path::Path::new(&dir).is_dir(),
         dir,
-        transcripts: files.len(),
-        ids: used_ids(&files),
+        transcripts: scan.transcripts.len(),
+        left_out: scan.left_out(),
+        ids: used_ids(&scan.transcripts),
     })
 }
 
@@ -140,6 +142,7 @@ fn report() -> Result<String, Fault> {
             ));
         }
     }
+    out.extend(w.left_out.iter().map(|l| format!("  {}\n", l)));
     if let Some(rows) = prices.as_ref().map(|p| &p.malformed).filter(|m| !m.is_empty()) {
         let lines: Vec<String> = rows.iter().map(usize::to_string).collect();
         out.push_str(&format!(
@@ -155,18 +158,17 @@ fn report() -> Result<String, Fault> {
 
 // spec: drift-kit/SPEC.md §The price-coverage arm — the shared two-tier population narrowed by
 // modification time, `0` reading every transcript
-pub fn window(inputs: &crate::sessions::Inputs, days: u64) -> Vec<String> {
+pub fn window(inputs: &crate::sessions::Inputs, days: u64) -> crate::sessions::Scan {
     let cutoff = std::time::SystemTime::now()
         .checked_sub(std::time::Duration::from_secs(days.saturating_mul(86_400)));
-    crate::sessions::every_transcript(inputs)
-        .into_iter()
-        .filter(|f| {
-            days == 0
-                || std::fs::metadata(f)
-                    .and_then(|m| m.modified())
-                    .is_ok_and(|when| cutoff.map_or(true, |c| when >= c))
-        })
-        .collect()
+    let mut scan = crate::sessions::every_transcript(inputs);
+    scan.retain(|f| {
+        days == 0
+            || std::fs::metadata(f)
+                .and_then(|m| m.modified())
+                .is_ok_and(|when| cutoff.map_or(true, |c| when >= c))
+    });
+    scan
 }
 
 // spec: drift-kit/SPEC.md §The price-coverage arm — the meter's own reader, summed per id across

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: delegation-kit/SPEC.md §The context-size check — the census over a sandbox sessions dir holding three top-level sessions and their agents: bare reads the resolved session's agents, --all every agent, a session8 its agents, a .jsonl as given; the summary counts the agents compacted short of the size and its peak, and advises above zero; an empty size dashes the flag columns; a window past every record drops every agent; a malformed operand, a malformed or repeated --since, an unresolvable session and a missing .jsonl exit 2, an absent, unlistable or unsearchable sessions dir 3.
+# spec: delegation-kit/SPEC.md §The context-size check — the census over a sandbox sessions dir holding three top-level sessions and their agents: bare reads the resolved session's agents, --all every agent, a session8 its agents, a .jsonl as given; an agent copied under a second session is read once and counted; the summary counts the agents compacted short of the size and its peak, and advises above zero; an empty size dashes the flag columns; a window past every record drops every agent; a malformed operand, a malformed or repeated --since, an unresolvable session and a missing .jsonl exit 2, an absent, unlistable or unsearchable sessions dir 3.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -62,6 +62,12 @@ for bad in "--since" "--since 0h" "--since 01d" "--since 1w" "--since 1h --since
     _fe --all $bad >/dev/null; rc=$?
     [[ "$rc" -eq 2 ]] && grep -q 'usage: --emit context-census' "$tmp/err" || fail "'$bad' must refuse at exit 2 naming the usage (rc=$rc): $(<"$tmp/err")"
 done
+
+D=4444dddd-0000-0000-0000-000000000000
+mkdir -p "$S/$D"
+cp -Rp "$S/$A/subagents" "$S/$D/subagents"
+out="$(_fe --all)"; rc=$?
+[[ "$rc" -eq 0 && "$out" == "$L3"$'\n'"$L1"$'\n'"$L2"$'\n'"$L4"$'\n'"context-census: 4 agent(s), 2 past 100, 1 no-handoff, 1 short of 100, peak 220"$'\n'"$ADVISE"$'\n'"context-census: 2 copied agent transcript(s) left out — each has the bytes of one that was read" ]] || fail "--all must read a copied agent once and count the copies (rc=$rc): $out $(<"$tmp/err")"
 
 for bad in not-a-key --every "x.json"; do
     _fe "$bad" >/dev/null; rc=$?

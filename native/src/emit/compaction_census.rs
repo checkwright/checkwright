@@ -6,7 +6,7 @@ use super::install_evidence::median;
 use super::overhead_meter::Target;
 use crate::exit::Fault;
 use crate::hook::binding::{SUBAGENTS_DIR, TRANSCRIPT_SUFFIX};
-use crate::sessions::{between, compactions, key, normalize, Between, Compaction};
+use crate::sessions::{between, compactions, key, normalize, Between, Compaction, Scan};
 
 pub const KNOBS: &[&str] = &[
     "DRIFT_KIT_SESSIONS_DIR",
@@ -181,7 +181,7 @@ fn write_log(log: &str, fresh: &[((String, String), Vec<String>)]) -> Result<(),
 // spec: drift-kit/SPEC.md §The compaction census — the transcripts an operand names and whether it
 // was `--all`, or the report standing in for them where none is read; the failure census reads the same
 pub(crate) enum Read {
-    Transcripts(Vec<String>, bool),
+    Transcripts(Scan, bool),
     Report(String),
 }
 
@@ -191,10 +191,10 @@ pub(crate) fn read(name: &str, usage: &str, args: &[String]) -> Result<Read, Fau
     let dir = crate::sessions::sessions_dir(&i);
     Ok(match scope {
         Scope::All => Read::Transcripts(crate::sessions::every_transcript_listed(&i)?, true),
-        Scope::Alone(path) if std::path::Path::new(&path).is_file() => Read::Transcripts(vec![path], false),
+        Scope::Alone(path) if std::path::Path::new(&path).is_file() => Read::Transcripts(Scan::named(vec![path]), false),
         Scope::Alone(path) => Read::Report(absent(name, &path)),
         Scope::Family(given) => match super::overhead_meter::target(given.as_deref(), &i) {
-            Target::Measure(path, _) => Read::Transcripts(family(&path, &dir), false),
+            Target::Measure(path, _) => Read::Transcripts(Scan::named(family(&path, &dir)), false),
             Target::Absent(named) => Read::Report(absent(name, &named)),
             Target::Delegated => Read::Report(delegated(name)),
         },
@@ -307,7 +307,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let read = read(NAME, USAGE, args)?;
     let log = crate::walk::knob_scalar("DRIFT_KIT_COMPACTION_LOG").map_err(Fault::refused)?;
     match read {
-        Read::Transcripts(transcripts, all) => census(&transcripts, all, &log),
+        Read::Transcripts(scan, all) => census(&scan, all, &log),
         Read::Report(r) => Ok(r),
     }
 }
@@ -325,11 +325,11 @@ fn absent(name: &str, named: &str) -> String {
     )
 }
 
-fn census(transcripts: &[String], all: bool, log: &str) -> Result<String, Fault> {
+fn census(scan: &Scan, all: bool, log: &str) -> Result<String, Fault> {
     let mut out = String::new();
     let mut fresh = Vec::new();
     let (mut total, mut holding) = (0usize, 0usize);
-    for t in transcripts {
+    for t in &scan.transcripts {
         let body = std::fs::read(t)
             .map_err(|e| Fault::input(format!("cannot read the transcript {}: {}", t, e)))?;
         let body = String::from_utf8_lossy(&body);
@@ -350,13 +350,20 @@ fn census(transcripts: &[String], all: bool, log: &str) -> Result<String, Fault>
         }
         fresh.push(((session, agent), lines));
     }
+    // spec: drift-kit/SPEC.md §The compaction census — a left-out copy's key loses the lines logged for it
+    for left in scan.copies().map(keys) {
+        if !fresh.iter().any(|(k, _)| *k == left) {
+            fresh.push((left, Vec::new()));
+        }
+    }
     write_log(log, &fresh)?;
     out.push_str(&format!(
         "compaction-census: {} compaction(s) in {} of {} transcript(s)\n",
         total,
         holding,
-        transcripts.len()
+        scan.transcripts.len()
     ));
+    out.extend(scan.left_out().map(|l| format!("compaction-census: {}\n", l)));
     Ok(out)
 }
 

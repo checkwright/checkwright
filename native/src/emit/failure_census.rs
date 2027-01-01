@@ -11,6 +11,7 @@ use crate::hook::binding::{
     RECORD_USER, REFUSAL_TAIL, REJECTION, START_SOURCE_CLEAR, START_SOURCE_COMPACT, TOOL_DISPATCH, TOOL_RESULT_BLOCK,
     TOOL_RESULT_CALL, TOOL_RESULT_ERROR, TOOL_USE_BLOCK, TOOL_USE_ID,
 };
+use crate::sessions::Scan;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
@@ -185,15 +186,17 @@ fn body(t: &str) -> Result<String, Fault> {
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
-fn census(transcripts: &[String], bounds: &[u64]) -> Result<String, Fault> {
+fn census(scan: &Scan, bounds: &[u64]) -> Result<String, Fault> {
     let mut table = vec![vec![Row::default(); bounds.len() + 1]; PHASES.len()];
     let (mut calls, mut after) = (0, 0);
-    for t in transcripts {
+    for t in &scan.transcripts {
         let (c, a) = tally(&body(t)?, bounds, &mut table);
         calls += c;
         after += a;
     }
-    Ok(render(&table, bounds, calls, transcripts.len(), after))
+    let mut out = render(&table, bounds, calls, scan.transcripts.len(), after);
+    out.extend(scan.left_out().map(|l| format!("{}: {}\n", NAME, l)));
+    Ok(out)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -337,9 +340,9 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let raw = crate::walk::knob_array("DRIFT_KIT_FAILURE_BUCKETS").map_err(Fault::refused)?;
     let bounds = crate::knobs::drift_kit::buckets(&raw).map_err(Fault::refused)?;
     match (read, boundary) {
-        (Read::Transcripts(transcripts, true), Some(since)) => after_boundaries(&top_level(transcripts), since.as_deref()),
-        (Read::Transcripts(transcripts, false), Some(since)) => after_boundaries(&transcripts, since.as_deref()),
-        (Read::Transcripts(transcripts, _), None) => census(&transcripts, &bounds),
+        (Read::Transcripts(scan, true), Some(since)) => after_boundaries(&top_level(scan.transcripts), since.as_deref()),
+        (Read::Transcripts(scan, false), Some(since)) => after_boundaries(&scan.transcripts, since.as_deref()),
+        (Read::Transcripts(scan, _), None) => census(&scan, &bounds),
         (Read::Report(r), _) => Ok(r),
     }
 }

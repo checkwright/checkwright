@@ -320,15 +320,83 @@ pub fn find(i: &Inputs, session8: &str) -> Option<String> {
 // of the two patterns, which is what *one glob, not two* has to mean to be true.
 // spec: gate-sdk/SPEC.md §Output contract — a readout takes the soft walk, so one unreachable
 // subtree drops its own transcripts and never zeroes the population
-pub fn every_transcript(i: &Inputs) -> Vec<String> {
-    candidate_globs(&sessions_dir(i)).iter().flat_map(|g| crate::walk::glob_entries_soft(g)).collect()
+pub fn every_transcript(i: &Inputs) -> Scan {
+    Scan::of(candidate_globs(&sessions_dir(i)).iter().flat_map(|g| crate::walk::glob_entries_soft(g)).collect())
+}
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — A copied agent transcript: the population with
+// each left-out copy beside the transcript kept for it
+#[derive(Debug, Default)]
+pub struct Scan {
+    pub transcripts: Vec<String>,
+    copies: std::collections::BTreeMap<String, String>,
+}
+
+impl Scan {
+    // spec: drift-kit/SPEC.md §The stage-economics meter — A copied agent transcript: the operand's
+    // own transcripts, none left out
+    pub fn named(transcripts: Vec<String>) -> Scan {
+        Scan { transcripts, ..Scan::default() }
+    }
+
+    fn of(found: Vec<String>) -> Scan {
+        let mut by_id: std::collections::BTreeMap<String, Vec<&String>> = std::collections::BTreeMap::new();
+        for t in found.iter().filter(|t| crate::emit::context_census::is_agent(t)) {
+            let name = t.rsplit(['/', '\\']).next().unwrap_or(t);
+            by_id.entry(name.to_string()).or_default().push(t);
+        }
+        let copies = by_id.into_values().filter(|same| same.len() > 1).flat_map(|same| copies(&same)).collect();
+        let mut scan = Scan { transcripts: found, copies };
+        let copies = &scan.copies;
+        scan.transcripts.retain(|t| !copies.contains_key(t));
+        scan
+    }
+
+    pub fn retain(&mut self, keep: impl Fn(&str) -> bool) {
+        self.transcripts.retain(|t| keep(t));
+        self.copies.retain(|left, _| keep(left));
+    }
+
+    pub fn copies(&self) -> impl Iterator<Item = &str> {
+        self.copies.keys().map(String::as_str)
+    }
+
+    pub fn kept<'a>(&'a self, t: &'a str) -> &'a str {
+        self.copies.get(t).map_or(t, String::as_str)
+    }
+
+    pub fn left_out(&self) -> Option<String> {
+        (!self.copies.is_empty())
+            .then(|| format!("{} copied agent transcript(s) left out — each has the bytes of one that was read", self.copies.len()))
+    }
+}
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — A copied agent transcript: the kept one is the
+// one `find` answers, and a transcript that cannot be read is no copy
+fn copies(same: &[&String]) -> Vec<(String, String)> {
+    let mut aged: Vec<(&String, std::fs::Metadata)> =
+        same.iter().filter_map(|t| Some((*t, std::fs::metadata(t).ok()?))).collect();
+    aged.sort_by_key(|(_, meta)| std::cmp::Reverse(modified(meta)));
+    let mut kept: Vec<(&String, u64)> = Vec::new();
+    let mut out = Vec::new();
+    for (t, meta) in aged {
+        match kept.iter().find(|(k, size)| *size == meta.len() && same_bytes(k, t)) {
+            Some((k, _)) => out.push((t.clone(), k.to_string())),
+            None => kept.push((t, meta.len())),
+        }
+    }
+    out
+}
+
+fn same_bytes(a: &str, b: &str) -> bool {
+    matches!((std::fs::read(a), std::fs::read(b)), (Ok(a), Ok(b)) if a == b)
 }
 
 // spec: gate-sdk/SPEC.md §Output contract — the census arms' listing: a sessions dir, a session's
 // `subagents` dir, or a transcript under either that exists and cannot be listed or reached is a
 // failure, never an empty corpus; one that names nothing is empty
-pub fn every_transcript_listed(i: &Inputs) -> Result<Vec<String>, crate::exit::Fault> {
-    walked(i).map_err(|e| crate::exit::Fault::input(format!("cannot list the sessions dir {}: {}", sessions_dir(i), e)))
+pub fn every_transcript_listed(i: &Inputs) -> Result<Scan, crate::exit::Fault> {
+    walked(i).map(Scan::of).map_err(|e| crate::exit::Fault::input(format!("cannot list the sessions dir {}: {}", sessions_dir(i), e)))
 }
 
 fn walked(i: &Inputs) -> Result<Vec<String>, String> {
@@ -474,13 +542,13 @@ mod tests {
     #[test]
     fn a_sessions_dir_that_cannot_be_listed_is_input_not_empty() {
         let s = crate::exit::sealed::Sealed::new("sessions-listing");
-        assert_eq!(every_transcript_listed(&inputs_at(&s.absent())).unwrap(), Vec::<String>::new());
-        assert_eq!(every_transcript_listed(&inputs_at(&s.plain())).unwrap(), Vec::<String>::new());
+        assert_eq!(every_transcript_listed(&inputs_at(&s.absent())).unwrap().transcripts, Vec::<String>::new());
+        assert_eq!(every_transcript_listed(&inputs_at(&s.plain())).unwrap().transcripts, Vec::<String>::new());
         let dir = crate::walk::child(s.root(), "live").display().to_string();
         let top = std::path::Path::new(&dir).join("abc12345/subagents");
         std::fs::create_dir_all(&top).expect("cannot make the agent dir");
         std::fs::write(top.join("agent-x.jsonl"), "\n").expect("cannot write the transcript");
-        assert_eq!(every_transcript_listed(&inputs_at(&dir)).unwrap().len(), 1);
+        assert_eq!(every_transcript_listed(&inputs_at(&dir)).unwrap().transcripts.len(), 1);
         if let Some(behind) = s.behind() {
             let sealed = std::path::Path::new(&behind).parent().expect("the sealed dir").display().to_string();
             let f = every_transcript_listed(&inputs_at(&sealed)).unwrap_err();
@@ -502,8 +570,50 @@ mod tests {
             let f = every_transcript_listed(&inputs_at(&dir)).unwrap_err();
             assert_eq!(f.status(), 3, "{}", f);
             assert!(f.contains("cannot list the sessions dir"), "{}", f);
-            assert_eq!(super::every_transcript(&inputs_at(&dir)), want);
+            assert_eq!(super::every_transcript(&inputs_at(&dir)).transcripts, want);
         }
+    }
+
+    // spec: drift-kit/SPEC.md §The stage-economics meter — A copied agent transcript: one agent id and
+    // the same bytes, whichever of the two is missing keeping both; the kept one is the one `find`
+    // answers; a top-level transcript is never a copy
+    #[cfg(unix)]
+    #[test]
+    fn a_scan_leaves_out_an_agent_copy_alone_and_keeps_the_one_find_answers() {
+        let s = crate::exit::sealed::Sealed::new("sessions-copies");
+        let dir = crate::walk::child(s.root(), "live").display().to_string();
+        let put = |at: &str, text: &str, age: u64| {
+            let p = std::path::Path::new(&dir).join(at);
+            std::fs::create_dir_all(p.parent().expect("a parent")).expect("cannot make the dir");
+            std::fs::write(&p, text).expect("cannot write the transcript");
+            let when = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000 - age);
+            std::fs::File::options().write(true).open(&p).and_then(|f| f.set_modified(when)).expect("cannot age it");
+            p.display().to_string()
+        };
+        put("lead0001.jsonl", "same\n", 0);
+        put("lead0002.jsonl", "same\n", 0);
+        let older = put("lead0001/subagents/agent-aaaa0001.jsonl", "one\n", 9);
+        let newer = put("lead0002/subagents/agent-aaaa0001.jsonl", "one\n", 1);
+        let grown = put("lead0003/subagents/agent-aaaa0001.jsonl", "two\n", 5);
+        let first = put("lead0001/subagents/agent-bbbb0001.jsonl", "one\n", 3);
+        let tied = put("lead0002/subagents/agent-bbbb0001.jsonl", "one\n", 3);
+        let i = inputs_at(&dir);
+        for scan in [every_transcript_listed(&i).unwrap(), super::every_transcript(&i)] {
+            assert_eq!(scan.copies().collect::<Vec<_>>(), [older.as_str(), tied.as_str()]);
+            assert_eq!(scan.transcripts.len(), 5, "{:?}", scan);
+            assert!(scan.transcripts.contains(&grown));
+            assert_eq!([scan.kept(&older), scan.kept(&tied), scan.kept(&grown)], [&newer, &first, &grown]);
+            assert!(scan.left_out().is_some_and(|l| l.starts_with("2 copied agent transcript(s) left out")));
+        }
+        assert_eq!(super::find(&i, "aaaa0001"), Some(newer.clone()));
+        assert_eq!(super::find(&i, "bbbb0001"), Some(first));
+        let mut top = every_transcript_listed(&i).unwrap();
+        top.retain(|t| !t.contains("subagents"));
+        assert_eq!((top.transcripts.len(), top.left_out()), (2, None));
+        if let Some(_held) = crate::exit::sealed::Locked::lock(std::path::Path::new(&newer), "an unreadable copy") {
+            let scan = every_transcript_listed(&i).unwrap();
+            assert!(scan.transcripts.contains(&newer) && scan.transcripts.contains(&older), "{:?}", scan);
+        };
     }
 
     // spec: lifecycle-kit/SPEC.md §bin/session-id.sh — the narrowed scan takes the newest-created

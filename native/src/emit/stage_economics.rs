@@ -961,7 +961,7 @@ fn measure(r: &mut Run, state_file: &str, price_table: &str) -> Result<String, F
     let mut dispatch: HashMap<String, u64> = HashMap::new();
     let mut first_dispatch: HashMap<String, i64> = HashMap::new();
     let mut leads: Vec<String> = Vec::new();
-    let (mut unmatched, mut unstamped) = (0usize, 0usize);
+    let mut unmatched = 0usize;
 
     // spec: drift-kit/SPEC.md §The stage-economics meter — the trend log: the stage pass
     // accumulates per row key and emits once, the fan-out pass's own shape, so the writer's
@@ -1070,8 +1070,9 @@ fn measure(r: &mut Run, state_file: &str, price_table: &str) -> Result<String, F
         &mut anchors,
         &mut unmatched,
     );
+    let scan = crate::sessions::every_transcript(&r.inputs);
     let (fanout_rows, fanout_unresolved, fanout_no_meta) =
-        fanout_pass(r, suffix_collision, &mut attributed, &anchors);
+        fanout_pass(r, suffix_collision, &mut attributed, &anchors, &scan);
 
     if fanout_no_meta {
         r.say(
@@ -1091,11 +1092,7 @@ fn measure(r: &mut Run, state_file: &str, price_table: &str) -> Result<String, F
     // spec: drift-kit/SPEC.md §The stage-economics meter — the under-count bound: the unmatched
     // counter reports stamps with no transcript and is structurally blind to the inverse, so the
     // inverse is counted too. A bound, never an attribution.
-    for f in crate::sessions::every_transcript(&r.inputs) {
-        if !attributed.contains(&f) {
-            unstamped += 1;
-        }
-    }
+    let unstamped = scan.transcripts.iter().filter(|f| !attributed.contains(*f)).count();
 
     if unmatched > 0 {
         r.say(&format!(
@@ -1111,6 +1108,9 @@ fn measure(r: &mut Run, state_file: &str, price_table: &str) -> Result<String, F
              attribution",
             unstamped
         ));
+    }
+    if let Some(l) = scan.left_out() {
+        r.say(&format!("  {}", l));
     }
     let caveat = r.incomplete.caveat();
     r.out.push_str(&caveat);
@@ -1415,6 +1415,7 @@ fn fanout_pass(
     suffix_collision: bool,
     attributed: &mut std::collections::HashSet<String>,
     anchors: &Ordered<Anchor>,
+    scan: &crate::sessions::Scan,
 ) -> (usize, usize, bool) {
     if anchors.order.is_empty() {
         return (0, 0, false);
@@ -1433,17 +1434,21 @@ fn fanout_pass(
     if walk.no_meta() {
         return (0, 0, true);
     }
-    let walk_anchor = |from: &str, anchors: &Ordered<Anchor>| walk.nearest(from, |t| anchors.contains(t));
+    // spec: drift-kit/SPEC.md §The stage-economics meter — A copied agent transcript: a walk that
+    // reaches a left-out copy has reached the one kept for it
+    let walk_anchor = |from: &str| {
+        walk.nearest(from, |t| anchors.contains(scan.kept(t))).map(|a| scan.kept(&a).to_string())
+    };
 
     let mut unresolved = 0usize;
     let mut fanout: Ordered<Vec<Tokens>> = Ordered::default();
     let mut fell = 0usize;
     let mut fanout_key: Vec<(String, String)> = Vec::new();
-    for f in crate::walk::glob_entries_soft(&format!("{}/*/{}/*{}", dir, SUBAGENTS_DIR, TRANSCRIPT_SUFFIX)) {
-        if anchors.contains(&f) || attributed.contains(&f) {
+    for f in scan.transcripts.iter().filter(|t| super::context_census::is_agent(t)) {
+        if anchors.contains(f) || attributed.contains(f) {
             continue;
         }
-        let Some(anchor) = walk_anchor(&f, anchors) else {
+        let Some(anchor) = walk_anchor(f) else {
             unresolved += 1;
             continue;
         };
@@ -1451,12 +1456,12 @@ fn fanout_pass(
         if let Some(a) = anchors.get(&anchor) {
             let row = format!("{}{}", a.label, r.fanout_suffix);
             let iters = a.iters.clone();
-            r.bill(&f, &iters, &row);
+            r.bill(f, &iters, &row);
         }
         // spec: drift-kit/SPEC.md §The stage-economics meter — a dispatched transcript takes the
         // window its first record falls in, whole, where its anchor was split by time; one with no
         // readable time takes the anchor's dispatch-count split
-        let body = r.read(&f);
+        let body = r.read(f);
         let a = anchors.get(&anchor).expect("a walk's anchor is an anchor");
         let window = first_at(&body).filter(|_| !a.starts.is_empty()).map(|at| window_of(&a.starts, at));
         if window.is_none() && !a.starts.is_empty() {

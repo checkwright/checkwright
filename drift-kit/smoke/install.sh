@@ -1009,7 +1009,7 @@ printf 'foiter build fostage1 2025-01-01 none\nfoiter build fostage4 2025-01-01 
 folog="$work/fo-log.txt"
 fan() {   # $1 = fan-out suffix
     DRIFT_KIT_STATE_FILE="$work/fo-state.txt" \
-    DRIFT_KIT_SESSIONS_DIR="$fodir" \
+    DRIFT_KIT_SESSIONS_DIR="${FO_DIR:-$fodir}" \
     DRIFT_KIT_PRICE_TABLE="$work/se-prices.tsv" \
     DRIFT_KIT_STAGE_ECONOMICS_LOG="$folog" \
     DRIFT_KIT_FANOUT_SUFFIX="$1" \
@@ -1035,6 +1035,27 @@ grep -q 'resolved no anchor' <<<"$foout" \
     && fail "an intact meta layer must resolve every dispatched transcript: $foout"
 grep -q 'match no stamp and resolved no anchor' <<<"$foout" \
     && fail "the unstamped bound still counts transcripts the fan-out pass attributed: $foout"
+
+# spec: drift-kit/SPEC.md §Testing — copied agent transcripts: a second lead with a stage session of its
+# own holds older copies of the fan-out fixture's five, which its supervision anchor would bill again
+focp="$work/fo-copied"; cp -Rp "$fodir" "$focp"
+mkdir -p "$focp/folead0002beef/subagents"
+cp -p "$fosub"/* "$focp/folead0002beef/subagents/"
+touch -t 202001010000 "$focp/folead0002beef/subagents"/*
+sed 's/"L1"/"L2"/' "$fodir/folead0001dead.jsonl" > "$focp/folead0002beef.jsonl"
+sed 's/"S1"/"S6"/' "$fosub/agent-fostage1feed.jsonl" > "$focp/folead0002beef/subagents/agent-fostage6feed.jsonl"
+printf '{"agentType":"stage-session","spawnDepth":1}\n' > "$focp/folead0002beef/subagents/agent-fostage6feed.meta.json"
+printf 'foiter align fostage6 2025-01-01 none\nfoiter build fostage1 2025-01-01 none\nfoiter build fostage4 2025-01-01 none\n' > "$work/fo-state.txt"
+: > "$folog"
+fotwice="$(FO_DIR="$focp" fan '+fanout')"
+grep -qE ' foiter build\+fanout test-model in=1101 out=2202 cr=3303 cw=4404 cost=≥33030\.[0-9]+$' "$folog" \
+    || fail "a copied subtree moved the fan-out row: $(cat "$folog")"
+grep -q ' foiter supervision+fanout ' "$folog" \
+    && fail "copied agents were billed again under the lead that holds the copies: $(cat "$folog")"
+grep -q '^  5 copied agent transcript(s) left out — each has the bytes of one that was read$' <<<"$fotwice" \
+    || fail "stage-economics did not count the copies it left out: $fotwice"
+grep -q 'copied agent transcript' <<<"$foout" && fail "stage-economics printed a copy line where nothing was copied: $foout"
+printf 'foiter build fostage1 2025-01-01 none\nfoiter build fostage4 2025-01-01 none\n' > "$work/fo-state.txt"
 
 : > "$folog"
 fan '-subtree' >/dev/null
@@ -1369,6 +1390,27 @@ if [[ "$(id -u)" != 0 ]] && mkdir "$work/cc-sealed" && chmod 000 "$work/cc-seale
     [[ "$ccsealed" -eq 3 ]] || fail "compaction-census --all over a sessions dir it cannot list exited $ccsealed, want 3"
 fi
 
+# spec: drift-kit/SPEC.md §Testing — copied agent transcripts: a second session holding the fixture's
+# two. Named, it logs its copy; `--all` takes that line out again and counts the two copies
+cccp="$work/cc-copied"; cp -Rp "$SMOKE_KIT_ROOT/smoke/compaction-fixture" "$cccp"; chmod -R u+w "$cccp"
+mkdir "$cccp/55556666-aaaa-bbbb-cccc-000000000000"
+cp -Rp "$cccp/11112222-aaaa-bbbb-cccc-000000000000/subagents" "$cccp/55556666-aaaa-bbbb-cccc-000000000000/subagents"
+: > "$cccp/55556666-aaaa-bbbb-cccc-000000000000.jsonl"
+cccplog="$work/cc-copied-log.txt"
+cccopy() { DRIFT_KIT_SESSIONS_DIR="$cccp" DRIFT_KIT_COMPACTION_LOG="$cccplog" bash "$DRIFT_ARM" --emit "$@"; }
+cccopy compaction-census 55556666 >/dev/null
+grep -q '^2026-01-02 55556666 cccc3333 1 ' "$cccplog" || fail "a session named by its id did not read its copied agent: $(cat "$cccplog")"
+ccout="$(cccopy compaction-census --all)"
+[[ "$ccout" == 'compaction-census: 3 compaction(s) in 2 of 4 transcript(s)
+compaction-census: 2 copied agent transcript(s) left out — each has the bytes of one that was read' ]] \
+    || fail "compaction-census --all read a copied agent twice, or did not count it: $ccout"
+[[ "$(sort "$cccplog")" == "$(sort "$work/compaction-log.first")" ]] \
+    || fail "compaction-census --all left a copied agent's logged line: $(cat "$cccplog")"
+ccout="$(cccopy failure-census --all)"
+grep -q '^failure-census: [0-9]* call(s) in 4 transcript(s), ' <<<"$ccout" \
+    && grep -q '^failure-census: 2 copied agent transcript(s) left out — ' <<<"$ccout" \
+    || fail "failure-census --all read a copied agent twice, or did not count it: $ccout"
+
 # spec: drift-kit/SPEC.md §Testing — the docs reader's run through its arm: one reader that stayed in
 # the corpus and one that left it, read by session8 over a sandbox sessions dir
 git -C "$work" init -q reader
@@ -1447,6 +1489,16 @@ set -e
 [[ "$ctbad" -eq 2 ]] || fail "cache-ttl took an operand (exit $ctbad, want 2)"
 grep -q "^  no sessions dir $work/ct-state.txt — set DRIFT_KIT_SESSIONS_DIR$" <<<"$(CT_DIR="$work/ct-state.txt" cttl)" \
     || fail "cache-ttl over a sessions dir that is not a directory did not print its line"
+ctcopied="$work/ct-copied"; cp -Rp "$ctdir" "$ctcopied"
+cp -Rp "$ctcopied/22223333-aaaa-bbbb-cccc-000000000000" "$ctcopied/77778888-aaaa-bbbb-cccc-000000000000"
+ctcopy="$(CT_DIR="$ctcopied" cttl)"
+[[ "$ctcopy" == "$ctout
+  3 copied agent transcript(s) left out — each has the bytes of one that was read" ]] \
+    || fail "cache-ttl priced a copied agent twice, or did not count it: $ctcopy"
+ctcopy="$(PC_SESSIONS="$ctcopied" pcov)"
+grep -q '^price-coverage: 1 model id(s) with usage in 4 transcript(s) ' <<<"$ctcopy" \
+    && grep -q '^  3 copied agent transcript(s) left out — ' <<<"$ctcopy" \
+    || fail "price-coverage read a copied agent twice, or did not count it: $ctcopy"
 
 # spec: drift-kit/SPEC.md §Testing — the cache-TTL arm's pricing order: a table pricing none fails
 # naming the ids, a second model unpriced names itself in its cells, a scripted fetch prices it for
@@ -1536,6 +1588,13 @@ cp "$telog" "$work/te-log.first"
 tecon >/dev/null
 cmp -s "$work/te-log.first" "$telog" || fail "a task-economics re-run was not byte-identical: $(cat "$telog")"
 cmp -s "$work/te-stage-log.first" "$work/te-stage-log.txt" || fail "task-economics touched the stage-economics log"
+tecp="$work/te-copied"; cp -Rp "$tedir" "$tecp"; mkdir "$tecp/telead0002beef"
+cp -Rp "$tesub" "$tecp/telead0002beef/subagents"
+tetwice="$(tedir="$tecp" tecon)"
+cmp -s "$work/te-log.first" "$telog" || fail "a copied agent moved a task's row: $(cat "$telog")"
+grep -q '^  4 copied agent transcript(s) left out — ' <<<"$tetwice" \
+    && grep -q '^  2 transcript(s) in the sessions dir reach no named agent' <<<"$tetwice" \
+    || fail "task-economics did not leave four copied agents out of its bound and count them: $tetwice"
 
 temo="$(tecon --manual-ops task-1)"
 grep -q '^  1 1 1 edit alpha.md$' <<<"$temo" || fail "task-economics --manual-ops did not rank the task's edit without a rows column: $temo"

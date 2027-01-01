@@ -34,7 +34,7 @@ No report prices a top-level session in a tree without stage stamps. Run on made
 - The output says that its rows never add to the stage log. It says too that they share no transcript with the task rows, whose report has no period.
 - They are not rows of `--task-economics`, which needs a key source, has no period and feeds the item limits.
 - Cases: the repro, the period cut, a price change inside the period, and a stamped tree unchanged.
-- No message is priced twice. Spec rules how a message id that two top-level sessions share is counted (lead decision, 2027-01-01), since [copied-session-transcripts](#copied-session-transcripts) drops byte-identical agent copies only.
+- No message is priced twice. Spec rules how a message id that two top-level sessions share is counted (lead decision, 2027-01-01), since `copied-session-transcripts` drops byte-identical agent copies only.
 
 **Cost while deferred:** such a tree prices its leads through a scratch stamp file and a scratch log; the adopter ranked it third and nothing is blocked. One build session with a spec, under 450 lines, inferred. Filed 2026-12-30 by macos-stop-pass' close from its inbox bullet, not fixed at the drain: it is a feature. Re-verified by reading both arms. Owner lookup: `top-level session`, `stage-economics`, `price` in this file and the disposed-findings record, none on this; copied-session-transcripts owns the copies and not this report; owner drift-kit/SPEC.md §The stage-economics meter.
 
@@ -109,14 +109,6 @@ A read of an untrusted download passes where a link spells the call. `untrusted_
 - **Release declaration.** A behavior, tightened: a read of a download that a link spells is refused.
 
 **Cost while deferred:** a downloaded file is read unrefused through a link, on every host. A quarter of a build session beside [git-bash-paths-unread](#git-bash-paths-unread), inferred. Filed 2027-01-01 at scope from its inbox bullet of 2027-01-01, met after guard-everywhere-pass' close, not fixed inline: it moves a verdict from pass to refuse. Owner lookup: `untrusted_bundle_read`, `link` in this file and the disposed-findings record: [git-bash-paths-unread](#git-bash-paths-unread) owns the drive spelling in the same reader and not links; owner guard-kit/SPEC.md §Untrusted downloads.
-
-### copied-session-transcripts
-
-The harness can copy a session whole into a second session id, its subagent transcripts byte for byte the same, and an arm that reads every transcript counts each record again. 22 such agent transcripts and one top-level pair were found on this project by their shared message ids. `--emit compaction-census --all` counts a made-up copied pair twice, run at the scope of 2027-01-01. `--cache-ttl`, the failure census and the stage-economics feed read the same listing, read from the source. The agent copies still stand at 22, each pair byte for byte the same. The top-level pair shares 30 message ids and is not byte-identical, so a test on bytes does not reach it. The task join is not affected, since a key reaches one copy.
-
-**Deliverable:** debt: the shared transcript scan keeps one of two transcripts of one agent id with the same bytes and prints how many it left out, with a copied pair as its case. It drops byte-identical agent copies only (lead decision, 2027-01-01). The top-level pair is [top-level-session-price](#top-level-session-price)'s, whose report would count it twice. The release declaration is a behavior, changed: the arms that read every transcript leave the copies out, so their figures can fall.
-
-**Cost while deferred:** a project-wide spend or compaction figure is too high by each copy. A quarter of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not fixed at the drain, since it moves four arms' figures. Owner lookup: `copied session`, `transcript scan` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
 
 ## Deferred
 
@@ -1261,4 +1253,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 ## Done
 
 - hook-registration-behind-cd
+- copied-session-transcripts
 

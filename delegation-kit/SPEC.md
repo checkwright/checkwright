@@ -1021,7 +1021,7 @@ A consumer's rule may hold a dispatched agent to handing off once its context pa
 `bash gate-sdk/bin/run-gates.sh --emit context-census [--all | <session8 | transcript.jsonl>...] [--since <N>h|<N>d]` reads dispatched-agent transcripts, an agent's being one whose directory is `subagents`.
 
 - **Bare,** it reads the agents below the transcript the delegation-aware derivation names, as §model-verdict resolves one: a top-level caller's dispatched agents, and a dispatched caller's own descendants.
-- **`--all`** reads every agent transcript under `DELEGATION_KIT_SESSIONS_DIR`, and stands alone.
+- **`--all`** reads every agent transcript under `DELEGATION_KIT_SESSIONS_DIR`, and stands alone. A copied one is read once, and a last line counts the copies left out (drift-kit/SPEC.md §The stage-economics meter).
 - **A `session8`** names a session through the shared inverse lookup, and its agents are read.
 - **A `.jsonl` operand** is read as given. Session and path operands mix, and a transcript named twice is read once.
 - **`--since <N>h|<N>d`** combines with `--all`, a session or paths, and with the bare form. `<N>` is a positive decimal with no leading zero. The window ends at the run's clock and reaches back `<N>` hours or days. An agent with no timestamped record inside it drops out. The token sums `in`, `out`, `cr` and `cw` count only records inside it. `peak`, `wall`, `past`, `after`, `compacted`, the flag and the summary's `short of <size>` count still describe the whole agent, so a window never hides a crossing that began before it. A malformed or repeated `--since` is exit 2 naming the usage.

@@ -342,7 +342,10 @@ fn measure() -> Result<Outcome, Fault> {
     let stamped: HashMap<&str, &str> = pass.stages().collect();
     let today = super::kpi::today_iso();
     let mut read: Vec<(String, Vec<Request>)> = Vec::new();
-    for t in window(&inputs, days).into_iter().filter(|t| is_agent(t)) {
+    let mut scan = window(&inputs, days);
+    scan.retain(is_agent);
+    let left_out = scan.left_out();
+    for t in scan.transcripts {
         let body = std::fs::read(&t).map_err(|e| Fault::input(format!("cannot read {}: {}", t, e)))?;
         let reqs = requests(&String::from_utf8_lossy(&body));
         read.push((t, reqs));
@@ -385,6 +388,7 @@ fn measure() -> Result<Outcome, Fault> {
     };
     let (body, code) = report(&types, &declared, untimed, days, &pricing);
     out.push_str(&body);
+    out.extend(left_out.map(|l| format!("  {}\n", l)));
     Ok(Outcome::Report(out, code))
 }
 

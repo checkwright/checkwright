@@ -8,7 +8,7 @@ use crate::exit::Fault;
 use crate::hook::binding::{META_AGENT_TYPE, META_SUFFIX, SUBAGENTS_DIR, TRANSCRIPT_SUFFIX};
 use crate::hook::context_size::{self, Reading};
 use crate::hook::model_verdict;
-use crate::sessions;
+use crate::sessions::{self, Scan};
 
 pub const KNOBS: &[&str] = &["DELEGATION_KIT_CONTEXT_HANDOFF", "DELEGATION_KIT_SESSIONS_DIR"];
 
@@ -126,7 +126,7 @@ fn children(session: &str, dir: &str) -> Vec<String> {
     family(session, dir).into_iter().filter(|c| c != session && is_agent(c)).collect()
 }
 
-fn transcripts(scope: Scope) -> Result<Vec<String>, Fault> {
+fn transcripts(scope: Scope) -> Result<Scan, Fault> {
     let named_paths = matches!(&scope, Scope::Named(ops) if ops.iter().all(|o| matches!(o, Operand::Path(_))));
     let i = model_verdict::inputs().map_err(Fault::refused)?;
     let dir = sessions::sessions_dir(&i);
@@ -143,10 +143,14 @@ fn transcripts(scope: Scope) -> Result<Vec<String>, Fault> {
         ))
     };
     match scope {
-        Scope::All => Ok(sessions::every_transcript_listed(&i)?.into_iter().filter(|t| is_agent(t)).collect()),
+        Scope::All => {
+            let mut scan = sessions::every_transcript_listed(&i)?;
+            scan.retain(is_agent);
+            Ok(scan)
+        }
         Scope::Bare => {
             let s = model_verdict::transcript(None, &i).ok_or_else(|| unresolved(" from this environment"))?;
-            Ok(children(&s, &dir))
+            Ok(Scan::named(children(&s, &dir)))
         }
         Scope::Named(ops) => {
             let mut out = Vec::new();
@@ -160,7 +164,7 @@ fn transcripts(scope: Scope) -> Result<Vec<String>, Fault> {
                     }
                 }
             }
-            Ok(out)
+            Ok(Scan::named(out))
         }
     }
 }
@@ -326,10 +330,12 @@ fn report(args: &[String], clock: impl Fn() -> i64) -> Result<String, Fault> {
     let (args, reach) = since(args)?;
     let scope = scope(&args)?;
     let size = context_size::size().map_err(Fault::refused)?;
-    let mut paths = transcripts(scope)?;
-    paths.sort();
-    paths.dedup();
-    census(&paths, size, reach.map(|r| Window::at(clock(), r)))
+    let mut scan = transcripts(scope)?;
+    scan.transcripts.sort();
+    scan.transcripts.dedup();
+    let mut out = census(&scan.transcripts, size, reach.map(|r| Window::at(clock(), r)))?;
+    out.extend(scan.left_out().map(|l| format!("context-census: {}\n", l)));
+    Ok(out)
 }
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {

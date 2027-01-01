@@ -392,7 +392,7 @@ struct Join {
     unresolved: usize,
     no_meta: bool,
     attributed: HashSet<String>,
-    inputs: crate::sessions::Inputs,
+    scan: crate::sessions::Scan,
 }
 
 fn join(cmd: &[String], undone: &str) -> Result<Result<Join, String>, Fault> {
@@ -414,6 +414,7 @@ fn join(cmd: &[String], undone: &str) -> Result<Result<Join, String>, Fault> {
     };
 
     let subs = se::subagent_dirs(&dir);
+    let scan = crate::sessions::every_transcript(&inputs);
     let mut anchors: HashMap<String, String> = HashMap::new();
     let mut rows: Vec<(String, Row)> = Vec::new();
     let mut unresolved = 0usize;
@@ -422,7 +423,7 @@ fn join(cmd: &[String], undone: &str) -> Result<Result<Join, String>, Fault> {
             unresolved += 1;
             continue;
         };
-        anchors.insert(t, key.clone());
+        anchors.insert(scan.kept(&t).to_string(), key.clone());
         if !rows.iter().any(|(k, _)| k == key) {
             rows.push((key.clone(), Row::default()));
         }
@@ -432,18 +433,15 @@ fn join(cmd: &[String], undone: &str) -> Result<Result<Join, String>, Fault> {
     // stopping at the nearest anchor
     let walk = se::ParentWalk::read(&dir);
     let mut attributed: HashSet<String> = HashSet::new();
-    for f in subs
-        .iter()
-        .flat_map(|s| walk::glob_entries_soft(&format!("{}/*{}", s, crate::hook::binding::TRANSCRIPT_SUFFIX)))
-    {
-        let Some(anchor) = walk.nearest(&f, |t| anchors.contains_key(t)) else {
+    for f in scan.transcripts.iter().filter(|t| super::context_census::is_agent(t)) {
+        let Some(anchor) = walk.nearest(f, |t| anchors.contains_key(scan.kept(t))) else {
             continue;
         };
-        let key = &anchors[&anchor];
+        let key = &anchors[scan.kept(&anchor)];
         if let Some((_, row)) = rows.iter_mut().find(|(k, _)| k == key) {
             row.transcripts.push(f.clone());
         }
-        attributed.insert(f);
+        attributed.insert(f.clone());
     }
     Ok(Ok(Join {
         rows,
@@ -452,7 +450,7 @@ fn join(cmd: &[String], undone: &str) -> Result<Result<Join, String>, Fault> {
         unresolved,
         no_meta: walk.no_meta(),
         attributed,
-        inputs,
+        scan,
     }))
 }
 
@@ -527,10 +525,7 @@ fn measured(join: &mut Join, prices: &Prices, price_table: &str, log: &str) -> R
     }
 
     out.push_str(&join.counts());
-    let unkeyed = crate::sessions::every_transcript(&join.inputs)
-        .iter()
-        .filter(|f| !join.attributed.contains(*f))
-        .count();
+    let unkeyed = join.scan.transcripts.iter().filter(|f| !join.attributed.contains(*f)).count();
     if unkeyed > 0 {
         out.push_str(&format!(
             "  {} transcript(s) in the sessions dir reach no named agent, a lead's own among them, so \
@@ -538,6 +533,7 @@ fn measured(join: &mut Join, prices: &Prices, price_table: &str, log: &str) -> R
             unkeyed
         ));
     }
+    out.extend(join.scan.left_out().map(|l| format!("  {}\n", l)));
     if run_dated > 0 {
         out.push_str(&format!(
             "  {} row(s) dated by the run — no timestamped usage-bearing turn in their transcripts\n",
