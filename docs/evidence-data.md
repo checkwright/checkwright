@@ -412,3 +412,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | docs-problem-pass | sc sp a b v c | 2f/3d | 3 · ≤0d | 23s 1✗ | 185 |
 | faults-before-release | sc · · b v c | 0f/8d | 0 | 64s clean | 185 |
 | faults-second-pass | sc · · b v c | 0f/7d | 0 | 46s clean | 185 |
+| first-hour | sc sp a b v c | 2f/12d | 2 · ≤0d | 45s clean | 185 |

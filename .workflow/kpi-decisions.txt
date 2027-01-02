@@ -29,3 +29,5 @@ unread-forms-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting 
 docs-problem-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 faults-before-release reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 faults-second-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
+decision: kpi-iteration-cost fault first-hour faults-second-pass 44.1 lead-fanout-priced-fixed The measure counts every agent the lead dispatches as spend no unit carries, and that fan-out was 74 % of the fixed spend of the one iteration that read 72.7; the other four average 36.9, below the 42.8 baseline, and the last two read 32.0 and 35.4. The stages are not what moved it, so the split is what owes a repair.
+first-hour reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting

@@ -352,6 +352,102 @@ Two suites have no clean route away from the main checkout:
 
 **Cost while deferred:** each worktree batch meets a known red, and each validate on such a host sets the route up by hand. A third of a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close from two inbox bullets. Owner lookup: `linked worktree`, `crate-arms`, `native_crate` in this file and the disposed-findings record: [pooled-run-evidence](#pooled-run-evidence) asks for a suite's wall time, another question; owners gate-sdk/SPEC.md §check-crate-arms and evidence-kit/SPEC.md §bin/run-validate.sh.
 
+### md-anchor-forms-left
+
+[cost: event/low] [surface: canon-kit]
+
+`check-md-refs` is still red on anchors GitHub resolves outside the four forms it reads: a heading with an HTML entity, an inline HTML tag, `_emphasis_` or a closing `##`, one indented by up to three spaces or inside a list item or a quote, a raw `<h2>`, one with a letter outside ASCII, and a link in mixed case to a heading. Held to the anchors GitHub publishes for 20 public pages, 7 of 491 are refused, and 1 of the 522 in-page links their authors wrote.
+
+**Deliverable:** debt: read `_emphasis_` and a letter outside ASCII, each with a good and a bad row, and the rest on a report. The letter is a fault against the section, which keeps every letter where `spec::anchor_slug` keeps the ASCII ones alone.
+
+**Cost while deferred:** a false red on a link that works, met by a project whose headings carry emphasis or a language other than English. A quarter of a build session, inferred. Filed 2027-01-02 at first-hour's close from its inbox bullet, not fixed at the drain: it edits the crate, which would void the validate evidence the release rests on. Both forms were reproduced. Owner lookup: `anchor`, `md-refs` in this file and the disposed-findings record: the iceboxed [md-refs-tree-link-resolution](#md-refs-tree-link-resolution) asks about links to a tree, another question; owner canon-kit/SPEC.md §check-md-refs.
+
+### fence-ends-on-info-string
+
+[cost: event/low] [surface: canon-kit]
+
+The shared fence reader, `spec::Fence`, ends a backtick fence on any line opening with a run as long, an info string after it or not. CommonMark and GitHub end one only on a line holding nothing but the run. So inside a block opened by three backticks and `md`, a line of three backticks and `js` ends the block for every check that reads through the helper, and the two disagree to the end of the file.
+
+**Deliverable:** debt: end a fence by the GitHub rule in the helper, or have its readers take the verdict of the block scanner in native/src/gates/md_unwrapped.rs, which reads it so already. Correct the sentence of the section that states today's reading.
+
+**Cost while deferred:** a false red, or a missed one, in a page that shows Markdown inside Markdown; no file tracked here holds the shape. A tenth of a build session, inferred. Filed 2027-01-02 at first-hour's close from its inbox bullet, not fixed at the drain: it edits the crate, which would void the validate evidence the release rests on. Reproduced. Owner lookup: `fence`, `info string` in this file and the disposed-findings record: [command-liveness-flags-fences](#command-liveness-flags-fences) asks what a fence's commands name, another question; owner canon-kit/SPEC.md §The shared spec adapters.
+
+### guard-work-lost-unseen
+
+[cost: event/low] [surface: guard-kit]
+
+Two commands lose work and the shell guard passes both:
+
+- `rm -rf ../repo`, where the one record of a commit is the detached `HEAD` of a work tree linked to that repository. The delete takes the objects, and the linked tree names a commit that is gone. `unpushed` in native/src/guard/git.rs asks the branches, the stash and the repository's own `HEAD`.
+- `git reset --hard`, where a file's staged text differs from `HEAD` and its text on disk does not. `discard_uncommitted` holds the work tree to `HEAD` and never reads the index, so only `git fsck --lost-found` still finds the text. A branch with no commit has the fault too, held to the commit it was left from.
+
+**Deliverable:** debt: reach the head of each linked tree, for which `git rev-list -n1 --exclude=refs/tags/* --all --not --remotes` is one way, weighed first since it reaches every other local ref too. Then count a path whose index entry differs from both `HEAD` and the work tree. One guard-test row each.
+
+**Cost while deferred:** a commit or a staged text lost for good, rare; linked trees on a detached `HEAD` are what parallel agents use. A quarter of a build session, inferred. Filed 2027-01-02 at first-hour's close from two inbox bullets, not fixed at the drain: each moves a verdict from pass to refuse. Both were reproduced. Owner lookup: `detached`, `reset --hard`, `delete_root` in this file and the disposed-findings record: [link-delete-refused](#link-delete-refused) is the rule's opposite fault; owner guard-kit/SPEC.md §The generic ruleset.
+
+### md-unwrap-list-shapes
+
+[cost: event/low] [surface: canon-kit]
+
+`--emit md-unwrap` damages two shapes, and `check-md-unwrapped` passes the result of each:
+
+- Text indented under a list item that is a heading, `- # Heading` over `  text`, is flagged as a wrap and written as `- # Heading text`, which moves the text into the heading. CommonMark ends a `#` heading at its line.
+- A wrapped quote four or more spaces in, as in a `10.` list item, is joined with its marker left in, `> a > b`. `strip_quotes` counts three spaces from the line and not from the list item.
+
+**Deliverable:** debt: ask for the heading after a line's markers are read, and count a quote's indent from the open item's column, which the scanner keeps. Each shape joins the fixtures. In native/src/gates/md_unwrapped.rs.
+
+**Cost while deferred:** the rewrite a red prints changes what a page says, seen only in the diff. No file the gate reads here holds either shape. A tenth of a build session, inferred. Filed 2027-01-02 at first-hour's close from two inbox bullets, not fixed at the drain: it edits the crate, which would void the validate evidence the release rests on. Both were reproduced. Owner lookup: `md-unwrap`, `strip_quotes` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-md-unwrapped.
+
+### case-in-paren-blinds-reader
+
+[cost: event/low] [surface: gate-sdk]
+
+The shell reader, native/src/shell_lines.rs, loses pipelines without a word after a `case` with no space between `in` and the `(` of its first pattern, where that clause holds a pipe. After `case a in(a) ls | cat;; esac`, `check-pipefail-readers` is green on a later `ls | grep -q x`, and red once a space stands after `in`. Bash takes both spellings. A shape the reader cannot read should give `[LINT-PARSE]`.
+
+**Deliverable:** debt: end the word `in` at a `(` as at a blank, and add the shape to the bad fixture.
+
+**Cost while deferred:** a real fault in the rest of such a script passes unsaid; the spelling is rare. A tenth of a build session, inferred. Filed 2027-01-02 at first-hour's close from its inbox bullet, not fixed at the drain: it edits the crate, which would void the validate evidence the release rests on. Reproduced. Owner lookup: `shell_lines`, `pipefail`, `case` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-pipefail-readers.
+
+### confinement-refusal-split
+
+[cost: event/high] [surface: guard-kit]
+
+`worktree_confinement` is the largest source of shell-guard refusals measured in real use. Many name a word that is probably no path, and some refused reads are admitted once run alone. Most refused calls were respelled and sent again, and none was found that saved work.
+
+**Deliverable:** debt: replay the refused calls against the current build with `--guard-verdict` and take the split by cause. Then narrow the rule to writes whose target resolves outside the session's root, and leave a word that is not provably a path alone. A candidate for a unit of its own.
+
+**Cost while deferred:** a retry and a rewritten command in every session held to a worktree. Half a build session, the replay first, inferred. Filed 2027-01-02 at first-hour's close from its inbox bullet, not fixed at the drain: it moves verdicts from refuse to pass and waits on the replay. Its claims are carried as filed and were not re-run. Owner lookup: `worktree_confinement`, `confinement` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### uninstall-takes-user-link
+
+[cost: event/low] [surface: installer]
+
+`uninstall` removes a symlink a user put at the path of a file `init` wrote, where the link's target holds the recorded bytes, since the hash is read through the link. The upgrade before it says the link stays and is the user's own. The target file stays. v0.115.0 does the same.
+
+**Deliverable:** debt: judge a link where the manifest records a regular file as changed, as `seeded_alone` in native/src/installer/uninstall.rs does for the agent file, with one unit-test row.
+
+**Cost while deferred:** a user who links a page to its source loses the link at uninstall and makes it again. A tenth of a build session, inferred. Filed 2027-01-02 at first-hour's close from its inbox bullet, not fixed at the drain: it edits the crate, which would void the validate evidence the release rests on. Seen in validate's trial, and the cause read from source. Owner lookup: `symlink`, `uninstall` in this file and the disposed-findings record, none; owner installer/SPEC.md §uninstall.
+
+### pack-silent-without-tarball
+
+[cost: event/low] [surface: .github]
+
+On one Windows arm64 runner the packer exited 0, printed nothing and left no tarball, so the installer smoke's bootstrap part failed there at "expected one tarball, found 0". The same step passed in the three sibling parts on that platform with the same binary, and on x64.
+
+**Deliverable:** debt: have the step print the packer's status and the listing of its output directory where it finds no tarball, so the next occurrence names the cause. Close on ten green runs of that part where none recurs.
+
+**Cost while deferred:** one advisory part red for a cause nobody can read, and its checks not run on that platform that day. A tenth of a build session, inferred. Filed 2027-01-02 at first-hour's close from its read of the advisory run. Owner lookup: `pack-installer`, `bootstrap`, `arm64` in this file and the disposed-findings record: the 2026-10-13 record is of another leg; owner .github/workflows/platform-legs.yml.
+
+### lead-fanout-priced-fixed
+
+[cost: event/low] [surface: drift-kit]
+
+`kpi-iteration-cost` counts every agent the lead dispatches as spend no unit carries, though some read a batch of the set or settle what a unit should do. In docs-problem-pass that fan-out was 74% of the fixed spend, and it alone put the iteration's share at 72.7 where its four neighbours read 32 to 41. So one such iteration moves the mean of five past any change to the stages, and two reviews in a row have set an outlier aside by hand.
+
+**Deliverable:** debt, design-pending: rule how a lead's fan-out is split. One way is a third figure, neither fixed nor unit. Another counts an agent whose dispatch names a unit as unit cost. Then state the baseline again on the new split, in scripts/drift-config.knobs.
+
+**Cost while deferred:** a review of the measure decides on a figure the lead's dispatches move, and sizes a set by a break-even that is too high. A third of a build session with the ruling, inferred. Filed 2027-01-02 at first-hour's close from the measure review. Owner lookup: `fan-out`, `iteration-cost`, `supervision` in this file and the disposed-findings record: the iceboxed [supervision-overhead-unmeasured](#supervision-overhead-unmeasured) asks what supervision buys, another question; owner drift-kit/SPEC.md §The iteration-cost arm.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
@@ -1194,12 +1290,3 @@ A project directory with no repository of its own, inside an enclosing repositor
 
 ## Done
 
-- starter-judges-your-project
-- vendored-files-not-judged
-- guard-rare-work-to-lose
-- brace-after-keyword-read
-- links-github-resolves
-- first-commit-not-blocked
-- no-reason-for-unregistered
-- init-derived-parity-declare
-- inert-and-disarmed-counts
