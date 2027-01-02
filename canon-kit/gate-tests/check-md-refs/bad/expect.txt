@@ -3,3 +3,5 @@ is not a tracked file or directory
 'usage-2'
 'fenced'
 'quoted'
+'literal'
+'fx'

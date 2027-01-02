@@ -5,18 +5,34 @@ use crate::spec;
 
 const NAME: &str = "check-md-unwrapped";
 
-// spec: canon-kit/SPEC.md §check-md-unwrapped — one line's verdict: `soft` marks a paragraph
-// continuation, `para` any line of paragraph text, and `content` is the byte offset its text
-// starts at once the quote prefix and the indentation are dropped, which is what the join keeps
+// spec: canon-kit/SPEC.md §check-md-unwrapped — one line's verdict: `soft` marks a paragraph continuation,
+// `para` any line of paragraph text, `start` one that goes on with no block above it, and `content` is the
+// byte offset its text starts at past the quote prefix and the indentation, which is what the join keeps
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Line {
     pub soft: bool,
     pub para: bool,
     pub content: usize,
+    pub start: bool,
+    pub kind: Kind,
+}
+
+// spec: canon-kit/SPEC.md §check-md-unwrapped — what a line is read as: Markdown, text shown as it stands
+// (a fence, an indented code block, the front matter) or an HTML block
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Text,
+    Code,
+    Html,
 }
 
 fn indent(s: &str) -> usize {
-    let mut n = 0usize;
+    column(s, 0)
+}
+
+// spec: canon-kit/SPEC.md §check-md-unwrapped — the column the text of `s` starts at, where `s` starts at
+// column `n`
+fn column(s: &str, mut n: usize) -> usize {
     for c in s.chars() {
         match c {
             ' ' => n += 1,
@@ -135,6 +151,11 @@ fn fence_marker(t: &str) -> Option<(u8, usize)> {
     }
 }
 
+// spec: canon-kit/SPEC.md §check-md-unwrapped — a backtick opener has no later backtick, or it is a code span
+fn fence_open(t: &str) -> Option<(u8, usize)> {
+    fence_marker(t).filter(|&(c, n)| c == b'~' || !t[n..].contains('`'))
+}
+
 pub(crate) fn is_atx(t: &str) -> bool {
     let n = t.bytes().take_while(|&b| b == b'#').count();
     (1..=6).contains(&n) && matches!(t.as_bytes().get(n), None | Some(b' ') | Some(b'\t'))
@@ -158,20 +179,24 @@ pub(crate) fn setext(t: &str, ind: usize) -> bool {
 }
 
 pub(crate) fn is_list_marker(t: &str) -> bool {
+    marker_width(t).is_some()
+}
+
+fn marker_width(t: &str) -> Option<usize> {
     let b = t.as_bytes();
     if b.is_empty() {
-        return false;
+        return None;
     }
     let after = if matches!(b[0], b'-' | b'*' | b'+') {
         1
     } else {
         let d = b.iter().take_while(|x| x.is_ascii_digit()).count();
         if d == 0 || d > 9 || !matches!(b.get(d), Some(b'.') | Some(b')')) {
-            return false;
+            return None;
         }
         d + 1
     };
-    matches!(b.get(after), None | Some(b' ') | Some(b'\t'))
+    matches!(b.get(after), None | Some(b' ') | Some(b'\t')).then_some(after)
 }
 
 fn is_html_start(t: &str) -> bool {
@@ -224,9 +249,104 @@ fn hard_break(line: &str) -> bool {
     line.ends_with('\\') && line.bytes().filter(|&b| b == b'`').count() % 2 == 0
 }
 
-enum Html {
-    Comment,
-    Block,
+// spec: canon-kit/SPEC.md §check-md-unwrapped — what an HTML block runs to: one of the closing texts on a
+// line, or with none a blank line
+type Ends = &'static [&'static str];
+
+const RAW: &[&str] = &["pre", "script", "style", "textarea"];
+// path-dialect-exempt: markdown source text, where `</` opens a closing HTML tag
+const RAW_ENDS: &[&str] = &["</pre>", "</script>", "</style>", "</textarea>"];
+const BLOCKS: &[&str] = &[
+    "address", "article", "aside", "base", "basefont", "blockquote", "body", "caption", "center", "col", "colgroup", "dd", "details",
+    "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "frame", "frameset", "h1", "h2", "h3",
+    "h4", "h5", "h6", "head", "header", "hr", "html", "iframe", "legend", "li", "link", "main", "menu", "menuitem", "nav", "noframes",
+    "ol", "optgroup", "option", "p", "param", "section", "source", "summary", "table", "tbody", "td", "tfoot", "th", "thead", "title",
+    "tr", "track", "ul",
+];
+
+// spec: canon-kit/SPEC.md §check-md-unwrapped — the HTML block a line that is led by a tag opens. A tag of
+// another name opens one only where it stands alone on its line and ends no paragraph
+fn html_block(t: &str, continues: bool) -> Option<Ends> {
+    if t.starts_with("<!--") {
+        return Some(&["-->"]);
+    }
+    // path-dialect-exempt: markdown source text, where `</` opens a closing HTML tag
+    let (closes, rest) = t[1..].strip_prefix('/').map_or((false, &t[1..]), |r| (true, r));
+    let len = rest.find(|c: char| !c.is_ascii_alphanumeric()).unwrap_or(rest.len());
+    let name = rest[..len].to_ascii_lowercase();
+    let whole = rest[len..].chars().next().map_or(true, |c| c.is_whitespace() || matches!(c, '>' | '/'));
+    if whole && !closes && RAW.contains(&name.as_str()) {
+        return Some(RAW_ENDS);
+    }
+    let alone = || !continues && tag(t).is_some_and(|(_, n)| t[n..].trim().is_empty());
+    (whole && BLOCKS.contains(&name.as_str()) || alone()).then_some(&[])
+}
+
+// spec: canon-kit/SPEC.md §check-md-unwrapped — the block left open after `line` of it
+fn html_after(ends: Ends, line: &str) -> Option<Ends> {
+    let line = line.to_ascii_lowercase();
+    (!ends.iter().any(|e| line.contains(e))).then_some(ends)
+}
+
+// spec: canon-kit/SPEC.md §check-md-unwrapped — the HTML tag `t` opens with: its `name=` and `id=` values
+// and its length. No part but a quoted value holds a `<`, so a stray one is given up at the next
+pub(crate) fn tag(t: &str) -> Option<(Vec<&str>, usize)> {
+    // path-dialect-exempt: markdown source text, where `</` opens a closing HTML tag
+    let mut i = 1 + usize::from(t[1..].starts_with('/'));
+    if !t[i..].starts_with(|c: char| c.is_ascii_alphabetic()) {
+        return None;
+    }
+    let mut out = Vec::new();
+    i += t[i..].find(|c: char| !c.is_ascii_alphanumeric() && c != '-')?;
+    if !t[i..].starts_with(|c: char| c.is_whitespace() || matches!(c, '>' | '/')) {
+        return None;
+    }
+    loop {
+        i += t[i..].find(|c: char| !c.is_whitespace() && c != '/')?;
+        if t[i..].starts_with('>') {
+            return Some((out, i + 1));
+        }
+        let name = &t[i..i + t[i..].find(|c: char| c.is_whitespace() || matches!(c, '=' | '<' | '>' | '/'))?];
+        i += name.len();
+        let eq = i + t[i..].find(|c: char| !c.is_whitespace())?;
+        if t[eq..].starts_with('<') {
+            return None;
+        }
+        if !t[eq..].starts_with('=') {
+            continue;
+        }
+        i = eq + 1 + t[eq + 1..].find(|c: char| !c.is_whitespace())?;
+        let quote = t[i..].chars().next().filter(|c| matches!(c, '"' | '\''));
+        i += usize::from(quote.is_some());
+        let len = t[i..].find(|c: char| quote.map_or(c.is_whitespace() || matches!(c, '<' | '>'), |q| c == q))?;
+        if matches!(name.to_ascii_lowercase().as_str(), "name" | "id") && len > 0 {
+            out.push(&t[i..i + len]);
+        }
+        i += len + usize::from(quote.is_some());
+    }
+}
+
+// spec: canon-kit/SPEC.md §check-md-unwrapped — an open fence: its character and run length, its quote
+// depth, and the column a line must reach to stay in it, that of the list item holding it
+struct Fence {
+    marker: (u8, usize),
+    depth: usize,
+    col: usize,
+}
+
+impl Fence {
+    // spec: canon-kit/SPEC.md §check-md-unwrapped — `None` past the fence's end, else whether it goes on.
+    // A quoted one ends where its quote depth drops
+    fn goes_on(&self, line: &str) -> Option<bool> {
+        let (got, at) = strip_quotes_upto(line, self.depth);
+        let t = line[at..].trim_matches([' ', '\t']);
+        let ind = indent(&line[at..]);
+        if got != self.depth || ind < self.col && !t.is_empty() {
+            return None;
+        }
+        let (c, n) = self.marker;
+        Some(!(ind < self.col + 4 && t.len() >= n && t.bytes().all(|b| b == c)))
+    }
 }
 
 // spec: canon-kit/SPEC.md §check-md-unwrapped — the block scanner, a CommonMark subset: one
@@ -234,13 +354,18 @@ enum Html {
 pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
     let lines: Vec<&str> = text.lines().collect();
     let mut out: Vec<Line> = Vec::with_capacity(lines.len());
-    let mut fence: Option<(u8, usize, usize)> = None;
-    let mut html: Option<Html> = None;
+    let mut fence: Option<Fence> = None;
+    // spec: canon-kit/SPEC.md §check-md-unwrapped — the open HTML block and its quote depth, and whether
+    // a tag has led a line since the last blank one, which leaves none of the lines after it a paragraph's
+    let mut html: Option<(Ends, usize)> = None;
+    let mut tagged = false;
     let mut para: Option<usize> = None;
-    let mut list_open = false;
+    // spec: canon-kit/SPEC.md §check-md-unwrapped — the open list items, each by its quote depth and the
+    // column its content starts at
+    let mut items: Vec<(usize, usize)> = Vec::new();
     let mut exempt_next = false;
     let start = spec::front_matter_span(&lines);
-    out.extend((0..start).map(|_| Line { soft: false, para: false, content: 0 }));
+    out.extend((0..start).map(|_| Line { soft: false, para: false, content: 0, start: true, kind: Kind::Code }));
     let mut table = Table::default();
     for (i, line) in lines.iter().enumerate().skip(start) {
         let (depth, qat) = strip_quotes(line);
@@ -248,50 +373,39 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
         let ind = indent(body);
         let t = body.trim_start_matches([' ', '\t']);
         let content = line.len() - t.len();
-        let mut verdict = Line { soft: false, para: false, content };
-        // spec: canon-kit/SPEC.md §check-md-unwrapped — a quoted fence closes where its quote depth drops
-        if let Some((c, n, d)) = fence {
-            let (got, at) = strip_quotes_upto(line, d);
-            if got == d {
-                let ft = line[at..].trim_start_matches([' ', '\t']);
-                if fence_marker(ft).is_some_and(|(c2, n2)| c2 == c && n2 >= n) && ft.trim_end().bytes().all(|b| b == c) {
-                    fence = None;
-                }
-                out.push(verdict);
-                continue;
-            }
-            fence = None;
-        }
-        if let Some(h) = &html {
-            match h {
-                Html::Comment => {
-                    if line.contains("-->") {
-                        html = None;
-                    }
-                }
-                Html::Block => {
-                    if t.is_empty() {
-                        html = None;
-                    }
-                }
-            }
-            out.push(verdict);
+        let mut verdict = Line { soft: false, para: false, content, start: true, kind: Kind::Text };
+        if let Some(open) = fence.as_ref().and_then(|f| f.goes_on(line)) {
+            fence = fence.filter(|_| open);
+            out.push(Line { kind: Kind::Code, ..verdict });
             continue;
         }
+        fence = None;
+        let inside = |d: usize, col: usize| depth >= d && (t.is_empty() || indent(&line[strip_quotes_upto(line, d).1..]) >= col);
+        let kept = items.iter().take_while(|&&(d, col)| inside(d, col)).count();
+        let base = items[..kept].last().filter(|i| i.0 == depth).map_or(0, |i| i.1);
+        let deep = ind >= base + 4;
+        let blank = |d: usize| line[strip_quotes_upto(line, d).1..].trim().is_empty();
+        if let Some((ends, d)) = html.filter(|h| depth >= h.1 && kept == items.len() && !(h.0.is_empty() && blank(h.1))) {
+            html = html_after(ends, line).map(|e| (e, d));
+            out.push(Line { start: false, kind: Kind::Html, ..verdict });
+            continue;
+        }
+        html = None;
         let row = table.row(&lines, i, depth, t);
         if t.is_empty() {
             para = None;
             exempt_next = false;
+            tagged = false;
             out.push(verdict);
             continue;
         }
         let continues = para.is_some_and(|d| depth <= d);
-        let code = !list_open && !continues && ind >= 4;
+        let code = deep && !continues;
         let underline = continues && setext(t, ind);
         let opens = !code
             && (underline
                 || is_atx(t)
-                || fence_marker(t).is_some()
+                || fence_open(t).is_some()
                 || t.starts_with('|')
                 || row
                 || is_rule(t)
@@ -301,44 +415,60 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
                 || is_declared_lead(t, leads));
         let quote_start = para.is_some_and(|d| depth > d);
         if continues && !opens && !quote_start {
-            verdict.soft = !exempt_next;
-            verdict.para = true;
+            verdict.soft = !exempt_next && !tagged;
+            verdict.para = !tagged;
+            verdict.start = false;
             exempt_next = hard_break(line);
             out.push(verdict);
             continue;
         }
         exempt_next = false;
         para = None;
+        items.truncate(kept);
         if code {
-            out.push(verdict);
+            out.push(Line { kind: Kind::Code, ..verdict });
             continue;
         }
-        if let Some((c, n)) = fence_marker(t) {
-            fence = Some((c, n, depth));
+        if let Some(marker) = fence_open(t) {
+            fence = Some(Fence { marker, depth, col: if deep { ind } else { base } });
+            verdict.kind = Kind::Code;
             table.close();
         } else if is_html_start(t) {
             table.close();
-            if t.starts_with("<!--") {
-                if !t.contains("-->") {
-                    html = Some(Html::Comment);
-                }
+            tagged |= deep || !t.starts_with("<!--");
+            if let Some(ends) = html_block(t, continues).filter(|_| !deep) {
+                html = html_after(ends, t).map(|e| (e, depth));
+                verdict.kind = Kind::Html;
             } else {
-                html = Some(Html::Block);
+                verdict.start = !continues;
+                para = Some(depth);
             }
         } else if is_list_marker(t) && !is_rule(t) && !underline {
-            list_open = true;
-            para = Some(depth);
-            exempt_next = hard_break(line);
-            verdict.para = true;
-        } else if !(underline || is_atx(t) || t.starts_with('|') || row || is_rule(t) || is_link_def(t)) {
-            if ind == 0 && depth == 0 {
-                list_open = false;
+            let (mut rest, mut at, mut col) = (t, ind, base);
+            while let Some(w) = marker_width(rest).filter(|_| at < col + 4) {
+                let after = column(&rest[w..], at + w);
+                rest = rest[w..].trim_start_matches([' ', '\t']);
+                col = if rest.is_empty() || after > at + w + 4 { at + w + 1 } else { after };
+                at = after;
+                items.push((depth, col));
             }
+            if at >= col + 4 && !deep && !rest.is_empty() {
+                verdict.kind = Kind::Code;
+            } else if let Some(ends) = is_html_start(rest).then(|| html_block(rest, false)).flatten().filter(|_| !deep) {
+                html = html_after(ends, rest).map(|e| (e, depth));
+                verdict.kind = Kind::Html;
+            } else if let Some(marker) = fence_open(rest).filter(|_| !deep) {
+                fence = Some(Fence { marker, depth, col });
+                verdict.kind = Kind::Code;
+            } else {
+                para = Some(depth);
+                exempt_next = hard_break(line);
+                verdict.para = !tagged;
+            }
+        } else if !(underline || is_atx(t) || t.starts_with('|') || row || is_rule(t) || is_link_def(t)) {
             para = Some(depth);
             exempt_next = hard_break(line);
-            verdict.para = true;
-        } else if ind == 0 && depth == 0 {
-            list_open = false;
+            verdict.para = !tagged;
         }
         out.push(verdict);
     }
@@ -500,6 +630,33 @@ mod tests {
         assert_eq!(soft("> ```\n> a\nlazy\nmore\n"), vec![4]);
         assert!(soft("> ```\n> a\n> b\n> ```\n").is_empty());
         assert!(soft("> > ```\n> > a\n> > b\n").is_empty());
+    }
+
+    #[test]
+    fn a_fence_ends_with_its_list_item_and_opens_on_the_marker_line() {
+        assert!(soft("- ```sh\n  a\n  b\n\n  c\n  ```\n").is_empty());
+        assert_eq!(soft("- x\n  ```\n  a\n  b\n\npara\nmore\n"), vec![7]);
+        assert_eq!(soft("```\n    ```\na\nb\n```\nc\nd\n"), vec![7]);
+        assert_eq!(soft("``` a`b\nc\n"), vec![2]);
+    }
+
+    #[test]
+    fn a_tag_leaves_the_lines_to_the_next_blank_one_unread() {
+        assert!(soft("<b>a</b> b\nc\n- d\n  e\n").is_empty());
+        assert!(soft("a\n<https://example.com>\nb\n").is_empty());
+        assert!(soft("<div\n  id=\"a\"\n>\na\nb\n").is_empty());
+        assert_eq!(soft("<!-- a -->\nb\nc\n"), vec![3]);
+        assert!(soft("<pre>\na\n\nb\nc\n</pre>\nd\n").is_empty());
+        assert_eq!(soft("- <div>\n  a\n\n  b\n  c\n"), vec![5]);
+    }
+
+    #[test]
+    fn code_is_indented_from_its_list_item() {
+        let code = |text: &str| scan(text, &[]).iter().enumerate().filter(|(_, v)| v.kind == Kind::Code).map(|(i, _)| i + 1).collect::<Vec<_>>();
+        assert_eq!(code("- a\n\n      code\n\n    text\n\n    - text\n"), vec![3]);
+        assert_eq!(code("10. a\n\n    text\n\n        code\n"), vec![5]);
+        assert_eq!(code("- a\n\nb\n\n    code\n"), vec![5]);
+        assert_eq!(code("-     code\n\n- 1) ```\n     code\n\n> - a\n>\n>       code\n"), vec![1, 3, 4, 5, 8]);
     }
 
     #[test]

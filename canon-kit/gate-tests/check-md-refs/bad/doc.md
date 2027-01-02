@@ -17,3 +17,15 @@ A tag inside a code span, `<a name="quoted">`: [quoted](#quoted).
 ```
 
 ## Usage
+
+<!--
+## Usage
+-->
+
+A tag in an indented code block: [literal](#literal).
+
+    <a name="literal"></a>
+
+A heading that holds no link: [call](#fx).
+
+## f[x](a, b)

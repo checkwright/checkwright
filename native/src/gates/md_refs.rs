@@ -4,7 +4,7 @@ use crate::exit::Fault;
 use crate::{proc, programs};
 use crate::spec;
 use crate::walk;
-use super::md_unwrapped::{is_list_marker, scan, setext, Line};
+use super::md_unwrapped::{is_link_def, is_list_marker, scan, setext, tag, Kind, Line};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
@@ -45,7 +45,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         .into_iter()
         .collect();
 
-    let mut anchors: HashMap<String, Vec<String>> = HashMap::new();
+    let mut anchors: HashMap<String, HashSet<String>> = HashMap::new();
     let mut bad: Vec<String> = Vec::new();
     let mut links = 0usize;
     let mut selfrepo = 0usize;
@@ -240,61 +240,48 @@ fn target_resolves(tracked: &HashSet<String>, p: &str) -> Result<bool, String> {
 
 // spec: canon-kit/SPEC.md §check-md-refs — a target file's slug set is memoized on first use
 fn anchor_ok(
-    cache: &mut HashMap<String, Vec<String>>,
+    cache: &mut HashMap<String, HashSet<String>>,
     file: &str,
     anchor: &str,
 ) -> Result<bool, String> {
     if !cache.contains_key(file) {
         let text = spec::read_text(Path::new(file))?;
-        cache.insert(file.to_string(), heading_slugs(&text));
+        cache.insert(file.to_string(), anchors_of(&text).into_iter().collect());
     }
-    Ok(cache[file].iter().any(|s| s == anchor))
+    Ok(cache[file].contains(anchor))
 }
 
 // spec: canon-kit/SPEC.md §check-md-refs — every anchor a file offers an `#anchor` link: its headings'
 // slugs in order, an equal one numbered, then its HTML anchors. The slug itself is `spec::anchor_slug`
-fn heading_slugs(text: &str) -> Vec<String> {
+fn anchors_of(text: &str) -> Vec<String> {
     let lines: Vec<&str> = text.lines().collect();
     let blocks = scan(text, &[]);
-    let fenced = fenced(&lines);
+    let prose = |i: &usize| blocks[*i].kind == Kind::Text;
+    let labels: HashSet<String> = (0..lines.len())
+        .filter(prose)
+        .map(|i| lines[i].trim_start())
+        .filter(|l| is_link_def(l))
+        .filter_map(|l| Some(l[1..l.find("]:")?].to_lowercase()))
+        .collect();
     let mut seen: HashMap<String, usize> = HashMap::new();
     let mut out = Vec::new();
-    for (i, line) in lines.iter().enumerate().filter(|(i, _)| !fenced[*i]) {
-        let Some(heading) = atx_text(line).or_else(|| underlined_text(&lines, &blocks, i)) else { continue };
-        let slug = spec::anchor_slug(&rendered(&heading, text));
+    for i in (0..lines.len()).filter(prose) {
+        let Some(heading) = atx_text(lines[i]).or_else(|| underlined_text(&lines, &blocks, i)) else { continue };
+        let slug = spec::anchor_slug(&rendered(&heading, &labels));
         let n = seen.entry(slug.clone()).or_default();
         out.push(if *n == 0 { slug } else { format!("{}-{}", slug, n) });
         *n += 1;
     }
-    let prose: Vec<&str> = lines.iter().zip(&fenced).filter(|(_, f)| !**f).map(|(l, _)| *l).collect();
-    html_anchors(&prose.join("\n"), &mut out);
+    let mut at = 0;
+    while at < lines.len() {
+        let kind = blocks[at].kind;
+        let more = blocks[at + 1..].iter().take_while(|b| !b.start && b.kind == kind).count();
+        if kind != Kind::Code {
+            html_anchors(&lines[at..=at + more].join("\n"), kind == Kind::Text, &mut out);
+        }
+        at += more + 1;
+    }
     out
-}
-
-// spec: canon-kit/SPEC.md §check-md-refs — the lines a fence holds, its delimiters among them. A
-// backtick opener carries no later backtick and a closer nothing but its run, as GitHub reads them
-fn fenced(lines: &[&str]) -> Vec<bool> {
-    let mut open: Option<(char, usize)> = None;
-    lines
-        .iter()
-        .map(|line| {
-            if let Some((c, n)) = open {
-                let t = line.trim();
-                if t.len() >= n && t.chars().all(|x| x == c) {
-                    open = None;
-                }
-                return true;
-            }
-            let t = spec::fence_text(line, true);
-            let Some(c) = t.chars().next() else { return false };
-            let info = t.trim_start_matches(c);
-            if c == '`' && info.contains('`') {
-                return false;
-            }
-            open = Some((c, t.len() - info.len()));
-            true
-        })
-        .collect()
 }
 
 fn atx_text(line: &str) -> Option<String> {
@@ -311,136 +298,148 @@ fn underlined_text(lines: &[&str], blocks: &[Line], at: usize) -> Option<String>
     if !setext(t, lines[at].len() - t.len()) || blocks[at].para {
         return None;
     }
-    let first = (0..at).rev().take_while(|&k| blocks[k].para).last()?;
+    let first = (0..at).rev().take_while(|&k| blocks[k].para).find(|&k| blocks[k].start)?;
     let text: Vec<&str> = lines[first..at].iter().map(|l| l.trim()).collect();
     (!text.iter().any(|l| is_list_marker(l) || l.starts_with('>'))).then(|| text.join("\n"))
 }
 
 // spec: canon-kit/SPEC.md §check-md-refs — a heading's text as GitHub shows it: a link leaves its own
 // text, an image nothing, and a code span its content as written
-fn rendered(t: &str, file: &str) -> String {
+fn rendered(t: &str, labels: &HashSet<String>) -> String {
+    let pairs = bracket_pairs(t);
+    let mut ends: HashMap<usize, usize> = HashMap::new();
     let mut out = String::new();
     let mut i = 0usize;
     while let Some(c) = t[i..].chars().next() {
-        let verbatim = match c {
-            '`' => code_end(t, i),
-            '\\' => t[i + 1..].chars().next().map(|n| i + 1 + n.len_utf8()),
-            _ => None,
-        };
         let image = t[i..].starts_with("![");
-        if let Some(end) = verbatim {
+        let open = i + usize::from(image);
+        let link = pairs.get(&open).and_then(|&close| Some((close, link_end(t, close + 1, &pairs, labels)?)));
+        i = if let Some(end) = verbatim(t, i) {
             out.push_str(&t[i..end]);
-            i = end;
-        } else if let Some((inner, end)) = link_at(t, i + usize::from(image), file) {
-            if !image {
-                out.push_str(&rendered(inner, file));
+            end
+        } else if let Some(end) = ends.remove(&i) {
+            end
+        } else if let Some((close, end)) = link {
+            if image {
+                end
+            } else {
+                ends.insert(close, end);
+                open + 1
             }
-            i = end;
         } else {
             out.push(c);
-            i += c.len_utf8();
-        }
+            i + c.len_utf8()
+        };
     }
     out
 }
 
-// spec: canon-kit/SPEC.md §check-md-refs — the text of the link opening at `at` and the offset past
-// it: an inline link, or a reference whose label the file defines
-fn link_at<'a>(t: &'a str, at: usize, file: &str) -> Option<(&'a str, usize)> {
-    let close = closing(t, at, '[', ']')?;
-    let text = &t[at + 1..close];
-    if let Some(end) = closing(t, close + 1, '(', ')') {
-        return Some((text, end + 1));
-    }
-    let end = closing(t, close + 1, '[', ']')?;
-    let label = format!("[{}]:", t[close + 2..end].to_lowercase());
-    file.lines().any(|l| l.trim_start().to_lowercase().starts_with(&label)).then_some((text, end + 1))
-}
-
-fn closing(t: &str, at: usize, open: char, close: char) -> Option<usize> {
-    if !t[at..].starts_with(open) {
-        return None;
-    }
-    let mut depth = 0usize;
-    let mut i = at;
-    while let Some(c) = t[i..].chars().next() {
-        if c == close && depth == 1 {
-            return Some(i);
-        }
-        depth = if c == open { depth + 1 } else { depth - usize::from(c == close) };
-        i = match c {
-            '`' => code_end(t, i).unwrap_or(i + 1),
-            '\\' => i + 1 + t[i + 1..].chars().next().map_or(0, char::len_utf8),
-            _ => i + c.len_utf8(),
-        };
-    }
-    None
-}
-
-// spec: canon-kit/SPEC.md §check-md-refs — the offset past the code span a backtick run at `at`
-// opens, `None` where no equal run closes it before a blank line
-fn code_end(t: &str, at: usize) -> Option<usize> {
+// spec: canon-kit/SPEC.md §check-md-refs — the offset past a code span or an escaped character at `at`; a
+// backtick run no equal one closes is text
+fn verbatim(t: &str, at: usize) -> Option<usize> {
     let run = |i: usize| t[i..].bytes().take_while(|&b| b == b'`').count();
-    let n = run(at);
-    let stop = t[at..].find("\n\n").map_or(t.len(), |e| at + e);
-    let mut i = at + n;
-    while i < stop {
-        i += t[i..stop].find('`')?;
-        let m = run(i);
-        i += m;
-        if m == n {
-            return Some(i);
+    match t.as_bytes()[at] {
+        b'`' => {
+            let text = at + run(at);
+            let mut i = text;
+            while let Some(off) = t[i..].find('`') {
+                let n = run(i + off);
+                i += off + n;
+                if n == text - at {
+                    return Some(i);
+                }
+            }
+            Some(text)
         }
+        b'\\' => Some(at + 1 + t[at + 1..].chars().next().map_or(0, char::len_utf8)),
+        _ => None,
     }
-    None
 }
 
-// spec: canon-kit/SPEC.md §check-md-refs — every `name=` and `id=` value of a tag outside a code span
-// and a comment. GitHub folds it to lower case and resolves a link in either spelling
-fn html_anchors(t: &str, out: &mut Vec<String>) {
+fn bracket_pairs(t: &str) -> HashMap<usize, usize> {
+    let mut open = Vec::new();
+    let mut out = HashMap::new();
     let mut i = 0usize;
-    while let Some(off) = t[i..].find(['<', '`', '\\']) {
+    while let Some(c) = t[i..].chars().next() {
+        if c == '[' {
+            open.push(i);
+        } else if c == ']' {
+            out.extend(open.pop().map(|at| (at, i)));
+        }
+        i = verbatim(t, i).unwrap_or(i + c.len_utf8());
+    }
+    out
+}
+
+// spec: canon-kit/SPEC.md §check-md-refs — the offset past what makes the bracket closed before `at` a link:
+// a destination and a title in parentheses, or a label the file defines
+fn link_end(t: &str, at: usize, pairs: &HashMap<usize, usize>, labels: &HashSet<String>) -> Option<usize> {
+    let b = t.as_bytes();
+    if b.get(at) != Some(&b'(') {
+        let close = *pairs.get(&at)?;
+        return labels.contains(&t[at + 1..close].to_lowercase()).then_some(close + 1);
+    }
+    let blanks = |i: usize| i + b[i.min(b.len())..].iter().take_while(|c| is_space(**c)).count();
+    let mut i = blanks(at + 1);
+    if b.get(i) == Some(&b'<') {
+        i += 1 + b[i + 1..].iter().position(|c| matches!(c, b'<' | b'>' | b'\n'))?;
+        if b[i] != b'>' {
+            return None;
+        }
+        i += 1;
+    } else {
+        let mut depth = 0usize;
+        loop {
+            match *b.get(i)? {
+                b')' if depth == 0 => break,
+                b')' => depth -= 1,
+                b'(' if depth == NESTED_PARENS => return None,
+                b'(' => depth += 1,
+                b'\\' => i += 1,
+                c if is_space(c) => break,
+                _ => {}
+            }
+            i += 1;
+        }
+        if depth > 0 {
+            return None;
+        }
+    }
+    let mut end = blanks(i);
+    let quote = match b.get(end)? {
+        b'(' => Some(b')'),
+        q => Some(*q).filter(|q| matches!(q, b'"' | b'\'')),
+    };
+    if let Some(quote) = quote.filter(|_| end > i) {
+        end += 1;
+        while *b.get(end)? != quote {
+            end += 1 + usize::from(b[end] == b'\\');
+        }
+        end = blanks(end + 1);
+    }
+    (b.get(end) == Some(&b')')).then_some(end + 1)
+}
+
+// spec: canon-kit/SPEC.md §check-md-refs — how deep GitHub's own reader takes the parentheses of a destination
+const NESTED_PARENS: usize = 32;
+
+// spec: canon-kit/SPEC.md §check-md-refs — every `name=` and `id=` value of a tag in one block, outside a
+// code span, which only Markdown holds, and a comment. GitHub folds it to lower case and resolves a link in
+// either spelling
+fn html_anchors(t: &str, markdown: bool, out: &mut Vec<String>) {
+    let mut i = 0usize;
+    while let Some(off) = t[i..].find(|c| c == '<' || markdown && matches!(c, '`' | '\\')) {
         i += off;
         let rest = &t[i..];
-        i += if rest.starts_with('`') {
-            code_end(t, i).map_or(rest.len() - rest.trim_start_matches('`').len(), |e| e - i)
-        } else if let Some(escaped) = rest.strip_prefix('\\') {
-            1 + escaped.chars().next().map_or(0, char::len_utf8)
+        i = if !rest.starts_with('<') {
+            verbatim(t, i).unwrap_or(i + 1)
         } else if rest.starts_with("<!--") {
-            rest.find("-->").map_or(rest.len(), |e| e + 3)
+            rest.find("-->").map_or(t.len(), |e| i + e + 3)
         } else {
-            let (values, len) = tag_anchors(rest).unwrap_or_default();
+            let (values, len) = tag(rest).unwrap_or_default();
             out.extend(values.iter().flat_map(|v| [v.to_lowercase(), v.to_string()]));
-            len.max(1)
+            i + len.max(1)
         };
-    }
-}
-
-fn tag_anchors(t: &str) -> Option<(Vec<&str>, usize)> {
-    if !t[1..].starts_with(|c: char| c.is_ascii_alphabetic()) {
-        return None;
-    }
-    let mut out = Vec::new();
-    let mut i = t.find(|c: char| c.is_whitespace() || c == '>')?;
-    loop {
-        i += t[i..].find(|c: char| !c.is_whitespace() && c != '/')?;
-        if t[i..].starts_with('>') {
-            return Some((out, i + 1));
-        }
-        let name = &t[i..i + t[i..].find(|c: char| c.is_whitespace() || matches!(c, '=' | '>' | '/'))?];
-        i += name.len();
-        let eq = i + t[i..].find(|c: char| !c.is_whitespace())?;
-        if !t[eq..].starts_with('=') {
-            continue;
-        }
-        i = eq + 1 + t[eq + 1..].find(|c: char| !c.is_whitespace())?;
-        let quote = t[i..].chars().next().filter(|c| matches!(c, '"' | '\''));
-        i += usize::from(quote.is_some());
-        let len = t[i..].find(|c: char| quote.map_or(c.is_whitespace() || c == '>', |q| c == q))?;
-        if matches!(name.to_ascii_lowercase().as_str(), "name" | "id") && len > 0 {
-            out.push(&t[i..i + len]);
-        }
-        i += len + usize::from(quote.is_some());
     }
 }
 
@@ -474,7 +473,7 @@ pub(crate) fn self_repo_prefix(git_ref: &str) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::heading_slugs;
+    use super::anchors_of;
 
     // spec: canon-kit/SPEC.md §check-md-refs — each form of heading GitHub anchors, and what only looks
     // like one
@@ -490,8 +489,11 @@ mod tests {
             ("# [Name](u) and [![b](i)](l) ![c](j)\n", "name-and--"),
             ("## `[a](b)` \\[c](d) [open(\n", "ab-cd-open"),
             ("# U\n## U\n```\n# U\n```\n### U\n", "u u-1 u-2"),
+            ("# U\n<!--\n# U\n-->\n<div>\n# U\n</div>\n\n<a></a> x\n# U\n", "u u-1"),
+            ("## f[x](a, b)\n## g[x](<a, b>)\n## h[x](a b 'c')\n## i[x]( a (b) )\n", "fxa-b gx hxa-b-c ix"),
+            ("## [a](b) [d](e\n## `` a ` [b](c)\n", "a-de -a--b"),
         ] {
-            assert_eq!(heading_slugs(text).join(" "), want, "{text}");
+            assert_eq!(anchors_of(text).join(" "), want, "{text}");
         }
     }
 
@@ -505,8 +507,18 @@ mod tests {
             "~~~\n```\n# x\n~~~~\n# T\n",
             "- ```sh\n  # x\n  ```\n\n# T\n",
             "````\n```\n# x\n````  \n# T\n",
+            "```\n    ```\n# x\n```\n# T\n",
+            "1) ```sh\n   # x\n   ```\n# T\n",
+            "- a\n  ```\n  # x\n# T\n",
+            "- ```\n  # x\n\n\n# T\n",
+            "1. a\n\n       ```\n\n# T\n",
+            "<!--\n```\n-->\n# T\n",
+            "<pre>\n\n```\n</pre>\n# T\n",
+            "    ```\n\n# T\n",
+            "a\n    ```\n# T\n",
+            "<b>a</b>\n```\n\n# x\n```\n# T\n",
         ] {
-            assert_eq!(heading_slugs(text), ["t"], "{text}");
+            assert_eq!(anchors_of(text), ["t"], "{text}");
         }
     }
 
@@ -518,10 +530,21 @@ mod tests {
             ("<a\n  href=\"#a>b\" hidden id = \"multi\" />\n", "multi multi"),
             ("`<a name=\"x\">` <!-- <a id=\"y\"> --> \\<a id=\"z\">\n```\n<a id=\"w\">\n```\n", ""),
             ("a < b <a data-id=\"x\" name=\"\"> <1 id=\"n\"> <a id=\"open\n", ""),
+            ("    <a id=\"v\">\n\n- a\n\n      <a id=\"w\">\n", ""),
+            ("<td>` <a id=\"v\"> `</td>\n\n- `a\n- <a id=\"w\"> `\n", "v v w w"),
             ("<a id=\"odd`\"></a> `` <a id=\"c\"> ` `` <a id=\"d\">\n", "odd` odd` d d"),
         ] {
-            assert_eq!(heading_slugs(text).join(" "), want, "{text}");
+            assert_eq!(anchors_of(text).join(" "), want, "{text}");
+        }
+    }
+
+    // spec: canon-kit/SPEC.md §check-md-refs — the cost is in proportion to the size. Each text is long
+    // enough that a second pass over the rest of it at each line would not end in the suite's time
+    #[test]
+    fn a_long_file_is_read_in_proportion_to_its_length() {
+        for line in ["- if i<n then\n", "if i<n then\n", "| `a` | `b` |\n", "<a b=\"<a c='\n", "[a](b([", "\\`[``", "## [a][b]\n"] {
+            let text = format!("# {}\n\n> end\n", line.repeat(1_000_000 / line.len()));
+            assert!(!anchors_of(&text).is_empty(), "{line}");
         }
     }
 }
-
