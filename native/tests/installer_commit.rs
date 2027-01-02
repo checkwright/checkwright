@@ -28,6 +28,7 @@ fn scratch(case: &str) -> Scratch {
     for d in [&art, &pkg.join("payload").join("a-kit"), &repo, &dir.join("home")] {
         std::fs::create_dir_all(d).expect("cannot make the scratch tree");
     }
+    let repo = repo.canonicalize().expect("the repository's resolved path");
     std::fs::write(pkg.join("package.json"), "{\"name\":\"scratch\",\"version\":\"1.2.3\"}\n").expect("package.json");
     std::fs::write(pkg.join("profiles.list"), "starter\ta-kit\n").expect("profiles.list");
     std::fs::write(pkg.join("payload").join("a-kit").join("x.txt"), "x\n").expect("the kit's file");
@@ -585,7 +586,7 @@ fn a_moved_clone_is_named_and_repaired() {
     opted_in(&s);
     assert!(doctor(&s).ends_with(CLEAN), "{}", doctor(&s));
     let was = s.repo.clone();
-    s.repo = s.dir.join("moved");
+    s.repo = was.with_file_name("moved");
     std::fs::rename(&was, &s.repo).expect("the clone moved");
     repaired_by_a_bare_run(&s, &was);
 }
@@ -596,7 +597,7 @@ fn a_copied_clone_is_named_and_repaired_with_the_first_left_alone() {
     hook(&s, &format!("echo '{}'", SPOKE));
     opted_in(&s);
     let was = s.repo.clone();
-    s.repo = s.dir.join("copy");
+    s.repo = was.with_file_name("copy");
     by_a_child("cp -R \"$1\" \"$2\"", &[was.as_os_str(), s.repo.as_os_str()]);
     repaired_by_a_bare_run(&s, &was);
     s.repo = was;
@@ -685,7 +686,7 @@ fn an_uninstall_keeps_the_hooks_another_branch_uses() {
 fn an_uninstall_keeps_the_hooks_another_worktree_uses() {
     let s = installed("hooks-worktree");
     opted_in(&s);
-    let other = s.dir.join("other");
+    let other = s.repo.with_file_name("other");
     git(&s, &["worktree", "add", "-q", "--detach", &other.display().to_string()]);
     std::fs::write(s.repo.join("scripts").join("gates.list"), "# ours now\n").expect("an edited registry");
     git(&s, &["commit", "-qam", "our registry", "--no-verify"]);
