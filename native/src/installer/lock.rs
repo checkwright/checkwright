@@ -1,7 +1,8 @@
 // spec: installer/SPEC.md §The manifest — the crate's owner of the `checkwright.lock` schema:
 // the wire key, the field accessors, and how a recorded content hash is obtained, so the arm that
 // writes the manifest and the arms that read it share one definition instead of a copy each.
-use crate::{proc, programs};
+use super::{refuse, Refusal};
+use crate::{exit, proc, programs};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 
@@ -112,6 +113,16 @@ pub fn hash(file: &Path) -> Result<String, String> {
     Ok(text.trim().to_string())
 }
 
+// spec: installer/SPEC.md §init — two manifest texts that say the same but for the hash of one file
+pub fn differs_by_one_hash(held: &str, next: &str, rel: &str) -> bool {
+    let read = |t: &str| serde_json::from_str::<Value>(t).ok();
+    let (Some(mut a), Some(mut b)) = (read(held), read(next)) else {
+        return false;
+    };
+    let take = |v: &mut Value| v.get_mut("files").and_then(Value::as_object_mut).and_then(|f| f.remove(rel));
+    take(&mut a).is_some() && take(&mut b).is_some() && a == b
+}
+
 // spec: installer/SPEC.md §The manifest — a roster is hashed in one `--stdin-paths` child
 pub fn hash_all(files: &[PathBuf]) -> Vec<String> {
     if files.is_empty() {
@@ -158,9 +169,31 @@ impl Manifest {
         Some(Manifest { doc })
     }
 
-    // spec: installer/SPEC.md §The manifest — a build refuses a schema it does not know; an
-    // unparseable file and a wrong key are one answer, because neither is a manifest this build
-    // may act on.
+    // spec: installer/SPEC.md §The manifest — the one refusing reader: text that is not JSON and a
+    // schema this build does not know are two faults with two remedies, `named` the file as said
+    pub fn known(text: &str, named: &str) -> Result<Manifest, Refusal> {
+        let Some(m) = Manifest::parse(text) else {
+            return Err(refuse(
+                format!("{} is not JSON", named),
+                "a merge that left its markers in the file is the usual cause. Restore it from git with 'git checkout HEAD -- checkwright.lock', or from an earlier commit where HEAD holds the same text, then re-run.",
+                exit::INPUT,
+            ));
+        };
+        if !m.schema_ok() {
+            return Err(refuse(
+                format!("{} carries a schema this build does not know", named),
+                "this manifest was written by a different Checkwright release. Upgrade the installer rather than letting it guess at a shape it was not built for.",
+                exit::INPUT,
+            ));
+        }
+        Ok(m)
+    }
+
+    pub fn held(path: &Path) -> Result<Manifest, Refusal> {
+        let text = std::fs::read_to_string(path).map_err(|e| refuse(format!("could not read {}: {}", FILE, e), "", exit::INPUT))?;
+        Manifest::known(&text, FILE)
+    }
+
     pub fn schema_ok(&self) -> bool {
         self.doc.get("schema").and_then(Value::as_str) == Some(SCHEMA)
     }

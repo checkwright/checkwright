@@ -139,6 +139,14 @@ pub fn derived_audience_at(
     Ok(out)
 }
 
+// spec: context-kit/SPEC.md §bin/env-probe — the audience of a payload not yet in a tree: its kit roots
+// alone, since the other arms read the configuration of the tree the process stands in
+pub fn payload_audience_at(anchor: &str, roots: &[String], sdk_root: &str) -> Result<Vec<String>, String> {
+    let mut out = kit_arms_at(anchor, roots, sdk_root)?.unwrap_or_default();
+    out.sort();
+    Ok(out)
+}
+
 // spec: context-kit/SPEC.md §bin/env-probe — the fourth arm, over the anchor's registry: a member
 // resolving to a `.sh` in the gates dir owes `bash` through the floor-holder, whose runner spawns
 // it. An unreadable registry contributes nothing, the fence arm's degrade for an unreadable doc.

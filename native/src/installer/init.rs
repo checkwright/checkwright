@@ -475,8 +475,23 @@ fn ignored_untracked(root: &Path, rel: &str) -> bool {
 // spec: installer/SPEC.md §init — any other file of the adopter's own that init writes lines into, git
 // ignoring it and not tracking it, keeps its row and is never staged
 fn keep_unstaged(rel: &str, r: &mut Roster) {
-    println!("note: {} is ignored by your project and held lines of yours before this run, so it is not staged: a clone lacks it until you commit it.", rel);
+    println!("note: {} is ignored by your project, git does not track it and it may hold lines of yours, so it is not staged: a clone lacks it until you commit it.", rel);
     r.unstaged.push(rel.to_string());
+}
+
+// spec: installer/SPEC.md §init — an ignored, untracked seam the committed manifest already names was
+// left out by an earlier run; else a line of the adopter's is one the run leaves standing where the
+// seam is as this install recorded it, and any line the run does not write where it is not
+fn private_seam(root: &Path, p: &install::Placement, prior: &BTreeMap<String, String>, existing: Option<&str>) -> bool {
+    if !ignored_untracked(root, p.seam) {
+        return false;
+    }
+    let committed = super::git_capture(root, &["show", &format!("HEAD:./{}", lock::FILE)]).unwrap_or_default();
+    if lock::Manifest::parse(&committed).is_some_and(|m| !m.own_file(p.seam).is_empty()) {
+        return true;
+    }
+    let recorded = prior.get(p.seam).is_some_and(|h| lock::hash(&root.join(p.seam)).is_ok_and(|got| got == *h));
+    existing.is_some_and(|text| install::seam_holds_yours(text, p, recorded))
 }
 
 fn say_private(agent: &str) {
@@ -505,6 +520,24 @@ fn untracked_conflict(root: &Path, ours: &[(String, PathBuf)], prior: &BTreeMap<
             crate::emit::pack_installer::bounded_entries(&yours)
         ),
         "nothing was written. git holds no copy of them, so move each one away or commit it, then re-run, or pass --force to overwrite them.",
+        exit::REFUSED,
+    ))
+}
+
+// spec: installer/SPEC.md §init — no write replaces a directory, so one at a path this run writes is
+// refused before the first write, `--force` or not
+fn directory_conflict(root: &Path, planned: &[String]) -> Result<(), Refusal> {
+    let standing: BTreeSet<&String> = planned.iter().filter(|p| root.join(p).is_dir()).collect();
+    if standing.is_empty() {
+        return Ok(());
+    }
+    Err(refuse(
+        format!(
+            "{} director(ies) stand where this install writes a file:{}",
+            standing.len(),
+            crate::emit::pack_installer::bounded_entries(&standing.into_iter().collect::<Vec<_>>())
+        ),
+        "nothing was written. Move each one away, then re-run.",
         exit::REFUSED,
     ))
 }
@@ -673,12 +706,12 @@ fn unlisted_members(
         .collect()
 }
 
-// spec: installer/SPEC.md §Placement — the owned knob lines a merge into a seam init never wrote sets or replaces, read off the text the op composes
-fn merged_knobs(existing: &str, composed: &str, declared: &[(String, String)]) -> Vec<String> {
+// spec: installer/SPEC.md §Placement — the owned knob lines `text` holds and `other` lacks: the ones a
+// merge sets, read from the text the op composes to the file, and the ones it replaces, read back
+fn merged_knobs(other: &str, text: &str, declared: &[(String, String)]) -> Vec<String> {
     let owned = |head: &str| head == "GATE_SDK_NATIVE_BIN" || declared.iter().any(|(k, _)| k == head);
-    let have: BTreeSet<&str> = existing.lines().map(str::trim).collect();
-    composed
-        .lines()
+    let have: BTreeSet<&str> = crate::knobfile::lines(other).map(str::trim).collect();
+    crate::knobfile::lines(text)
         .filter(|l| l.split_once('=').is_some_and(|(head, _)| owned(head.trim())) && !have.contains(l.trim()))
         .map(str::to_string)
         .collect()
@@ -1000,13 +1033,7 @@ fn recorded(lock_path: &Path, version: &str, force: bool) -> Result<Option<lock:
     if !lock_path.is_file() {
         return Ok(None);
     }
-    let manifest = lock::Manifest::read(lock_path).filter(lock::Manifest::schema_ok).ok_or_else(|| {
-        refuse(
-            format!("{} carries a schema this build does not know", lock::FILE),
-            "this manifest was written by a different Checkwright release. Upgrade the installer rather than letting it guess at a shape it was not built for.",
-            exit::INPUT,
-        )
-    })?;
+    let manifest = lock::Manifest::held(lock_path)?;
     let prior_version = manifest.field("version");
     // spec: context-kit/SPEC.md §bin/env-probe — the comparator is the floor predicate's, so the
     // install path and the floor cannot disagree about version order; a version outside its
@@ -1293,12 +1320,14 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // reaching through a link is refused before the first write; a kit the payload lacks is the kit
     // loop's own refusal
     let carried: Vec<String> = kits.iter().filter(|k| pkg.payload.join(k).is_dir()).cloned().collect();
-    for dest in planned_paths(pkg, &root, &registered(&planned_registry), &carried, &[&gates_list, &artifact_dest, &seam], &chosen.without_seeds)? {
-        if crate::walk::under(&gates_dir, &dest) || kits.iter().any(|k| crate::walk::under(k, &dest)) {
-            no_link(&root, &dest)?;
+    let planned = planned_paths(pkg, &root, &registered(&planned_registry), &carried, &[&gates_list, &artifact_dest, &seam], &chosen.without_seeds)?;
+    for dest in &planned {
+        if crate::walk::under(&gates_dir, dest) || kits.iter().any(|k| crate::walk::under(k, dest)) {
+            no_link(&root, dest)?;
         }
     }
 
+    directory_conflict(&root, &planned)?;
     if !f.force {
         let mut ours = kit_sources(pkg, &carried);
         if !untracked {
@@ -1335,7 +1364,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     } else {
         let kept = std::fs::read_to_string(root.join(&gates_list)).unwrap_or_default();
         let wanted = crate::registry::members(&planned_registry).iter().map(|m| m.trim().to_string()).collect::<Vec<_>>();
-        let drops = payload_recipe::still_registered(&kept, &dropped);
+        let drops = payload_recipe::drop_lines(&kept, &dropped, &gates_list);
         kept_registry = Some(kept.clone());
         if prior.contains_key(&gates_list) {
             let added: Vec<String> = chosen.with_gates.iter().filter(|g| wanted.contains(g)).cloned().collect();
@@ -1469,20 +1498,26 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         dry: f.dry,
     };
     let recorded = install::Recorded::read(&lock_path).map_err(|e| refuse(e, "", exit::INPUT))?;
-    if let Ok(existing) = std::fs::read_to_string(root.join(&seam)) {
-        let ours: Vec<String> = seam_add.iter().chain(&seam_retire).cloned().collect();
-        if !personal && install::seam_holds_others(&existing, &ours) && ignored_untracked(&root, &seam) {
-            keep_unstaged(&seam, &mut r);
+    let existing = std::fs::read_to_string(root.join(&seam)).ok();
+    if !personal && private_seam(&root, &placement, &prior, existing.as_deref()) {
+        keep_unstaged(&seam, &mut r);
+    }
+    // spec: installer/SPEC.md §Placement — a seam init never wrote, or one `--force` takes back, says
+    // what the merge sets and what it replaces
+    let why = match prior.get(&seam) {
+        None => Some("was not written by init, so init merges its own knobs into it and keeps every other line"),
+        Some(h) if f.force && !lock::hash(&root.join(&seam)).is_ok_and(|got| got == *h) => {
+            Some("has changed since init wrote it, so --force puts init's own knobs back and keeps every other line")
         }
-        if !prior.contains_key(&seam) {
-            let text = install::seam_text_with(Some(&existing), &seam_bin, &declared, &seam_retire, &seam_add);
-            let set = merged_knobs(&existing, &text, &declared);
-            if !set.is_empty() {
-                println!("\n{} was not written by init, so init merges its own knobs into it and keeps every other line:", seam);
-                for l in set {
-                    println!("  set:  {}", l);
-                }
-            }
+        Some(_) => None,
+    };
+    if let (Some(existing), Some(why)) = (&existing, why) {
+        let text = install::seam_text_with(Some(existing), &seam_bin, &declared, &seam_retire, &seam_add);
+        let (set, replaced) = (merged_knobs(existing, &text, &declared), merged_knobs(&text, existing, &declared));
+        if !set.is_empty() || !replaced.is_empty() {
+            println!("\n{} {}:", seam, why);
+            set.iter().for_each(|l| println!("  set:  {}", l));
+            replaced.iter().for_each(|l| println!("  replaced: {}", l.trim()));
         }
     }
     let place_records = install::place(&placement, &recorded)
@@ -1549,6 +1584,8 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let graph = knob_at(&root, "GATE_SDK_GRAPH_ARTIFACT")?;
     let page = if f.dry { None } else { Some(run_vendored(&root, &artifact_dest, &["--emit", "graph"])?) };
     let (at, rostered) = (root.join(&graph), in_tree(&root, &graph));
+    let page_held = page.as_ref().is_some_and(|body| std::fs::read(&at).is_ok_and(|had| had == *body));
+    let page_row = rostered.clone().filter(|_| page_held);
     if !f.force && page_is_yours(&root, &at, rostered.is_some(), &prior, page.as_deref()) {
         r.unwritten.push(rostered.unwrap_or(graph));
         r.kept_page = true;
@@ -1667,8 +1704,12 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         return Ok(0);
     }
 
-    install::write_atomically(&lock_path, manifest_text(&r).as_bytes())
-        .map_err(|e| refuse(format!("could not write {}: {}", lock::FILE, e), "", exit::TOOL))?;
+    let text = manifest_text(&r);
+    let held = std::fs::read_to_string(&lock_path).unwrap_or_default();
+    if !page_row.is_some_and(|p| lock::differs_by_one_hash(&held, &text, &p)) {
+        install::write_atomically(&lock_path, text.as_bytes())
+            .map_err(|e| refuse(format!("could not write {}: {}", lock::FILE, e), "", exit::TOOL))?;
+    }
     r.written.push(lock::FILE.to_string());
     stage.push(lock::FILE.to_string());
     if let Some(kept) = &kept_registry {
@@ -1827,9 +1868,13 @@ fn vendor_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refusal
     let agent = super::agent_file(root)?;
     let kit_payload = pkg.payload.join(DOCTRINE_KIT);
     let files = super::files_under(&kit_payload).unwrap_or_default();
+    let mut planned = vec![lock::FILE.to_string()];
     for rel in &files {
-        no_link(root, &format!("{}/{}", DOCTRINE_KIT, rel))?;
+        let dest = format!("{}/{}", DOCTRINE_KIT, rel);
+        no_link(root, &dest)?;
+        planned.push(dest);
     }
+    directory_conflict(root, &planned)?;
     if !f.force {
         untracked_conflict(root, &kit_sources(pkg, &kits), &prior)?;
     }
@@ -2250,7 +2295,7 @@ fn floor(pkg: &Package, kits: &[String], gates: Vec<String>, gates_dir: &str) ->
         .iter()
         .map(|k| crate::walk::child(payload, k).display().to_string())
         .collect();
-    let derived = toolfloor::derived_audience_at(&payload.display().to_string(), &payload_roots, &crate::walk::sdk_root(), None)
+    let derived = toolfloor::payload_audience_at(&payload.display().to_string(), &payload_roots, &crate::walk::sdk_root())
         .map_err(|e| refuse(format!("could not derive the bash audience: {}", e), "", exit::TOOL))?;
     let selection = toolfloor::Selection { kits: kits.to_vec(), gates, derived };
     let verdict = super::doctor::diagnose(Some(&selection), super::doctor::Caller::Init, gates_dir);

@@ -983,7 +983,7 @@ jobs:
           expect_lock stub-pass
           attest stub-fail 99.0.0 "$stubs/fail:"
           [ "$rc" -ne 0 ] || { echo "::error::the stub-fail arm exited 0 over a failed attestation"; exit 1; }
-          expect_line stub-fail "checkwright install: verify failed: checkwright-99.0.0.tgz carries no build attestation from checkwright/checkwright's publish workflow"
+          expect_line stub-fail 'checkwright install: verify failed: gh could not verify the build attestation of checkwright-99.0.0.tgz; its own message is above'
           [ ! -e "$work/attest-stub-fail/checkwright.lock" ] \
             || { echo "::error::the stub-fail arm refused and still wrote checkwright.lock"; exit 1; }
           attest runner-path 99.0.0 ''
@@ -2220,7 +2220,7 @@ jobs:
               $want = 'checkwright install: build attestation verified'
               Check "a passing gh: the verified line, exit 0 and a lock" ($r.Err.Contains($want) -and $r.Code -eq 0 -and $r.Lock) "exit $($r.Code), lock $($r.Lock)"
               $r = Invoke-Arm 'stub-fail' '99.0.0' "$stubs\fail;"
-              $want = "checkwright install: verify failed: checkwright-99.0.0.tgz carries no build attestation from checkwright/checkwright's publish workflow"
+              $want = 'checkwright install: verify failed: gh could not verify the build attestation of checkwright-99.0.0.tgz; its own message is above'
               Check "a failing gh: the refusal line, a throw and no lock" ($r.Err.Contains($want) -and $r.Code -ne 0 -and -not $r.Lock) "exit $($r.Code), lock $($r.Lock)"
               $r = Invoke-Arm 'runner-path' '99.0.0' ''
               $want = 'checkwright install: build attestation not checked (gh is not installed or not signed in); to check it: gh attestation verify checkwright-99.0.0.tgz --repo checkwright/checkwright --source-ref refs/tags/v99.0.0'

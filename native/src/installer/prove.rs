@@ -347,9 +347,7 @@ fn held_lock(text: Option<String>, absent: &str, named: &str, help: &str) -> Res
     let Some(text) = text else {
         return Err(refused(absent, help));
     };
-    let Some(manifest) = lock::Manifest::parse(&text).filter(lock::Manifest::schema_ok) else {
-        return Err(refused(format!("{} carries a schema this build does not know", named), help));
-    };
+    let manifest = lock::Manifest::known(&text, named).map_err(|r| refused(r.message, r.help))?;
     if manifest.field("version").is_empty() {
         return Err(refused(format!("{} records no install, only files a removal kept", named), help));
     }

@@ -67,7 +67,7 @@ checkwright_install() {
             --signer-workflow checkwright/checkwright/.github/workflows/publish.yml \
             --source-ref "refs/tags/v$cw_version" 2>&1)" || {
             printf '%s\n' "$cw_gh" >&2
-            printf "checkwright install: verify failed: %s carries no build attestation from checkwright/checkwright's publish workflow\n" "$cw_tgz" >&2
+            printf 'checkwright install: verify failed: gh could not verify the build attestation of %s; its own message is above\n' "$cw_tgz" >&2
             exit 2
         }
         printf 'checkwright install: build attestation verified\n' >&2

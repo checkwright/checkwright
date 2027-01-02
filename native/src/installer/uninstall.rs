@@ -230,15 +230,7 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
             _ => Err(lockless()),
         };
     }
-    let manifest = lock::Manifest::read(&lock_path)
-        .filter(lock::Manifest::schema_ok)
-        .ok_or_else(|| {
-            refuse(
-                format!("{} carries a schema this build does not know", lock::FILE),
-                "this manifest was written by a different Checkwright release. Upgrade the installer rather than letting it guess at a shape it was not built for.",
-                exit::INPUT,
-            )
-        })?;
+    let manifest = lock::Manifest::held(&lock_path)?;
 
     // spec: installer/SPEC.md §init — the clean-worktree precondition is init's, on the same
     // terms: one commit is made, and a dirty tree would fold your work into it; --no-commit is the

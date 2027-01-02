@@ -173,33 +173,24 @@ pub fn make_executable(_file: &Path) -> Result<(), String> {
 // spec: installer/SPEC.md §The gate binary — the seam is a knob file rewritten preserving every line
 // except those whose head is a knob this op owns: the artifact path, plus whatever the caller
 // declares
+#[cfg(test)]
 fn seam_text(existing: Option<&str>, dest: &str, declared: &[(String, String)]) -> String {
-    let owned = |head: &str| {
-        head == "GATE_SDK_NATIVE_BIN" || declared.iter().any(|(k, _)| k == head)
-    };
-    let mut out = String::new();
-    for line in existing.unwrap_or_default().lines() {
-        if line.split_once('=').is_some_and(|(head, _)| owned(head.trim())) {
-            continue;
-        }
-        out.push_str(line);
-        out.push('\n');
-    }
-    out.push_str("GATE_SDK_NATIVE_BIN = ");
-    out.push_str(dest);
-    out.push('\n');
-    for (name, value) in declared {
-        out.push_str(name);
-        out.push_str(" = ");
-        out.push_str(value);
-        out.push('\n');
-    }
-    out
+    seam_text_with(existing, dest, declared, &[], &[])
+}
+
+fn heads(line: &str, owned: impl Fn(&str) -> bool) -> bool {
+    line.split_once('=').is_some_and(|(head, _)| owned(head.trim()))
+}
+
+fn placed(head: &str, declared: &[(String, String)]) -> bool {
+    head == "GATE_SDK_NATIVE_BIN" || declared.iter().any(|(k, _)| k == head)
 }
 
 // spec: installer/SPEC.md §Payload recipes — the gate-sdk seam has no kit template, so a payload
 // recipe's lines follow the placement's own: a line equal to one an applied or recorded recipe
 // carries is init's and is re-derived, and every other line is kept as it stands
+// spec: installer/SPEC.md §The gate binary — a leading byte-order mark stays first, each kept line
+// keeps its own end, and a line this op adds takes the end the file already uses
 pub fn seam_text_with(
     existing: Option<&str>,
     dest: &str,
@@ -207,17 +198,21 @@ pub fn seam_text_with(
     retire: &[String],
     add: &[String],
 ) -> String {
-    let retired = |l: &str| retire.iter().chain(add).any(|r| r.trim() == l.trim());
-    let kept: Option<String> = existing.map(|t| {
-        t.lines()
-            .filter(|l| !retired(l))
-            .map(|l| format!("{}\n", l))
-            .collect()
-    });
-    let mut out = seam_text(kept.as_deref(), dest, declared);
-    for l in add {
-        out.push_str(l);
-        out.push('\n');
+    let had = existing.unwrap_or_default();
+    let (mark, body) = had.strip_prefix('\u{feff}').map_or(("", had), |rest| ("\u{feff}", rest));
+    let eol = if body.contains("\r\n") { "\r\n" } else { "\n" };
+    let recipe = |l: &str| retire.iter().chain(add).any(|r| r.trim() == l.trim());
+    let mut out = mark.to_string();
+    for line in body.split_inclusive('\n').filter(|l| !recipe(l) && !heads(l, |h| placed(h, declared))) {
+        out.push_str(line);
+        if !line.ends_with('\n') {
+            out.push_str(eol);
+        }
+    }
+    let ours = std::iter::once(format!("GATE_SDK_NATIVE_BIN = {}", dest)).chain(declared.iter().map(|(k, v)| format!("{} = {}", k, v)));
+    for line in ours.chain(add.iter().cloned()) {
+        out.push_str(&line);
+        out.push_str(eol);
     }
     out
 }
@@ -228,12 +223,22 @@ const DECLARED_KNOBS: [&str; 3] = ["GATE_SDK_KIT_DIRS", "GATE_SDK_SPEC_BASE_URL"
 // spec: installer/SPEC.md §uninstall — a line the placement would have kept rather than rewritten:
 // its head no knob the placement owns, and the line none a recorded recipe carries
 pub fn seam_holds_others(text: &str, recipe: &[String]) -> bool {
-    text.lines().map(str::trim).filter(|l| !l.is_empty()).any(|l| {
-        let owned = l
-            .split_once('=')
-            .is_some_and(|(head, _)| head.trim() == "GATE_SDK_NATIVE_BIN" || DECLARED_KNOBS.contains(&head.trim()));
-        !owned && !recipe.iter().any(|r| r.trim() == l)
-    })
+    seam_lines(text).any(|l| !heads(l, |h| placed(h, &[]) || DECLARED_KNOBS.contains(&h)) && !recipe.iter().any(|r| r.trim() == l))
+}
+
+fn seam_lines(text: &str) -> impl Iterator<Item = &str> {
+    crate::knobfile::lines(text).map(str::trim).filter(|l| !l.is_empty())
+}
+
+// spec: installer/SPEC.md §init — a line of the adopter's in a seam this run stages: one the run leaves
+// standing where the file is as this install recorded it, else any line the run would not write itself
+pub fn seam_holds_yours(text: &str, p: &Placement, recorded: bool) -> bool {
+    if recorded {
+        let recipe = |l: &str| p.recipe_add.iter().chain(p.recipe_retire).any(|r| r.trim() == l);
+        return seam_lines(text).any(|l| !heads(l, |h| placed(h, p.declared)) && !recipe(l));
+    }
+    let ours = seam_text_with(None, p.seam_bin, p.declared, &[], p.recipe_add);
+    seam_lines(text).any(|l| !seam_lines(&ours).any(|o| o == l))
 }
 
 static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -693,6 +698,20 @@ mod tests {
         // comment-tier-exempt: a source file with no closing newline is a local property of the
         // input, not a rule either tier owns — `grep -v` terminated its last line and so must this
         assert_eq!(seam_text(Some("A = 1"), "b", &[]), "A = 1\nGATE_SDK_NATIVE_BIN = b\n");
+    }
+
+    // spec: installer/SPEC.md §The gate binary — the file's own line ends and its leading byte-order
+    // mark are kept, and the line after the mark is read by its head like any other
+    #[test]
+    fn the_seam_rewrite_keeps_the_files_line_ends_and_its_mark() {
+        let add = vec!["X = 1".to_string()];
+        let text = |t: &str| seam_text_with(Some(t), "b", &[], &[], &add);
+        assert_eq!(text("A = 1\r\nGATE_SDK_NATIVE_BIN = old\r\n"), "A = 1\r\nGATE_SDK_NATIVE_BIN = b\r\nX = 1\r\n");
+        assert_eq!(text("A = 1\r\nB = 2"), "A = 1\r\nB = 2\r\nGATE_SDK_NATIVE_BIN = b\r\nX = 1\r\n");
+        assert_eq!(text("\u{feff}GATE_SDK_NATIVE_BIN = old\nA = 1\n"), "\u{feff}A = 1\nGATE_SDK_NATIVE_BIN = b\nX = 1\n");
+        assert_eq!(text("\u{feff}X = 1\nA = 1\n"), "\u{feff}A = 1\nGATE_SDK_NATIVE_BIN = b\nX = 1\n");
+        let once = text("\u{feff}# a\r\nA = 1\r\n");
+        assert_eq!(text(&once), once);
     }
 
     // spec: installer/SPEC.md §What init seeds — a declared line is owned exactly as the artifact

@@ -876,7 +876,6 @@ fn a_file_an_ended_run_left_behind_is_no_conflict() {
 // lines and is never staged, on the install, a re-run, an update and the uninstall
 #[test]
 fn an_ignored_seam_of_yours_stays_out_of_the_index() {
-    const SEAM: &str = "scripts/gate-sdk-config.knobs";
     const YOURS: &str = "# mine alone\n";
     let s = scratch("private-seam");
     ignoring(&s, &format!("{}\n", SEAM));
@@ -914,6 +913,278 @@ fn an_ignored_seam_of_ours_alone_is_staged() {
     let (code, out, err) = verb(&s, &s.bin, &["--init", "--no-commit"]);
     assert_eq!(code, Some(0), "{}{}", out, err);
     assert!(staged(&s).iter().any(|p| p == "scripts/gate-sdk-config.knobs"), "{:?}", staged(&s));
+}
+
+const SEAM: &str = "scripts/gate-sdk-config.knobs";
+
+// spec: installer/SPEC.md §The manifest — a package naming its repository and its SPEC base, so the
+// run declares every knob the installer can set
+fn published(s: &Scratch, version: &str) {
+    let text = format!(
+        "{{\"name\":\"scratch\",\"version\":\"{}\",\"repository\":{{\"url\":\"git+https://github.com/o/r.git\"}},\"checkwright\":{{\"spec_base_url\":\"https://specs.example/v\"}}}}\n",
+        version
+    );
+    std::fs::write(s.dir.join("pkg").join("package.json"), text).expect("package.json");
+}
+
+fn seam_holding(case: &str, rules: &str, text: &str) -> Scratch {
+    let s = scratch(case);
+    if !rules.is_empty() {
+        ignoring(&s, rules);
+    }
+    std::fs::create_dir_all(s.repo.join("scripts")).expect("the gates directory");
+    std::fs::write(s.repo.join(SEAM), text).expect("your knob file");
+    s
+}
+
+fn seam(s: &Scratch) -> String {
+    std::fs::read_to_string(s.repo.join(SEAM)).expect("the knob file")
+}
+
+fn ran(s: &Scratch, args: &[&str]) -> String {
+    let (code, out, err) = verb(s, &s.bin, args);
+    assert_eq!(code, Some(0), "{:?}: {}{}", args, out, err);
+    out
+}
+
+// spec: installer/SPEC.md §init — the private file is named once by the run, and neither its path nor
+// its value reaches the index, a commit or the manifest
+fn stays_private(s: &Scratch, args: &[&str], value: &str) {
+    let out = ran(s, args);
+    assert_eq!(out.matches(&format!("note: {} is ignored by your project", SEAM)).count(), 1, "{:?}: {}", args, out);
+    assert_eq!(git(s, &["ls-files", SEAM]), "", "{:?} staged the file", args);
+    assert_eq!(git(s, &["log", "--format=%h", "--all", "--", SEAM]), "", "{:?} committed the file", args);
+    assert_eq!(git(s, &["log", "--format=%h", "--all", "-S", value]), "", "{:?} committed the value", args);
+    assert_eq!(git(s, &["grep", "--cached", "-l", "-F", value]), "", "{:?} staged the value", args);
+    let lock = std::fs::read_to_string(s.repo.join("checkwright.lock")).expect("the manifest");
+    assert!(!lock.contains(value), "{:?} recorded the value: {}", args, lock);
+}
+
+// spec: installer/SPEC.md §init — one knob the installer can set, alone in the ignored file, whether
+// this run sets that knob or leaves the line as it stands
+fn a_private_knob_alone(case: &str, line: &str, value: &str) {
+    for declares in [false, true] {
+        let s = seam_holding(&format!("private-{}-{}", case, declares), &format!("{}\n", SEAM), &format!("{}\n", line));
+        std::fs::create_dir_all(s.repo.join("private-kit")).expect("your own kit");
+        if declares {
+            published(&s, "1.2.3");
+        }
+        for args in [&["--init"][..], &["--init"], &["--init", "--force"], &["--update"], &["--update", "--force"]] {
+            if args[0] == "--update" {
+                match declares {
+                    true => published(&s, "1.2.4"),
+                    false => std::fs::write(s.dir.join("pkg").join("package.json"), "{\"name\":\"scratch\",\"version\":\"1.2.4\"}\n").expect("package.json"),
+                }
+            }
+            stays_private(&s, args, value);
+        }
+    }
+}
+
+#[test]
+fn a_private_update_upstream_stays_out_of_every_commit() {
+    a_private_knob_alone("upstream", "GATE_SDK_UPDATE_UPSTREAM = hidden-owner/hidden-repo", "hidden-owner");
+}
+
+#[test]
+fn a_private_spec_base_stays_out_of_every_commit() {
+    a_private_knob_alone("spec-base", "GATE_SDK_SPEC_BASE_URL = https://hidden.example/specs", "hidden.example");
+}
+
+#[test]
+fn a_private_kit_set_stays_out_of_every_commit() {
+    a_private_knob_alone("kit-dirs", "GATE_SDK_KIT_DIRS = private-kit", "private-kit");
+}
+
+// spec: installer/SPEC.md §init — a run that stopped before its commit, or before its manifest, reads
+// the same file again beside init's own lines
+#[test]
+fn a_private_knob_stays_out_of_a_run_taken_up_again() {
+    const LINE: &str = "GATE_SDK_UPDATE_UPSTREAM = hidden-owner/hidden-repo\n";
+    let s = seam_holding("private-resumed", &format!("{}\n", SEAM), LINE);
+    stays_private(&s, &["--init", "--no-commit"], "hidden-owner");
+    stays_private(&s, &["--init", "--no-commit"], "hidden-owner");
+    git(&s, &["reset", "-q"]);
+    std::fs::remove_file(s.repo.join("checkwright.lock")).expect("the manifest");
+    stays_private(&s, &["--init", "--no-commit"], "hidden-owner");
+    assert!(seam(&s).starts_with(LINE), "{}", seam(&s));
+}
+
+// spec: installer/SPEC.md §init — the committed manifest names a file git does not track, so a clone
+// that lacks the file writes its own and leaves it out of the index too
+#[test]
+fn a_clone_of_an_install_with_a_private_knob_file_leaves_it_out() {
+    let mut s = seam_holding("private-clone", &format!("{}\n", SEAM), "GATE_SDK_UPDATE_UPSTREAM = hidden-owner/hidden-repo\n");
+    stays_private(&s, &["--init"], "hidden-owner");
+    let fresh = s.dir.join("fresh");
+    by_a_child("git clone -q \"$1\" \"$2\"", &[s.repo.as_os_str(), fresh.as_os_str()]);
+    s.repo = fresh;
+    git(&s, &["config", "user.name", "Scratch"]);
+    git(&s, &["config", "user.email", "scratch@example.com"]);
+    stays_private(&s, &["--init"], "hidden-owner");
+    assert!(seam(&s).contains("GATE_SDK_NATIVE_BIN = scripts/"), "{}", seam(&s));
+}
+
+// spec: installer/SPEC.md §init — an install that stopped before its manifest, and a personal one made
+// a committed one, hold init's own lines alone, so their seam is still staged
+#[test]
+fn an_ignored_seam_of_an_unfinished_or_personal_install_is_staged() {
+    let s = scratch("our-seam-half-way");
+    published(&s, "1.2.3");
+    ignoring(&s, "*.knobs\n");
+    ran(&s, &["--init", "--no-commit"]);
+    git(&s, &["reset", "-q"]);
+    std::fs::remove_file(s.repo.join("checkwright.lock")).expect("the manifest");
+    ran(&s, &["--init", "--no-commit"]);
+    assert!(staged(&s).iter().any(|p| p == SEAM), "half-way: {:?}", staged(&s));
+
+    let s = scratch("our-seam-personal");
+    published(&s, "1.2.3");
+    ignoring(&s, "*.knobs\n");
+    ran(&s, &["--init", "--personal"]);
+    std::fs::write(s.repo.join(".git").join("info").join("exclude"), "").expect("the exclude file");
+    ran(&s, &["--init", "--no-commit"]);
+    assert!(staged(&s).iter().any(|p| p == SEAM), "personal: {:?}", staged(&s));
+}
+
+// spec: installer/SPEC.md §Placement — the note names the file, each knob it sets and each line of
+// yours that line replaces, on a first install and where `--force` takes the seam back
+#[test]
+fn a_replaced_knob_value_is_named_with_the_line_it_held() {
+    const YOURS: &str = "GATE_SDK_UPDATE_UPSTREAM = mine/fork";
+    let s = seam_holding("replaced", "", &format!("{}\n", YOURS));
+    published(&s, "1.2.3");
+    git(&s, &["add", "."]);
+    git(&s, &["commit", "-q", "-m", "ours"]);
+    let says = |out: &str| {
+        let note = out.split_once(&format!("\n{} ", SEAM)).expect("the note").1.split("\n\n").next().expect("a paragraph").to_string();
+        assert!(note.contains("  set:  GATE_SDK_UPDATE_UPSTREAM = https://github.com/o/r.git"), "{}", out);
+        assert!(note.contains(&format!("  replaced: {}", YOURS)), "{}", out);
+    };
+    says(&ran(&s, &["--init"]));
+    assert!(!ran(&s, &["--init"]).contains("replaced:"), "a run that replaced nothing said it did");
+    std::fs::write(s.repo.join(SEAM), seam(&s).replace("GATE_SDK_UPDATE_UPSTREAM = https://github.com/o/r.git", YOURS)).expect("your edit");
+    git(&s, &["commit", "-qam", "ours again"]);
+    assert!(!ran(&s, &["--init"]).contains("replaced:"), "a kept file was reported replaced");
+    assert!(seam(&s).contains(YOURS), "{}", seam(&s));
+    says(&ran(&s, &["--init", "--force"]));
+}
+
+// spec: gate-sdk/SPEC.md §The knob file — the reader drops a leading byte-order mark, so the line
+// after it is the knob init sets, and the file keeps the mark and its line ends
+#[test]
+fn a_marked_crlf_knob_file_takes_our_knobs_once() {
+    let s = seam_holding("marked", "", "\u{feff}GATE_SDK_UPDATE_UPSTREAM = mine/fork\r\n# ours\r\n");
+    published(&s, "1.2.3");
+    git(&s, &["add", "."]);
+    git(&s, &["commit", "-q", "-m", "ours"]);
+    let out = ran(&s, &["--init"]);
+    let text = seam(&s);
+    assert!(text.starts_with("\u{feff}# ours\r\n"), "{:?}", text);
+    assert_eq!(text.matches("GATE_SDK_UPDATE_UPSTREAM").count(), 1, "{:?}", text);
+    assert_eq!(text.matches('\n').count(), text.matches("\r\n").count(), "{:?}", text);
+    assert!(out.contains("  replaced: GATE_SDK_UPDATE_UPSTREAM = mine/fork"), "{}", out);
+}
+
+// spec: installer/SPEC.md §init — the tool floor is read over the payload, so a knob file an uninstall
+// kept, naming kit directories now gone, refuses nothing
+#[test]
+fn an_init_after_an_uninstall_that_kept_the_knob_file_lands() {
+    let s = scratch("kept-seam");
+    let pkg = s.dir.join("pkg");
+    std::fs::create_dir_all(pkg.join("payload").join("canon-kit")).expect("a second kit");
+    std::fs::write(pkg.join("payload").join("canon-kit").join("c.txt"), "c\n").expect("its file");
+    std::fs::write(pkg.join("profiles.list"), "starter\ta-kit\nstarter\tcanon-kit\n").expect("profiles.list");
+    ran(&s, &["--init"]);
+    std::fs::write(s.repo.join(SEAM), format!("{}# mine\n", seam(&s))).expect("your line");
+    git(&s, &["commit", "-qam", "a line of ours"]);
+    let out = ran(&s, &["--uninstall"]);
+    assert!(s.repo.join(SEAM).is_file() && !s.repo.join("a-kit").exists(), "{}", out);
+    ran(&s, &["--init"]);
+    assert!(s.repo.join("a-kit").join("x.txt").is_file() && seam(&s).contains("# mine\n"), "{}", seam(&s));
+}
+
+// spec: installer/SPEC.md §Payload recipes — a registry of yours keeps the dropped gate, so the report
+// names the line that still starts it
+#[test]
+fn a_gate_dropped_from_a_registry_of_yours_is_named_with_its_line() {
+    let s = scratch("kept-drop");
+    kit_file(&s, "checks/check-fresh.gate", "# graph: couples=* dir=one valve=none tier=precommit\n# gate: check-fresh\n");
+    std::fs::create_dir_all(s.repo.join("scripts")).expect("the gates directory");
+    std::fs::write(s.repo.join("scripts").join("gates.list"), "# ours\ncheck-gate-substrate-parity\ncheck-fresh\n").expect("your registry");
+    git(&s, &["add", "."]);
+    git(&s, &["commit", "-q", "-m", "ours"]);
+    let out = ran(&s, &["--init", "--without-gate", "check-fresh"]);
+    assert!(out.contains("  drop: check-fresh — it still runs until you delete its line, scripts/gates.list:3\n"), "{}", out);
+}
+
+// spec: installer/SPEC.md §init — the recorded hash of a page this run regenerated to the bytes the
+// tree held is no change: nothing is written and no commit is made
+#[test]
+fn a_regenerated_page_alone_makes_no_commit() {
+    let s = installed("page-rehash");
+    let gate = "#!/bin/sh\n# graph: couples=* dir=one valve=none tier=precommit\nexit 0\n";
+    std::fs::write(s.repo.join("scripts").join("check-ours.sh"), gate).expect("your gate");
+    let list = s.repo.join("scripts").join("gates.list");
+    let text = std::fs::read_to_string(&list).expect("the registry");
+    std::fs::write(&list, format!("{}check-ours\n", text)).expect("your registry");
+    let bin = s.repo.join("scripts").join(s.bin.file_name().expect("a binary name"));
+    let (code, page, err) = verb(&s, &bin, &["--emit", "graph"]);
+    assert_eq!(code, Some(0), "{}", err);
+    let at = s.repo.join("scripts").join("CHECK-GRAPH.html");
+    assert_ne!(std::fs::read_to_string(&at).expect("the page"), page, "the page did not move");
+    std::fs::write(&at, page).expect("the regenerated page");
+    git(&s, &["add", "."]);
+    git(&s, &["commit", "-qm", "ours"]);
+    let (head, before) = (git(&s, &["rev-parse", "HEAD"]), std::fs::read(s.repo.join("checkwright.lock")).expect("the manifest"));
+    let out = ran(&s, &["--init"]);
+    assert_eq!(git(&s, &["rev-parse", "HEAD"]), head, "{}", out);
+    assert_eq!(git(&s, &["status", "--porcelain"]), "", "{}", out);
+    assert!(std::fs::read(s.repo.join("checkwright.lock")).expect("the manifest") == before, "the manifest was rewritten");
+}
+
+// spec: installer/SPEC.md §The manifest — merge markers in the manifest are named as what they are, by
+// every verb that reads it, and nothing is written
+#[test]
+fn a_manifest_that_is_not_json_is_called_that_by_every_verb() {
+    let s = installed("not-json");
+    let lock = s.repo.join("checkwright.lock");
+    let text = std::fs::read_to_string(&lock).expect("the manifest");
+    std::fs::write(&lock, format!("<<<<<<< ours\n{}=======\n>>>>>>> theirs\n", text)).expect("a conflicted manifest");
+    git(&s, &["commit", "-qam", "a bad merge"]);
+    let head = git(&s, &["rev-parse", "HEAD"]);
+    for (args, want) in [(&["--init"][..], 3), (&["--init", "--doctrine-only"], 3), (&["--update"], 3), (&["--uninstall"], 3), (&["--diff"], 3), (&["--doctor"], 3), (&["--prove"], 2)] {
+        let (code, out, err) = verb(&s, &s.bin, args);
+        assert_eq!(code, Some(want), "{:?}: {}{}", args, out, err);
+        assert!(err.contains("checkwright.lock") && err.contains(" is not JSON"), "{:?}: {}", args, err);
+        assert!(err.contains("git") && !err.contains("Upgrade the installer"), "{:?}: {}", args, err);
+    }
+    assert_eq!(git(&s, &["rev-parse", "HEAD"]), head);
+    assert_eq!(git(&s, &["status", "--porcelain"]), "");
+    git(&s, &["checkout", "-q", "HEAD~1", "--", "checkwright.lock"]);
+    git(&s, &["commit", "-q", "-m", "restored"]);
+    ran(&s, &["--init"]);
+}
+
+// spec: installer/SPEC.md §init — a directory at a path the run writes refuses before the first write,
+// with or without `--force`
+#[test]
+fn a_directory_at_a_path_init_writes_refuses_before_the_first_write() {
+    for (case, at) in [("kit", "a-kit/x.txt"), ("registry", "scripts/gates.list"), ("page", "scripts/CHECK-GRAPH.html"), ("lock", "checkwright.lock")] {
+        let s = scratch(&format!("directory-{}", case));
+        std::fs::create_dir_all(s.repo.join(at)).expect("your directory");
+        std::fs::write(s.repo.join(at).join("mine.txt"), "mine\n").expect("your file");
+        git(&s, &["add", "."]);
+        git(&s, &["commit", "-q", "-m", "ours"]);
+        git(&s, &["status"]);
+        let before = whole_tree(&s);
+        for args in [&["--init", "--dry-run"][..], &["--init"], &["--init", "--force"]] {
+            let (code, out, err) = verb(&s, &s.bin, args);
+            assert_eq!(code, Some(2), "{} {:?}: {}{}", case, args, out, err);
+            assert!(err.contains(&format!("\n  {}\n", at)) && err.contains("nothing was written"), "{}", err);
+            assert!(whole_tree(&s) == before, "{}: the refused {:?} changed the clone", case, args);
+        }
+    }
 }
 
 // spec: installer/SPEC.md §init — a registry of yours that an update declares new members in, the same

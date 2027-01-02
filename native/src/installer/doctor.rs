@@ -2,7 +2,6 @@
 // CI step can gate on the verdict without parsing a report. The roster is the crate's own
 // (context-kit/SPEC.md §bin/env-probe), because at init time nothing is vendored in the tree yet.
 use super::lock;
-use crate::exit;
 use crate::toolfloor::{self, Owing, Selection, Verdict as Floor};
 use crate::{proc, programs, sha256};
 use std::fmt::Write as _;
@@ -494,19 +493,15 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
             lock::FILE
         );
     } else {
-        let manifest = lock::Manifest::read(&lock_path).filter(lock::Manifest::schema_ok);
-        let Some(manifest) = manifest else {
-            let _ = writeln!(
-                err,
-                "checkwright doctor: {} carries a schema this build does not know.",
-                lock_path.display()
-            );
-            err.push_str("  help: this manifest was written by a different Checkwright release. Upgrade the installer rather than letting it guess at a shape it was not built for.\n");
-            return Report {
-                out,
-                err,
-                code: exit::INPUT,
-            };
+        let manifest = match lock::Manifest::held(&lock_path) {
+            Ok(m) => m,
+            Err(r) => {
+                let _ = writeln!(err, "checkwright doctor: {}.", r.message);
+                if !r.help.is_empty() {
+                    let _ = writeln!(err, "  help: {}", r.help);
+                }
+                return Report { out, err, code: r.code };
+            }
         };
         let version = manifest.field("version");
         // spec: installer/SPEC.md §doctor — a manifest carrying `files` and no `version` is a
@@ -705,6 +700,7 @@ pub fn run(args: &[String]) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::exit;
 
     // spec: installer/SPEC.md §doctor — every arm of the closed verdict set renders, and only the
     // clean arm leaves the verdict alone.

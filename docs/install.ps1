@@ -77,7 +77,7 @@ function Install-Checkwright {
                 $ghOut = & $gh.Source attestation verify (Join-Path $dir $tgz) --repo checkwright/checkwright --signer-workflow checkwright/checkwright/.github/workflows/publish.yml --source-ref "refs/tags/v$version" 2>&1
                 if ($LASTEXITCODE -ne 0) {
                     $ghOut | ForEach-Object { [Console]::Error.WriteLine("$_") }
-                    throw "checkwright install: verify failed: $tgz carries no build attestation from checkwright/checkwright's publish workflow"
+                    throw "checkwright install: verify failed: gh could not verify the build attestation of $tgz; its own message is above"
                 }
                 [Console]::Error.WriteLine('checkwright install: build attestation verified')
             }

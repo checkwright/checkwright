@@ -41,15 +41,7 @@ fn compare() -> Result<i32, Refusal> {
             exit::REFUSED,
         ));
     }
-    let manifest = lock::Manifest::read(&path)
-        .filter(lock::Manifest::schema_ok)
-        .ok_or_else(|| {
-            refuse(
-                format!("{} carries a schema this build does not know", lock::FILE),
-                "this manifest was written by a different Checkwright release. Upgrade the installer rather than letting it guess at a shape it was not built for.",
-                exit::INPUT,
-            )
-        })?;
+    let manifest = lock::Manifest::held(&path)?;
 
     // spec: installer/SPEC.md §diff — a recorded path already off the tree is reported apart from
     // one whose content differs: the roster's exit rule means the next init silently drops a missing

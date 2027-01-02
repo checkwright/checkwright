@@ -224,11 +224,11 @@ pub fn missing(kept: &str, wanted: &[String]) -> Vec<String> {
         .collect()
 }
 
-pub fn still_registered(kept_registry: &str, dropped: &BTreeSet<String>) -> Vec<String> {
-    crate::registry::members(kept_registry)
+pub fn drop_lines(kept_registry: &str, dropped: &BTreeSet<String>, list: &str) -> Vec<String> {
+    crate::registry::member_lines(kept_registry)
         .into_iter()
-        .map(|m| m.trim().to_string())
-        .filter(|m| dropped.contains(m))
+        .filter(|(_, m)| dropped.contains(m.trim()))
+        .map(|(n, m)| format!("{} — it still runs until you delete its line, {}:{}", m.trim(), list, n))
         .collect()
 }
 
@@ -480,8 +480,9 @@ mod tests {
         assert!(missing("X[] = a\n  Y = b\n", &wanted).is_empty());
         let stem = format!("{}-dropped", "check");
         let dropped: BTreeSet<String> = [stem.clone()].into_iter().collect();
-        assert_eq!(still_registered(&format!("# h\n{}\n", stem), &dropped), vec![stem.clone()]);
-        assert!(still_registered("# h\n", &dropped).is_empty());
+        let named = format!("{} — it still runs until you delete its line, l:2", stem);
+        assert_eq!(drop_lines(&format!("# h\n{}\n", stem), &dropped, "l"), vec![named]);
+        assert!(drop_lines("# h\n", &dropped, "l").is_empty());
         assert_eq!(drop_gates(&format!("# {}\n{}\nkeep\n", stem, stem), &dropped), format!("# {}\nkeep\n", stem));
     }
 
@@ -494,7 +495,7 @@ mod tests {
         assert_eq!(retired("# h\na\nb\n", "a\nb\n", "a\n", &none), vec!["b".to_string()]);
         let dropped: BTreeSet<String> = ["b".to_string()].into_iter().collect();
         assert!(retired("a\nb\n", "a\nb\n", "a\n", &dropped).is_empty());
-        assert_eq!(still_registered("a\nb\n", &dropped), vec!["b".to_string()]);
+        assert_eq!(drop_lines("a\nb\n", &dropped, "l"), vec!["b — it still runs until you delete its line, l:2".to_string()]);
         assert!(retired("a\nmine\n", "a\n", "a\n", &none).is_empty());
         assert!(retired("a\nb\n", "", "", &none).is_empty());
     }
