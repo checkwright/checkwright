@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: gate-sdk/SPEC.md §lib/gate.sh — the vendored set over one repository `init` would leave: the files `checkwright.lock` records under a recorded kit, and the placed binary, are judged by no content check, and every other file is; a lock that is absent or at another schema vendors nothing; the readers of a path the project wrote still reach a vendored file; `--diff` still names an edited one
+# spec: gate-sdk/SPEC.md §lib/gate.sh — the vendored set over one repository `init` would leave: the files `checkwright.lock` records under a recorded kit, and the placed binary, are judged by no content check while they match their rows, and every other file is; a lock that is absent or at another schema vendors nothing; the readers of a path the project wrote still reach a vendored file; `--diff` still names an edited one
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -80,8 +80,30 @@ chmod +x "$SANDBOX/host/pwsh"
 lock 'checkwright-lock v1' AGENTS.md "${vendored[@]}" alpha-kit/bin/linted.ps1
 with+=(GATE_SDK_POWERSHELL=pwsh "PATH=$SANDBOX/host:$PATH")
 judge check-psscriptanalyzer; expect vendored-powershell 0 'PSSCRIPTANALYZER: clean (not applicable: every script here is vendored)' "$rc" "$out"
+printf 'Write-Host bye\n' >"$repo/alpha-kit/bin/linted.ps1"
+judge check-psscriptanalyzer; expect edited-powershell 3 'the check could not run' "$rc" "$out"
 with=("${with[0]}")
 rm "$repo/alpha-kit/bin/linted.ps1"
+lock 'checkwright-lock v1' AGENTS.md "${vendored[@]}"
+
+# --- an edited file, and one whose row cannot be compared, is the project's; the binary is left out by name.
+judged() {
+    judge check-tree-terms; expect "$1-terms" 1 'alpha-kit/docs/guide.md' "$rc" "$out"
+    judge check-pipe-membership; expect "$1-pipes" 1 'alpha-kit/bin/piped.sh' "$rc" "$out"
+    judge check-pipe-membership; expect "$1-suite" 1 'alpha-kit/gate-tests/piped.test.sh' "$rc" "$out"
+    judge check-shellcheck; expect "$1-scripts" 1 'alpha-kit/bin/linted.sh' "$rc" "$out"
+}
+printf 'more\n' >>"$repo/tools/checkwright-gates"
+judge check-tree-terms; expect edited-binary 0 'clean' "$rc" "$out"
+cp -R "$repo/alpha-kit" "$SANDBOX/placed"
+for f in "${vendored[@]:0:4}"; do printf '\n' >>"$repo/$f"; done
+judged edited
+rm -r "$repo/alpha-kit"
+mv "$SANDBOX/placed" "$repo/alpha-kit"
+judge check-tree-terms; expect put-back 0 'clean' "$rc" "$out"
+sed 's/^\(    "[^"]*": \)"[0-9a-f]*"/\1""/' "$repo/checkwright.lock" >"$SANDBOX/rows"
+cp "$SANDBOX/rows" "$repo/checkwright.lock"
+judged no-row
 lock 'checkwright-lock v1' AGENTS.md "${vendored[@]}"
 
 # --- a recorded file the user owns, and a kit-directory file the record lacks, are the project's.
@@ -95,6 +117,7 @@ rm "$repo/alpha-kit/docs/mine.md"
 # --- a path the project wrote may name a vendored file.
 printf '#!/usr/bin/env bash\necho listed\n' >"$repo/list.sh"
 printf '<!-- kit:begin -->\nlisted\n<!-- kit:end -->\n' >"$repo/alpha-kit/docs/block.md"
+printf '#!/usr/bin/env bash\n# a comment no tier admits\n' >"$repo/alpha-kit/bin/linted.sh"
 lock 'checkwright-lock v1' AGENTS.md "${vendored[@]}" alpha-kit/docs/block.md
 printf '%s\n' 'GATE_SDK_MARKED_BLOCKS[] = docs.md kit alpha-kit/docs/guide.md bash list.sh' \
     'GATE_SDK_MEMBER_CMD[] = true' 'GATE_SDK_MEMBER_GLOB[] = alpha-kit/docs/*.md' >"$repo/scripts/gate-sdk-config.knobs"
@@ -107,27 +130,21 @@ judge check-member-command; expect member-glob 0 'MEMBER-COMMAND: clean (2 membe
 CHECKS="$HERE/guard-kit/checks"; with+=(GUARD_KIT_KNOB_FILE=scripts/guard-config.knobs)
 judge check-door-binding; expect door-root 0 'DOOR-BINDING: clean' "$rc" "$out"
 CHECKS="$HERE/canon-kit/checks"; with+=(CANON_KIT_KNOB_FILE=scripts/canon-config.knobs CANON_KIT_SCAN_KIT_ROOTS=1)
-printf '#!/usr/bin/env bash\n# a comment no tier admits\n' >"$repo/alpha-kit/bin/linted.sh"
 judge check-comment-tier; expect comment-surface 1 'alpha-kit/bin/linted.sh' "$rc" "$out"
 CHECKS="$HERE/gate-sdk/checks"; with=("${with[0]}")
 
-# --- the edited copy is still the install's to report.
+# --- an edited copy is still the install's to report.
+printf '%s\n' "$unquoted" >"$repo/alpha-kit/bin/linted.sh"
 out="$( cd "$repo" && gate_arm_run --diff 2>&1 )"; rc=$?
 expect diff-edited 1 'alpha-kit/bin/linted.sh' "$rc" "$out"
-printf '%s\n' "$unquoted" >"$repo/alpha-kit/bin/linted.sh"
 
 # --- a lock this binary cannot read vendors nothing.
-cases() {
-    judge check-tree-terms; expect "$1-terms" 1 'alpha-kit/docs/guide.md' "$rc" "$out"
-    judge check-tree-terms; expect "$1-binary" 1 'tools/checkwright-gates' "$rc" "$out"
-    judge check-pipe-membership; expect "$1-pipes" 1 'alpha-kit/bin/piped.sh' "$rc" "$out"
-    judge check-pipe-membership; expect "$1-suite" 1 'alpha-kit/gate-tests/piped.test.sh' "$rc" "$out"
-    judge check-shellcheck; expect "$1-scripts" 1 'alpha-kit/bin/linted.sh' "$rc" "$out"
-}
 lock 'checkwright-lock v0' AGENTS.md "${vendored[@]}"
-cases schema
+judged schema
+judge check-tree-terms; expect schema-binary 1 'tools/checkwright-gates' "$rc" "$out"
 rm "$repo/checkwright.lock"
-cases no-lock
+judged no-lock
+judge check-tree-terms; expect no-lock-binary 1 'tools/checkwright-gates' "$rc" "$out"
 
 # --- a set with no script before the drop is a derivation that selected nothing.
 lock 'checkwright-lock v1' AGENTS.md

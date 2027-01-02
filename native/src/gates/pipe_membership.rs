@@ -94,8 +94,7 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
     if walk::toplevel_opt().map_err(Fault::tool)?.is_none() {
         return Err(Fault::refused("not a git repository — the tracked shell corpus cannot be resolved"));
     }
-    let shell = walk::tracked_shell_tree().map_err(Fault::tool)?;
-    let suites = walk::tracked_suites().map_err(Fault::tool)?;
+    let (shell, suites) = walk::tracked_shell_and_suites().map_err(Fault::tool)?;
     let mut t = Tally { in_scope: 0, readers: 0 };
     let mut findings: Vec<String> = Vec::new();
     let mut unparsed: Vec<String> = Vec::new();

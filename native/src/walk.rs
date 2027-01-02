@@ -2,9 +2,10 @@
 // one prune set both substrates read
 use crate::programs;
 use std::borrow::Cow;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
 use std::time::Instant;
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — the path prune's knob, the one spelling every
@@ -40,25 +41,47 @@ pub fn prune_from(read: impl Fn(&str) -> Result<String, String>, top: &str) -> R
     let mut names = words_with(PRUNE_DIRS_KNOB, &read)?;
     names.extend(words_with(PRUNE_EXTRA_DIRS_KNOB, &read)?);
     let prune = Prune::rooted(top, names, &words_with(PRUNE_PATHS_KNOB, &read)?)?;
-    Ok(Prune { vendored: vendored_in(top), ..prune })
+    Ok(Prune { vendored: Vendored::recorded(top), ..prune })
 }
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — what `init` placed in the tree at `root`: each recorded path
-// under a recorded kit, and the gate binary by its file name; a lock this build cannot read vendors
-// nothing
-fn vendored_in(root: &str) -> HashSet<String> {
-    use crate::installer::lock;
-    let Some(m) = lock::Manifest::read(&lock::path(Path::new(root))).filter(lock::Manifest::schema_ok) else {
-        return HashSet::new();
-    };
-    let kits = m.field("kits");
-    let placed = |p: &str| {
-        let kit = p.split_once('/').map(|(dir, _)| dir);
-        let base = p.rsplit('/').next().unwrap_or(p);
-        kits.split_whitespace().any(|k| Some(k) == kit)
-            || base.strip_suffix(".exe").unwrap_or(base) == crate::provenance::TOOL_NAME
-    };
-    m.files().into_iter().map(|(p, _)| p).filter(|p| placed(p)).collect()
+// under a recorded kit at its row's hash, and the gate binary by its file name, at none; a lock this
+// build cannot read vendors nothing. The files are hashed in one batch when a listing first asks
+#[derive(Clone, Debug, Default)]
+struct Vendored {
+    rows: HashMap<String, Option<String>>,
+    unedited: Arc<OnceLock<HashSet<String>>>,
+}
+
+impl Vendored {
+    fn recorded(root: &str) -> Vendored {
+        use crate::installer::lock;
+        let Some(m) = lock::Manifest::read(&lock::path(Path::new(root))).filter(lock::Manifest::schema_ok) else {
+            return Vendored::default();
+        };
+        let kits = m.field("kits");
+        let placed = |(p, row): (String, String)| {
+            let base = p.rsplit('/').next().unwrap_or(&p);
+            if base.strip_suffix(".exe").unwrap_or(base) == crate::provenance::TOOL_NAME {
+                return Some((p, None));
+            }
+            let kit = p.split_once('/').is_some_and(|(dir, _)| kits.split_whitespace().any(|k| k == dir));
+            (kit && !row.is_empty()).then_some((p, Some(row)))
+        };
+        Vendored { rows: m.files().into_iter().filter_map(placed).collect(), ..Vendored::default() }
+    }
+
+    fn holds(&self, root: &str, p: &str) -> bool {
+        self.rows.get(p).is_some_and(|row| row.is_none() || self.unedited.get_or_init(|| self.matching(root)).contains(p))
+    }
+
+    fn matching(&self, root: &str) -> HashSet<String> {
+        let at = |p: &String| Path::new(root).join(p);
+        let rows: Vec<_> = self.rows.iter().filter_map(|(p, row)| row.as_ref().map(|r| (p, r))).filter(|(p, _)| at(p).is_file()).collect();
+        let files: Vec<PathBuf> = rows.iter().map(|(p, _)| at(p)).collect();
+        let now = crate::installer::lock::hash_all(&files);
+        rows.into_iter().zip(now).filter(|((_, row), now)| *row == now).map(|((p, _), _)| p.clone()).collect()
+    }
 }
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the crate's prune: names matched as basenames, paths
@@ -69,7 +92,7 @@ pub struct Prune {
     names: Vec<String>,
     root: String,
     paths: Vec<String>,
-    vendored: HashSet<String>,
+    vendored: Vendored,
 }
 
 impl Prune {
@@ -92,7 +115,7 @@ impl Prune {
     // spec: gate-sdk/SPEC.md §lib/gate.sh — the prune for a reader matching a path the project wrote,
     // which may name a vendored file
     pub fn without_vendored(self) -> Prune {
-        Prune { vendored: HashSet::new(), ..self }
+        Prune { vendored: Vendored::default(), ..self }
     }
 
     // spec: gate-sdk/SPEC.md §check-reads-couples — the half the shell adapters read
@@ -118,9 +141,9 @@ impl Prune {
     // spec: gate-sdk/SPEC.md §lib/gate.sh — whether `init` placed the file `p` names from the prune's
     // root, asked alone by a gate whose globbed targets reach no listing filter
     pub fn vendored(&self, p: &str) -> bool {
-        !self.vendored.is_empty()
+        !self.vendored.rows.is_empty()
             && rel_under(&self.root, &abs_against(&self.root, p))
-                .is_some_and(|r| self.vendored.contains(r.trim_start_matches(SEPS)))
+                .is_some_and(|r| self.vendored.holds(&self.root, r.trim_start_matches(SEPS)))
     }
 
     // spec: gate-sdk/SPEC.md §lib/gate.sh — the path parts for a path read from the prune's root
@@ -136,7 +159,7 @@ impl Prune {
     // that root first
     pub fn pruned_under(&self, root: &str, p: &str) -> bool {
         path_pruned_names(p, &self.names)
-            || (!(self.paths.is_empty() && self.vendored.is_empty())
+            || (!(self.paths.is_empty() && self.vendored.rows.is_empty())
                 && self.path(&abs_against(&abs_against(&self.root, root), p)))
     }
 }
@@ -210,25 +233,27 @@ pub fn shipped_line(test_from: Option<usize>, line: usize) -> bool {
 // rule: tracked `*.sh`, minus the `*.test.sh` suffix, minus `path_pruned` above. A tree with no
 // tracked set yields none, on `authoring_tree`'s own degrade; an unresolved knob still fails closed
 pub fn tracked_shell_tree() -> Result<Vec<String>, String> {
-    let prune = prune_dirs()?;
+    shell_outside(&prune_dirs()?)
+}
+
+fn shell_outside(prune: &Prune) -> Result<Vec<String>, String> {
     Ok(tracked_matching("*.sh")?
         .into_iter()
-        .filter(|l| !l.ends_with(".test.sh") && !path_pruned(l, &prune))
+        .filter(|l| !l.ends_with(".test.sh") && !path_pruned(l, prune))
         .collect())
 }
 
 // spec: gate-sdk/SPEC.md §check-pipe-membership — the tracked unit-test suites: a `*.test.sh` whose
 // parent directory is a kit's `gate-tests` or the resolved `GATE_SDK_TESTS_DIR`, whose path
-// above it is unpruned and which is not vendored, on the same degrade
-pub fn tracked_suites() -> Result<Vec<String>, String> {
+// above it is unpruned and which is not vendored, on the same degrade, beside the files above
+pub fn tracked_shell_and_suites() -> Result<(Vec<String>, Vec<String>), String> {
     let prune = prune_dirs()?;
     let tests_dir = knob_scalar("GATE_SDK_TESTS_DIR")?;
     let tests_dir = tests_dir.trim_end_matches('/');
     let tests_dir = tests_dir.strip_prefix("./").unwrap_or(tests_dir);
-    Ok(tracked_matching("*.test.sh")?
-        .into_iter()
-        .filter(|l| is_suite(l, &prune, tests_dir))
-        .collect())
+    let mut suites = tracked_matching("*.test.sh")?;
+    suites.retain(|l| is_suite(l, &prune, tests_dir));
+    Ok((shell_outside(&prune)?, suites))
 }
 
 fn is_suite(p: &str, prune: &Prune, tests_dir: &str) -> bool {
@@ -4209,7 +4234,8 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §lib/gate.sh — the vendored set is the lock's files under a recorded kit
-    // and the gate binary under either spelling; a lock with any fault vendors nothing
+    // that still match their rows, and the gate binary under either spelling; a lock with any fault
+    // vendors nothing
     #[test]
     fn the_vendored_set_is_what_the_lock_records_under_a_kit_and_the_binary() {
         let _knobs = crate::knobenv::lock();
@@ -4220,7 +4246,16 @@ mod tests {
         let lock = crate::installer::lock::path(&base);
         let compose = || prune_from(|_| Ok(String::new()), &top).expect("composes");
         let mut emit = crate::installer::lock::Emit::new().ident("kits", "alpha beta");
-        for p in ["alpha/a.sh", "beta/gate-tests/b.test.sh", "out/checkwright-gates", "out/checkwright-gates.exe", "AGENTS.md", "scripts/gates.list", "alphabet/c.sh", "alpha"] {
+        for p in ["alpha/a.sh", "beta/gate-tests/b.test.sh", "AGENTS.md", "scripts/gates.list", "alphabet/c.sh", "alpha/edited.sh", "alpha/no-row.sh", "alpha/gone.sh"] {
+            let at = base.join(p);
+            fs::create_dir_all(at.parent().expect("a parent")).expect("scratch");
+            fs::write(&at, p).expect("write");
+            let row = if p == "alpha/no-row.sh" { String::new() } else { crate::installer::lock::hash(&at).expect("hashes") };
+            emit = emit.file(p, &row);
+        }
+        fs::write(base.join("alpha/edited.sh"), "mine").expect("write");
+        fs::remove_file(base.join("alpha/gone.sh")).expect("remove");
+        for p in ["out/checkwright-gates", "out/checkwright-gates.exe", "alpha"] {
             emit = emit.file(p, "0");
         }
         let good = emit.render();
@@ -4233,19 +4268,19 @@ mod tests {
         }
         fs::remove_file(&lock).expect("remove");
         faults.push(compose());
-        let _ = fs::remove_dir_all(&base);
         let abs = format!("{}/alpha/a.sh", top);
         for p in ["alpha/a.sh", "./alpha/a.sh", abs.as_str(), "beta/gate-tests/b.test.sh", "out/checkwright-gates", "out/checkwright-gates.exe"] {
             assert!(prune.vendored(p) && path_pruned(p, &prune), "{}", p);
             assert!(!path_pruned(p, &prune.clone().without_vendored()) && !path_pruned(p, &prune.names_only()), "{}", p);
             assert!(faults.iter().all(|f| !path_pruned(p, f)), "{}", p);
         }
-        for p in ["AGENTS.md", "scripts/gates.list", "alphabet/c.sh", "alpha", "alpha/mine.sh", "src/alpha/a.sh"] {
+        for p in ["AGENTS.md", "scripts/gates.list", "alphabet/c.sh", "alpha", "alpha/mine.sh", "src/alpha/a.sh", "alpha/edited.sh", "alpha/no-row.sh", "alpha/gone.sh"] {
             assert!(!prune.vendored(p) && !path_pruned(p, &prune), "{}", p);
         }
         assert!(prune.pruned_under("alpha", "a.sh") && !prune.pruned_under("src", "alpha/a.sh"));
         assert!(!is_suite("beta/gate-tests/b.test.sh", &prune, "scripts/gate-tests"));
         assert!(is_suite("beta/gate-tests/mine.test.sh", &prune, "scripts/gate-tests"));
+        let _ = fs::remove_dir_all(&base);
     }
 
     // spec: gate-sdk/SPEC.md §lib/gate.sh — a descent never asks for the vendored set
@@ -4256,13 +4291,14 @@ mod tests {
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("alpha")).expect("scratch");
         fs::write(base.join("alpha/a.md"), "x").expect("write");
-        let text = crate::installer::lock::Emit::new().ident("kits", "alpha").file("alpha/a.md", "0").render();
+        let row = crate::installer::lock::hash(&base.join("alpha/a.md")).expect("hashes");
+        let text = crate::installer::lock::Emit::new().ident("kits", "alpha").file("alpha/a.md", &row).render();
         fs::write(crate::installer::lock::path(&base), text).expect("write");
         let prune = prune_from(|_| Ok(String::new()), &base.display().to_string()).expect("composes");
         let (walked, starred) =
             (find_matching(&base, &prune, &["*.md".to_string()]), glob_files_pruned(&base, &["**/*.md".to_string()], &prune));
-        let _ = fs::remove_dir_all(&base);
         assert!(prune.vendored("alpha/a.md"));
+        let _ = fs::remove_dir_all(&base);
         assert_eq!(walked.expect("walks").len(), 1);
         assert_eq!(starred.expect("globs").len(), 1);
     }
