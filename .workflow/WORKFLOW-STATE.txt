@@ -9,3 +9,4 @@ faults-before-release build a9d3eda1 2027-01-01 2bc0cd4a9
 faults-before-release build adceb61b 2027-01-01 1891c277d
 faults-before-release build afe6043a 2027-01-01 f09afcbb9
 faults-before-release validate a61238be 2027-01-02 35e84dfb0
+faults-before-release close a28c10a0 2027-01-02 9462bd040
