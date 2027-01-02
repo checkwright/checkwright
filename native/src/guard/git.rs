@@ -336,12 +336,13 @@ pub fn uncommitted(dir: &str) -> Option<Vec<String>> {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — whether a branch, a stash or the head holds a commit no
-// remote-tracking ref reaches
+// remote-tracking ref reaches. The bracket is for git, which reads a pattern without one as a directory
 pub fn unpushed(dir: &str) -> Option<bool> {
     let ask = |head: &[&str]| {
-        ask(dir, &[&["rev-list", "-n1", "--branches", "--glob=refs/stash"][..], head, &["--not", "--remotes"]].concat())
+        ask(dir, &[&["rev-list", "-n1", "--branches", "--glob=refs/stas[h]"][..], head, &["--not", "--remotes"]].concat())
     };
-    ask(&["HEAD"]).or_else(|| ask(&[])).map(|out| !out.trim().is_empty())
+    let last = || ask(&[&last_head(dir)?]);
+    ask(&["HEAD"]).or_else(last).or_else(|| ask(&[])).map(|out| !out.trim().is_empty())
 }
 
 #[cfg(test)]

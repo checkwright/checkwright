@@ -132,6 +132,32 @@ for call in 'git reset --hard' 'git rm -rf .' 'git switch -f main' 'git checkout
 done
 rm -rf "$tmp/linked"
 
+# another repository on a branch with no commit: the commit it was left from, each branch and the stash are
+# asked of the remote
+for lost in none log-main log-detached branch stash; do
+    for start in 'checkout -q --orphan' 'switch -q --orphan'; do
+        rm -rf "$tmp/other"
+        seed
+        gitc checkout -q -- a.md
+        git clone -q "$repo" "$tmp/other"
+        other() { git -C "$tmp/other" -c user.name=t -c user.email=t@example.invalid "$@"; }
+        [[ "$lost" != log-detached ]] || other checkout -q --detach
+        case "$lost" in
+            log-*) printf 'b\n' >"$tmp/other/b.md" && other add b.md && other commit -qm b ;;
+            branch) other branch -q kept "$(other commit-tree -p main -m kept 'main^{tree}')" ;;
+            stash) printf 'set aside\n' >"$tmp/other/a.md" && other stash push -q ;;
+        esac
+        # shellcheck disable=SC2086 # the option is part of the verb
+        other $start pages
+        [[ "$lost" != log-main ]] || other branch -q -D main
+        case "$lost" in
+            none) TMPDIR="$tmp/scratch" passed 'rm -rf ../other' ;;
+            *) TMPDIR="$tmp/scratch" refused 'rm -rf ../other' ;;
+        esac
+    done
+done
+rm -rf "$tmp/other"
+
 # no commit to hold it to: the last one is taken back, or its record is gone
 for undo in 'update-ref -d HEAD' 'checkout -q --orphan fresh'; do
     seed
