@@ -1033,11 +1033,15 @@ secret
         let tpl = Path::new(env!("CARGO_MANIFEST_DIR")).join("../gate-sdk/templates/msg-patterns.list");
         let text = std::fs::read_to_string(&tpl)
             .unwrap_or_else(|e| panic!("cannot read {}: {}", tpl.display(), e));
+        let off = |l: &str| l.strip_prefix('#').filter(|p| !p.is_empty() && !p.starts_with(' ')).map(str::to_string);
+        let live: Vec<&str> = text.lines().filter(|l| fresh::live_line(l)).collect();
+        assert_eq!(live, [r"claude\.com/claude-code", r"claude\.ai/"]);
         let res: Vec<crate::ere::Ere> = text
             .lines()
-            .filter(|l| fresh::live_line(l))
-            .map(|p| crate::ere::Ere::compile(p).expect("a shipped pattern failed to compile"))
+            .filter_map(|l| off(l).or_else(|| fresh::live_line(l).then(|| l.to_string())))
+            .map(|p| crate::ere::Ere::compile(&p).expect("a shipped pattern failed to compile"))
             .collect();
+        assert_eq!(res.len(), 5);
         let hit = |s: &str| res.iter().any(|r| r.is_match(s));
         // spec: gate-sdk/SPEC.md §check-tree-terms — the leaking shape is composed rather than
         // spelled: this module is tracked, and the same pattern set scans the tracked tree

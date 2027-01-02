@@ -38,6 +38,8 @@ fn release(s: &Scratch, version: &str, gates: &[&str]) {
         std::fs::write(checks.join(format!("{}.gate", g)), "# graph: couples=* dir=one valve=none tier=precommit\n# spec: a-kit/SPEC.md §x — a scratch gate\n")
             .expect("a descriptor");
     }
+    std::fs::write(checks.join("check-page.gate"), "# graph: couples=* dir=one valve=none tier=precommit\n# projection: knob:GATE_SDK_GRAPH_ARTIFACT\n# install: zero-config\n")
+        .expect("the page's reader");
 }
 
 fn scratch(case: &str) -> Scratch {

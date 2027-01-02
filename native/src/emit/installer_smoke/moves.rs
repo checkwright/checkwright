@@ -7,6 +7,7 @@ use super::consumer::{
 };
 use super::profiles::{commit_all, kit_roots, live_members, profile_kits, recorded};
 use super::{fail, lines, merged_in, say, Entry, Outcome, Run, Step};
+use crate::installer::recipe::page_read;
 use crate::spec::sorted_unique;
 use crate::{programs, walk};
 use std::path::Path;
@@ -144,14 +145,14 @@ pub(super) fn hooked_move(state: &mut Run) -> Step {
     Ok(())
 }
 
-// spec: installer/SPEC.md §What init seeds — the two surfaces init rewrites on every run, edited by
+// spec: installer/SPEC.md §What init seeds — the surface init rewrites on every run, at a pair of kits, edited by
 // the adopter and kept through a same-version re-run, then the protection branch over a tampered
 // gate binary
 pub(super) fn seam(state: &mut Run) -> Step {
     let sc = consumer(state, "seam")?;
     let said = init_ok(state, &sc, &["init", "--profile", PROFILE_DERIVED], "the seam arm's install failed")?;
     say(&format!("init: {}", first_starting(&said, "INIT:")));
-    let edited = [format!("{}/queue-config.knobs", GATES_DIR), format!("{}/msg-patterns.list", GATES_DIR)];
+    let edited = [format!("{}/queue-config.knobs", GATES_DIR), format!("{}/lifecycle-config.knobs", GATES_DIR)];
     let lock = Lock::of(&sc)?;
     let mut init_hash = Vec::new();
     let mut want = Vec::new();
@@ -430,6 +431,16 @@ pub(super) fn on_surface_members(state: &Run, kit: &str) -> Vec<String> {
         })
         .map(|n| n.rsplit_once('.').map_or(n.as_str(), |(s, _)| s).to_string())
         .collect()
+}
+
+// spec: installer/SPEC.md §The consumer smoke — the on-surface member whose `# projection:` line names
+// the graph page, read off the payload
+pub(super) fn page_gate(state: &Run, kits: &[String]) -> Result<(String, String), Outcome> {
+    let payload = format!("{}/payload", state.pkg_root);
+    kits.iter()
+        .flat_map(|k| on_surface_members(state, k).into_iter().map(move |g| (k.clone(), g)))
+        .find(|(k, g)| page_read(Path::new(&payload), std::slice::from_ref(k), std::slice::from_ref(g)))
+        .ok_or_else(|| fail("no kit of the profile ships an on-surface member that reads the coupling graph"))
 }
 
 fn on_surface(state: &Run, min_kits: &[String]) -> Option<(String, String)> {

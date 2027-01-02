@@ -1,7 +1,7 @@
 // spec: installer/SPEC.md §The consumer smoke — the upgrade family: two cross-version hops carrying a
 // relinquish and its re-add, the cross-version reversal over those hops, and the newer-verb reversal
 use super::consumer::{
-    append, consumer, entry_run, extract, failed, first_starting, git, hash_in, is_file, mkdir, out, porcelain,
+    append, consumer, copy_tree, entry_run, extract, failed, first_starting, git, hash_in, is_file, mkdir, out, porcelain,
     tree, write, Lock, GATES_DIR,
 };
 use super::profiles::{live_members, reversal};
@@ -162,7 +162,8 @@ pub(super) fn upgrade(state: &mut Run) -> Step {
     hop(state, &state.up, &state.up_version, "upgrade ", "upgrade")?;
     let c = consumer(state, "upgrade")?;
     let min = state.profile_min.clone();
-    let m = entry_run(&cw(state), &c, &["init", "--profile", &min], &[])?;
+    let (kit, graph) = super::moves::page_gate(state, &super::profiles::profile_kits(state, &min))?;
+    let m = entry_run(&cw(state), &c, &["init", "--profile", &min, "--with-gate", &graph], &[])?;
     if !m.succeeded() {
         return Err(failed(&m, "the upgrade arm's starting install failed"));
     }
@@ -293,6 +294,7 @@ pub(super) fn upgrade(state: &mut Run) -> Step {
         "upgrade: {} -> {}, profile re-read, {} preserved and reported, {} relinquished and still owned",
         state.version, state.up_version, EDITED, RELINQUISHED
     ));
+    left_by_default(state, &min, &kit, &graph, &page)?;
     state.up2_version = next_patch(&state.up_version);
     if !upgrades(&state.up_version, &state.up2_version) {
         return Err(fail(format!(
@@ -349,6 +351,41 @@ pub(super) fn upgrade(state: &mut Run) -> Step {
         "second upgrade: {} -> {}, {} still the adopter's and still reported, {} re-added and refused",
         state.up_version, state.up2_version, EDITED, RELINQUISHED
     ));
+    Ok(())
+}
+
+// spec: installer/SPEC.md §The consumer smoke — an install of a release that registered the page's gate
+// by default, carried to one that does not: the run names the gate and the page and drops its row
+fn left_by_default(state: &Run, min: &str, kit: &str, graph: &str, page: &str) -> Step {
+    let earlier = format!("{}/upgrade-left", state.scratch);
+    let package = format!("{}/package", earlier);
+    copy_tree(Path::new(&state.pkg_root), Path::new(&package))
+        .map_err(|e| fail(format!("could not copy the first package: {}", e)))?;
+    let decl = format!("{}/payload/{}/checks/{}.gate", package, kit, graph);
+    let text = std::fs::read_to_string(&decl).unwrap_or_default();
+    let earlier_text = text.replace("# install: on-surface", "# install: zero-config");
+    if earlier_text == text {
+        return Err(fail(format!("{} declares no on-surface disposition to turn back", decl)));
+    }
+    write(&decl, &earlier_text)?;
+    let c = consumer(state, "upgrade-left")?;
+    let m = entry_run(&bootstrap(&earlier), &c, &["init", "--profile", min], &[])?;
+    let registry = format!("{}/gates.list", GATES_DIR);
+    let registered = || live_members(&format!("{}/{}", c, registry)).iter().any(|g| g == graph);
+    if !m.succeeded() || !registered() || !Lock::of(&c)?.has_file(page) {
+        return Err(failed(&m, format!("the earlier release did not register {} and record {}", graph, page)));
+    }
+    let m = entry_run(&bootstrap(&state.up), &c, &["init"], &[])?;
+    let said = out(&m);
+    let gate_line = format!("init: {} left {} — this release does not register it by default; --with-gate {} keeps it.", graph, registry, graph);
+    let page_line = format!("init: {} — no registered check reads it and init no longer regenerates it; it can be deleted.", page);
+    if !m.succeeded() || [&gate_line, &page_line].iter().any(|w| !said.lines().any(|l| l == w.as_str())) {
+        return Err(failed(&m, format!("the upgrade did not say that {} left and that {} can be deleted", graph, page)));
+    }
+    if registered() || Lock::of(&c)?.has_file(page) || !is_file(&format!("{}/{}", c, page)) || !porcelain(&c)?.is_empty() {
+        return Err(failed(&m, format!("the upgrade kept {} registered or {} recorded, deleted the page, or left the worktree dirty", graph, page)));
+    }
+    say(&format!("upgrade: {} left the registry, named beside the page it drew, whose row is gone", graph));
     Ok(())
 }
 

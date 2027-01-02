@@ -2,7 +2,7 @@
 // installer keeps the registry and config files it wrote on its first install, has the gate-sdk seam
 // merged, and gives them up only to `--force`
 use super::consumer::{consumer, failed, find_line, hash_in, head, out, porcelain, seam_of, tree, write, Lock, GATES_DIR, PROFILE_DERIVED};
-use super::moves::on_surface_members;
+use super::moves::{on_surface_members, page_gate};
 use super::profiles::{commit_all, live_members};
 use super::{fail, say, Run, Step};
 use crate::toolfloor;
@@ -44,7 +44,8 @@ fn block<'a>(text: &'a str, heading: &str) -> Vec<&'a str> {
 pub(super) fn hand_vendored(state: &mut Run) -> Step {
     let profile = PROFILE_DERIVED;
     let reference = consumer(state, "hand-vendored-reference")?;
-    let m = state.verb(&reference, &["init", "--profile", profile])?;
+    let (_, graph) = page_gate(state, &super::profiles::profile_kits(state, profile))?;
+    let m = state.verb(&reference, &["init", "--profile", profile, "--with-gate", &graph])?;
     if !m.succeeded() {
         return Err(failed(&m, format!("hand-vendored arm: the reference init at {} failed", profile)));
     }
@@ -74,7 +75,7 @@ pub(super) fn hand_vendored(state: &mut Run) -> Step {
         .lines()
         .find(|l| {
             let t = l.trim_start();
-            !t.is_empty() && !t.starts_with('#')
+            !t.is_empty() && !t.starts_with('#') && *l != graph
         })
         .map(str::to_string)
     else {
@@ -109,20 +110,22 @@ pub(super) fn hand_vendored(state: &mut Run) -> Step {
     let held = [
         (registry.clone(), format!("{}\n", hand.join("\n")).into_bytes()),
         (kit_seam.clone(), [read(&reference, &kit_seam), COMMENT.as_bytes().to_vec()].concat()),
-        (patterns.clone(), [read(&reference, &patterns), COMMENT.as_bytes().to_vec()].concat()),
         (page.clone(), COMMENT.as_bytes().to_vec()),
     ];
     for (rel, bytes) in &held {
         write(&format!("{}/{}", c, rel), &String::from_utf8_lossy(bytes))?;
     }
+    write(&format!("{}/{}", c, patterns), &String::from_utf8_lossy(&[read(&reference, &patterns), COMMENT.as_bytes().to_vec()].concat()))?;
     let stale = format!("{}/no-binary-here", GATES_DIR);
     write(&format!("{}/{}", c, gate_seam), &format!("{}GATE_SDK_NATIVE_BIN = {}\n", COMMENT, stale))?;
     commit_all(&c, "vendored by hand", "hand-vendored arm: committing the hand-vendored tree failed")?;
+    let listed = read(&c, &patterns);
+    let list_left = |o: &str| read(&c, &patterns) == listed && !o.contains(patterns.as_str());
     let held: Vec<(String, Vec<u8>)> = held.iter().map(|(rel, _)| (rel.clone(), read(&c, rel))).collect();
     let merged = format!("{} was not written by init, so init merges its own knobs into it and keeps every other line:", gate_seam);
 
     let (t0, p0, h0) = (tree(&c)?, porcelain(&c)?, head(&c)?);
-    let m = state.verb(&c, &["init", "--dry-run", "--profile", profile])?;
+    let m = state.verb(&c, &["init", "--dry-run", "--profile", profile, "--with-gate", &graph])?;
     let o = out(&m);
     if !m.succeeded() {
         return Err(failed(&m, "hand-vendored arm: init --dry-run failed on the hand-vendored tree"));
@@ -143,12 +146,15 @@ pub(super) fn hand_vendored(state: &mut Run) -> Step {
     }
     say(&format!("dry run: exit 0, nothing changed, {} named once as files init did not write and {} as merged", planned.join(", "), gate_seam));
 
-    let m = state.verb(&c, &["init", "--profile", profile])?;
+    let m = state.verb(&c, &["init", "--profile", profile, "--with-gate", &graph])?;
     let o = out(&m);
     if !m.succeeded() {
         return Err(failed(&m, "hand-vendored arm: init failed on the hand-vendored tree"));
     }
     let lock = Lock::of(&c)?;
+    if !list_left(&o) || lock.has_file(&patterns) {
+        return Err(failed(&m, format!("hand-vendored arm: init rewrote, recorded or named {}, which was there before it", patterns)));
+    }
     for (rel, bytes) in &held {
         if read(&c, rel) != *bytes {
             return Err(failed(&m, format!("hand-vendored arm: init wrote {}, a file it never wrote", rel)));
@@ -195,7 +201,7 @@ pub(super) fn hand_vendored(state: &mut Run) -> Step {
         return Err(failed(&m, "hand-vendored arm: a second init changed the tree"));
     }
 
-    let m = state.verb(&c, &["init", "--force", "--with-gate", &mine])?;
+    let m = state.verb(&c, &["init", "--force", "--with-gate", &graph, "--with-gate", &mine])?;
     if !m.succeeded() {
         return Err(failed(&m, format!("hand-vendored arm: init --force --with-gate {} failed", mine)));
     }
@@ -205,10 +211,11 @@ pub(super) fn hand_vendored(state: &mut Run) -> Step {
             return Err(failed(&m, format!("hand-vendored arm: --force recorded no row for {} at its bytes", rel)));
         }
     }
-    for rel in [&kit_seam, &patterns] {
-        if read(&c, rel) != read(&reference, rel) {
-            return Err(failed(&m, format!("hand-vendored arm: --force did not write init's bytes to {}", rel)));
-        }
+    if read(&c, &kit_seam) != read(&reference, &kit_seam) {
+        return Err(failed(&m, format!("hand-vendored arm: --force did not write init's bytes to {}", kit_seam)));
+    }
+    if !list_left(&out(&m)) {
+        return Err(failed(&m, format!("hand-vendored arm: --force rewrote or named {}", patterns)));
     }
     if read(&c, &page) == COMMENT.as_bytes() {
         return Err(failed(&m, format!("hand-vendored arm: --force left {} at the adopter's bytes", page)));

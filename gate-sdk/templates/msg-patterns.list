@@ -6,9 +6,10 @@
 # Under a '# rule: <ID>' line, '# rule-except: <ERE>' excuses a match it spans
 # whole, '# rule-scope: <glob>...' holds the id to the paths its globs match,
 # and '# rule-exempt: <glob>...' keeps it off the paths its globs match.
+# A pattern behind a '#' with no space after it is off: delete that '#' to switch it on.
 
 # Absolute home paths — leak the local filesystem layout into a public surface.
-/(home|Users)/[A-Za-z0-9._-]+
+#/(home|Users)/[A-Za-z0-9._-]+
 
 # The Claude Code promo URL — the marketing link that ends a generated PR body.
 # The shipped default leaves the Co-Authored-By trailer unbanned; a consumer
@@ -23,11 +24,11 @@ claude\.com/claude-code
 # trailer-anchored so it matches an injected footer, never a synthetic session
 # UUID that check-tree-terms scans in smoke/.
 claude\.ai/
-^[A-Za-z][A-Za-z-]*: [^ ]*[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+#^[A-Za-z][A-Za-z-]*: [^ ]*[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 
 # Account-identification class — cite the role, never the account. Bans a
 # handle-shaped backticked token near an account noun, singular or plural, in
 # either order, inside one clause. Not handle-shaped: a short all-lowercase token (a CLI name) and
 # a token of punctuation alone. Scope, calibration and honest limit:
 # gate-sdk/SPEC.md §check-commit-msg.
-(^|[^A-Za-z])(accounts?|logins?|usernames?|handles?)[^A-Za-z`.;-][^`.;]{0,6}`([a-z]*[0-9A-Z][A-Za-z0-9_.-]*|[a-z]+[_.-][A-Za-z0-9_.-]*|[_.-]+[A-Za-z0-9][A-Za-z0-9_.-]*|[a-z]{6,})`|`([a-z]*[0-9A-Z][A-Za-z0-9_.-]*|[a-z]+[_.-][A-Za-z0-9_.-]*|[_.-]+[A-Za-z0-9][A-Za-z0-9_.-]*|[a-z]{6,})`[^A-Za-z`.;][^`.;]{0,6}(accounts?|logins?|usernames?|handles?)([^A-Za-z-]|$)
+#(^|[^A-Za-z])(accounts?|logins?|usernames?|handles?)[^A-Za-z`.;-][^`.;]{0,6}`([a-z]*[0-9A-Z][A-Za-z0-9_.-]*|[a-z]+[_.-][A-Za-z0-9_.-]*|[_.-]+[A-Za-z0-9][A-Za-z0-9_.-]*|[a-z]{6,})`|`([a-z]*[0-9A-Z][A-Za-z0-9_.-]*|[a-z]+[_.-][A-Za-z0-9_.-]*|[_.-]+[A-Za-z0-9][A-Za-z0-9_.-]*|[a-z]{6,})`[^A-Za-z`.;][^`.;]{0,6}(accounts?|logins?|usernames?|handles?)([^A-Za-z-]|$)

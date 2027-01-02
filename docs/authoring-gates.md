@@ -23,8 +23,7 @@ From your repository's root, with your own area name in place of `<area>`:
 3. Add `check-<area>` to `scripts/gates.list`.
 4. Make two directories, `good` and `bad`, in `scripts/gate-tests/check-<area>/`. The gate runs inside each, so put there the files it reads: it must pass in `good` and fail in `bad`. In `bad/expect.txt`, write text its finding must contain.
 5. Run the pair: `./scripts/checkwright-gates --run-gate-tests scripts/gate-tests scripts`.
-6. Refresh the coupling graph: `./scripts/checkwright-gates --emit graph > scripts/CHECK-GRAPH.html`.
-7. Commit all of it. The gate now runs with the rest.
+6. Commit all of it. If you registered `check-graph`, run the command it prints first. The gate now runs with the rest.
 
 ## Writing your own shell gates
 

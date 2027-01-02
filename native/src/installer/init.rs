@@ -561,30 +561,29 @@ fn claim_known(
     ours: Option<&[u8]>,
     r: &mut Roster,
 ) -> bool {
-    let file = root.join(rel);
-    let Some(want) = prior.get(rel) else {
-        let Some(ours) = ours else {
-            return true;
-        };
-        if force || !file.is_file() || std::fs::read(&file).is_ok_and(|b| b == ours) {
-            return true;
+    if force || !is_yours(root, rel, prior, known, ours) {
+        return true;
+    }
+    match prior.get(rel) {
+        None => r.unwritten.push(rel.to_string()),
+        Some(want) => {
+            r.changed.push(rel.to_string());
+            r.record(rel, Some(want));
         }
-        r.unwritten.push(rel.to_string());
-        return false;
-    };
-    if !file.is_file() {
-        return true;
     }
-    let got = match known {
-        Some(h) => h.to_string(),
-        None => lock::hash(&file).unwrap_or_default(),
-    };
-    if got == *want || force {
-        return true;
-    }
-    r.changed.push(rel.to_string());
-    r.record(rel, Some(want));
     false
+}
+
+fn is_yours(root: &Path, rel: &str, prior: &BTreeMap<String, String>, known: Option<&str>, ours: Option<&[u8]>) -> bool {
+    let file = root.join(rel);
+    if !file.is_file() {
+        return false;
+    }
+    match (prior.get(rel), ours) {
+        (None, None) => false,
+        (None, Some(ours)) => !std::fs::read(&file).is_ok_and(|b| b == ours),
+        (Some(want), _) => known.map_or_else(|| lock::hash(&file).unwrap_or_default(), str::to_string) != *want,
+    }
 }
 
 // spec: installer/SPEC.md §init — the graph page meets the no-row arm of the rule alone: a row makes
@@ -1292,8 +1291,17 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let digests = if untracked { payload_digests(pkg, &running_digest)? } else { Vec::new() };
 
     let gates_list = format!("{}/gates.list", gates_dir);
+    let on_disk = std::fs::read_to_string(root.join(&gates_list)).unwrap_or_default();
+    let keeps_registry = !f.force && is_yours(&root, &gates_list, &prior, None, Some(planned_registry.as_bytes()));
+    let left_registry = if keeps_registry { on_disk.clone() } else { planned_registry.clone() };
+    // spec: installer/SPEC.md §init — the graph page follows the registry this run leaves on disk
+    let graph = knob_at(&root, "GATE_SDK_GRAPH_ARTIFACT")?;
+    let page_read = recipe::page_read(&pkg.payload, &kits, &registered(&left_registry));
+    let mut fixed: Vec<&str> = vec![&gates_list, &artifact_dest, &seam];
+    let page_path = in_tree(&root, &graph).filter(|_| page_read);
+    fixed.extend(page_path.as_deref());
     if personal {
-        let planned = planned_paths(pkg, &root, &registered(&planned_registry), &kits, &[&gates_list, &artifact_dest, &seam], &chosen.without_seeds)?;
+        let planned = planned_paths(pkg, &root, &registered(&planned_registry), &kits, &fixed, &chosen.without_seeds)?;
         let tracked = personal::tracked(&root, &planned)
             .map_err(|e| refuse(format!("could not read which planned paths this repository tracks: {}", e), "", exit::TOOL))?;
         if !tracked.is_empty() {
@@ -1320,7 +1328,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // reaching through a link is refused before the first write; a kit the payload lacks is the kit
     // loop's own refusal
     let carried: Vec<String> = kits.iter().filter(|k| pkg.payload.join(k).is_dir()).cloned().collect();
-    let planned = planned_paths(pkg, &root, &registered(&planned_registry), &carried, &[&gates_list, &artifact_dest, &seam], &chosen.without_seeds)?;
+    let planned = planned_paths(pkg, &root, &registered(&planned_registry), &carried, &fixed, &chosen.without_seeds)?;
     for dest in &planned {
         if crate::walk::under(&gates_dir, dest) || kits.iter().any(|k| crate::walk::under(k, dest)) {
             no_link(&root, dest)?;
@@ -1362,7 +1370,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // payload write, since it lists the kits' descriptors and templates off the disk
     let prior_roster = (!f.dry && upgrading(&locked_version, &version))
         .then(|| prior_roster(&root, &super::seam_named(&root, &seam).unwrap_or_else(|| artifact_dest.clone())));
-    let fresh = new_members(&root, &pkg.payload, &kits, &std::fs::read_to_string(root.join(&gates_list)).unwrap_or_default())?;
+    let fresh = new_members(&root, &pkg.payload, &kits, &on_disk)?;
     let mut kept_registry: Option<String> = None;
     let mut r = Roster::new();
     r.private = private;
@@ -1375,13 +1383,19 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         }
     }
     if claim(&root, &gates_list, &prior, f.force, planned_registry.as_bytes(), &mut r) {
+        // spec: installer/SPEC.md §What init seeds — a gate this run's registry no longer carries is named as it leaves
+        let declined: BTreeSet<String> = dropped.iter().chain(&recorded_selection.without_gates).cloned().collect();
+        unlisted_members(pkg, &root, &kits, &on_disk, &planned_registry, &declined, &gates_dir)
+            .iter()
+            .filter_map(|u| u.left_line(&gates_list))
+            .for_each(|l| println!("{}", l));
         if !f.dry {
             install::write_atomically(&root.join(&gates_list), planned_registry.as_bytes())
                 .map_err(|e| refuse(format!("could not write {}: {}", gates_list, e), "", exit::TOOL))?;
         }
         r.record(&gates_list, None);
     } else {
-        let kept = std::fs::read_to_string(root.join(&gates_list)).unwrap_or_default();
+        let kept = on_disk.clone();
         let wanted = crate::registry::members(&planned_registry).iter().map(|m| m.trim().to_string()).collect::<Vec<_>>();
         let drops = payload_recipe::drop_lines(&kept, &dropped, &gates_list);
         kept_registry = Some(kept.clone());
@@ -1585,12 +1599,16 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // spec: installer/SPEC.md §init — the generated projection is produced by the vendored tool
     // itself, never restated by the installer: the graph emitter is gate-sdk's, so a consumer's
     // artifact is the one their own gate-sdk makes.
-    let graph = knob_at(&root, "GATE_SDK_GRAPH_ARTIFACT")?;
-    let page = if f.dry { None } else { Some(run_vendored(&root, &artifact_dest, &["--emit", "graph"])?) };
+    let page = if f.dry || !page_read { None } else { Some(run_vendored(&root, &artifact_dest, &["--emit", "graph"])?) };
     let (at, rostered) = (root.join(&graph), in_tree(&root, &graph));
     let page_held = page.as_ref().is_some_and(|body| std::fs::read(&at).is_ok_and(|had| had == *body));
     let page_row = rostered.clone().filter(|_| page_held);
-    if !f.force && page_is_yours(&root, &at, rostered.is_some(), &prior, page.as_deref()) {
+    if !page_read {
+        // spec: installer/SPEC.md §init — a recorded page no gate reads is named and its row dropped
+        if let Some(p) = rostered.filter(|p| at.is_file() && prior.remove(p).is_some()) {
+            println!("init: {} — no registered check reads it and init no longer regenerates it; it can be deleted.", p);
+        }
+    } else if !f.force && page_is_yours(&root, &at, rostered.is_some(), &prior, page.as_deref()) {
         r.unwritten.push(rostered.unwrap_or(graph));
         r.kept_page = true;
     } else {
@@ -1734,6 +1752,12 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     update_check_statement(&root, &gates_dir);
 
     let phrase = profile_phrase(&profile_name, &profile_kits, &kits);
+    let lists: Vec<String> = knob_at(&root, "GATE_SDK_MSG_PATTERN_FILES")?
+        .split_whitespace()
+        .map(|p| in_tree(&root, p).unwrap_or_else(|| p.to_string()))
+        .collect();
+    let shipped = |g: &str| recipe::declares(&pkg.payload, &kits, g, &|_| true);
+    let own = own_work_line(&chosen, &registered(&left_registry), &shipped, &lists.join(" "), &gates_dir);
     if personal {
         let ex = personal::write(&root, &r.written, &kits)
             .map_err(|e| refuse(format!("could not write the personal install's exclude block: {}", e), "", exit::TOOL))?;
@@ -1747,7 +1771,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             version,
             ex.shown
         );
-        follow_up(&mut std::io::stdout(), &artifact_dest, true, away(&root));
+        follow_up(&mut std::io::stdout(), &artifact_dest, true, away(&root), own.as_deref());
         return Ok(0);
     }
 
@@ -1798,7 +1822,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         // convenience: vendored-and-committed is what makes the tree auditable, so leaving it dirty
         // would hand the adopter the step that does the proving.
         let (mut out, mut err) = (std::io::stdout(), std::io::stderr());
-        if let Some(code) = commit_vendoring(&root, &message, &kits, &artifact_dest, &mut out, &mut err) {
+        if let Some(code) = commit_vendoring(&root, &message, &kits, &artifact_dest, own.as_deref(), &mut out, &mut err) {
             return Ok(code);
         }
         println!(
@@ -1816,7 +1840,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         );
     }
 
-    follow_up(&mut std::io::stdout(), &artifact_dest, false, away(&root));
+    follow_up(&mut std::io::stdout(), &artifact_dest, false, away(&root), own.as_deref());
     Ok(0)
 }
 
@@ -2321,19 +2345,20 @@ fn commit_vendoring(
     message: &str,
     kits: &[String],
     artifact_dest: &str,
+    own: Option<&str>,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> Option<i32> {
     let refusal = super::commit_or_refuse_to(err, root, message, &failed(kits)).err()?;
     let code = super::report(err, "init", &refusal);
-    follow_up(out, artifact_dest, false, away(root));
+    follow_up(out, artifact_dest, false, away(root), own);
     Some(code)
 }
 
 // spec: installer/SPEC.md §init — the follow-up block is a STATED GRAMMAR with a named
 // reader, not a layout choice: the consumer smoke parses it out of what this prints, so
 // reflowing these lines reds that arm instead of silently un-covering the pair.
-fn follow_up(out: &mut dyn Write, artifact_dest: &str, personal: bool, away: Option<&Path>) {
+fn follow_up(out: &mut dyn Write, artifact_dest: &str, personal: bool, away: Option<&Path>, own: Option<&str>) {
     let front = follow_up_front_end(artifact_dest);
     let _ = writeln!(out);
     if let Some(top) = away {
@@ -2357,6 +2382,26 @@ fn follow_up(out: &mut dyn Write, artifact_dest: &str, personal: bool, away: Opt
             front
         );
     }
+    own.into_iter().for_each(|l| {
+        let _ = writeln!(out, "{}", l);
+    });
+}
+
+// spec: installer/SPEC.md §init — the checks for the user's own work the registry lacks: each one
+// registered, declined or not shipped is left out with its clause, and none left prints no line
+fn own_work_line(chosen: &Selection, members: &[String], shipped: &dyn Fn(&str) -> bool, list: &str, gates_dir: &str) -> Option<String> {
+    let [message, terms, shellcheck] = ["check-commit-msg", "check-tree-terms", "check-shellcheck"]
+        .map(|g| Some(g).filter(|g| shipped(g) && ![members, &chosen.without_gates].iter().any(|l| l.iter().any(|m| m == g))));
+    let mut flags: Vec<String> = Some(chosen.summary()).filter(|s| !s.is_empty()).into_iter().collect();
+    flags.extend([message, terms, shellcheck].into_iter().flatten().map(|g| format!("--with-gate {}", g)));
+    let held: Vec<&str> = [message.map(|_| "commit messages"), terms.map(|_| "tracked files")].into_iter().flatten().collect();
+    let text = (!held.is_empty()).then(|| format!("{} are held to {}", held.join(" and "), list));
+    let scripts = shellcheck.map(|_| {
+        let verb = if text.is_some() { "" } else { "are held " };
+        format!("the scripts directly under {}/ {}to ShellCheck, which must be installed first", gates_dir, verb)
+    });
+    let clauses: Vec<String> = [text, scripts].into_iter().flatten().collect();
+    (!clauses.is_empty()).then(|| format!("to check your own work: run init again with {} — {}.", flags.join(" "), clauses.join(", and ")))
 }
 
 // spec: installer/SPEC.md §init — the top level where the caller stands elsewhere in the tree, since
@@ -2418,8 +2463,8 @@ fn registered(registry: &str) -> Vec<String> {
 }
 
 // spec: installer/SPEC.md §The personal install — every path the run would write, read off the same
-// plans the run walks: each kit file, the gates-directory files, each create-once seed, the
-// projection and the manifest
+// plans the run walks: each kit file, the gates-directory files and the graph page where
+// one is written, each create-once seed and the manifest
 fn planned_paths(pkg: &Package, root: &Path, members: &[String], kits: &[String], fixed: &[&str], declined: &[String]) -> Result<Vec<String>, Refusal> {
     let mut out: Vec<String> = fixed.iter().map(|p| p.to_string()).collect();
     out.push(lock::FILE.to_string());
@@ -2446,9 +2491,6 @@ fn planned_paths(pkg: &Package, root: &Path, members: &[String], kits: &[String]
     let queue_declined = declined.iter().any(|d| d == QUEUE_FILE);
     if recipe::queue_source(&pkg.payload, kits, members, &|n| knob_at(root, n).ok()).is_some() && !root.join(QUEUE_FILE).is_file() && !queue_declined {
         out.push(QUEUE_FILE.to_string());
-    }
-    if let Some(p) = in_tree(root, &knob_at(root, "GATE_SDK_GRAPH_ARTIFACT")?) {
-        out.push(p);
     }
     Ok(out)
 }
@@ -2567,6 +2609,30 @@ pub(super) fn in_tree(root: &Path, p: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: installer/SPEC.md §init — a check registered, declined or not shipped leaves the line with
+    // its clause, and the recorded selection's flags lead it
+    #[test]
+    fn the_own_work_line_names_only_what_the_registry_lacks() {
+        let s = |v: &[&str]| v.iter().map(|g| g.to_string()).collect::<Vec<_>>();
+        let line = |chosen: &Selection, members: &[&str], absent: &str| own_work_line(chosen, &s(members), &|g| g != absent, "L", "scripts");
+        let none = Selection::default();
+        let both = "commit messages and tracked files are held to L";
+        assert_eq!(
+            line(&none, &[], "").as_deref(),
+            Some(format!("to check your own work: run init again with --with-gate check-commit-msg --with-gate check-tree-terms --with-gate check-shellcheck — {}, and the scripts directly under scripts/ to ShellCheck, which must be installed first.", both).as_str())
+        );
+        let declined = Selection { with_gates: s(&["check-x"]), without_gates: s(&["check-shellcheck"]), ..Selection::default() };
+        assert_eq!(
+            line(&declined, &[], ""),
+            Some(format!("to check your own work: run init again with {} --with-gate check-commit-msg --with-gate check-tree-terms — {}.", declined.summary(), both))
+        );
+        assert_eq!(
+            line(&none, &["check-tree-terms"], "check-commit-msg").as_deref(),
+            Some("to check your own work: run init again with --with-gate check-shellcheck — the scripts directly under scripts/ are held to ShellCheck, which must be installed first.")
+        );
+        assert_eq!(line(&none, &["check-tree-terms", "check-commit-msg"], "check-shellcheck"), None);
+    }
 
     // spec: installer/SPEC.md §The project install — the form takes its one directory in either
     // spelling and refuses at exit 2 a second one, a missing one and any flag beside it
@@ -2987,7 +3053,7 @@ mod tests {
     fn fail_vendoring(dir: &Path) -> (Option<i32>, bool, String, String) {
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let kits = vec!["a-kit".to_string()];
-        let code = commit_vendoring(dir, "chore: vendor", &kits, "scripts/checkwright-gates", &mut out, &mut err);
+        let code = commit_vendoring(dir, "chore: vendor", &kits, "scripts/checkwright-gates", None, &mut out, &mut err);
         let staged = crate::listing::names(Some(&dir.to_string_lossy()), &["diff", "--cached", "--name-only", "-z"])
             .unwrap_or_default();
         (
@@ -3056,7 +3122,7 @@ mod tests {
     fn each_then_line_names_the_proof_step() {
         for personal in [false, true] {
             let mut out: Vec<u8> = Vec::new();
-            follow_up(&mut out, ".checkwright/bin/checkwright-gates", personal, None);
+            follow_up(&mut out, ".checkwright/bin/checkwright-gates", personal, None, None);
             let text = String::from_utf8(out).expect("utf-8");
             let then = text.lines().find(|l| l.starts_with("then: ")).expect("a then: line");
             assert!(then.contains("./.checkwright/bin/checkwright-gates --prove "), "personal={}: {}", personal, then);
@@ -3074,7 +3140,7 @@ mod tests {
         assert_eq!(away(top), Some(top));
         let block = |away| {
             let mut out: Vec<u8> = Vec::new();
-            follow_up(&mut out, "scripts/checkwright-gates", false, away);
+            follow_up(&mut out, "scripts/checkwright-gates", false, away, None);
             String::from_utf8(out).expect("utf-8")
         };
         let plain = block(None);

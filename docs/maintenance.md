@@ -47,5 +47,3 @@ CANON_KIT_MDREF_EXCLUDE[] = third_party/**
 ```
 
 It also takes the folder out of `check-docs-cmd`, which checks the commands that documents name. No setting separates the two.
-
-If the next commit calls `scripts/CHECK-GRAPH.html` stale, run the command it prints and commit that file too.

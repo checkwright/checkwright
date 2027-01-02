@@ -5820,7 +5820,7 @@ Tier `precommit`. The `# graph:` manifest couples `*.yml` and `*.yaml`, `dir=one
 
 **Patterns come from `gate_msg_pattern_files`** (lib/gate.sh). Explicit positional pattern-file arguments win. Otherwise the set is `GATE_SDK_MSG_PATTERN_FILES`, tracked and required (fail-closed), plus `GATE_SDK_MSG_PATTERN_FILES_LOCAL`, gitignored and optional at its default path under §Output contract. It is skipped when absent there, so a fresh clone without the operator's private list still commits, and a set path that is absent refuses (§The knob file). A path holding anything but a readable regular file is input at 3. Each file holds one `grep -E` pattern per line, blanks and `#` comments ignored, its `# rule:` and attribute lines read as §The deny-term list defines them. The consumer's copy is by default the one pattern source both readers share (§Layout and configuration), so a pattern it adds also scans the tracked tree through §check-tree-terms unless that member is given a source of its own.
 
-**The shipped defaults** in `templates/msg-patterns.list` are generic mechanism, a public host or a shape and no private term, so they ship tracked, not local:
+**The shipped defaults** in `templates/msg-patterns.list` are generic mechanism, a public host or a shape and no private term, so they ship tracked, not local. The promo URL and the session-share host are live. The rest ship commented out for a consumer to switch on, since public trees hold them in documentation and prose:
 
 - absolute home paths;
 - the Claude Code promo URL, the marketing link that ends a generated PR body;

@@ -107,20 +107,29 @@ pub fn arm_needs_queue(kit: &str) -> bool {
 // declaration's `# requires:` names a knob resolving to the seed's path; a member no selected kit
 // ships is the consumer's own and declares nothing here
 fn member_requires(payload: &Path, kits: &[String], member: &str, resolve: &dyn Fn(&str) -> Option<String>, seed: &str) -> bool {
+    declares(payload, kits, member, &|text| {
+        crate::registry::requires(text).iter().any(|v| {
+            crate::registry::requires_tokens(v)
+                .into_iter()
+                .any(|t| t.strip_prefix("knob:").and_then(resolve).is_some_and(|p| same_path(&p, seed)))
+        })
+    })
+}
+
+pub fn declares(payload: &Path, kits: &[String], member: &str, test: &dyn Fn(&str) -> bool) -> bool {
     kits.iter().any(|kit| {
         let checks = crate::walk::child(&crate::walk::child(payload, kit), "checks");
-        ["gate", "sh"].iter().any(|ext| {
-            let Ok(text) = std::fs::read_to_string(crate::walk::child(&checks, &format!("{}.{}", member, ext))) else {
-                return false;
-            };
-            crate::registry::requires(&text).iter().any(|v| {
-                crate::registry::requires_tokens(v).into_iter().any(|t| {
-                    t.strip_prefix("knob:")
-                        .and_then(resolve)
-                        .is_some_and(|p| same_path(&p, seed))
-                })
-            })
-        })
+        ["gate", "sh"]
+            .iter()
+            .filter_map(|ext| std::fs::read_to_string(crate::walk::child(&checks, &format!("{}.{}", member, ext))).ok())
+            .any(|text| test(&text))
+    })
+}
+
+// spec: installer/SPEC.md §init — the graph page is read where a member's payload declaration projects its knob
+pub fn page_read(payload: &Path, kits: &[String], members: &[String]) -> bool {
+    members.iter().any(|m| {
+        declares(payload, kits, m, &|text| crate::registry::projection(text).iter().any(|v| v == "knob:GATE_SDK_GRAPH_ARTIFACT"))
     })
 }
 
@@ -270,12 +279,11 @@ fn seed_in(kit: &str, kit_payload: &Path, root: Option<&Path>, at: &At) -> Resul
     let mut out: Vec<Seeded> = Vec::new();
     match kit {
         "gate-sdk" => {
+            // spec: installer/SPEC.md §What init seeds — create-once and keyed on no reader, so it is planned wherever the tree lacks it
             let src = crate::walk::child(kit_payload, "templates/msg-patterns.list");
-            if src.is_file() {
-                out.push(Seeded::Plan(
-                    src.to_string_lossy().into_owned(),
-                    format!("{}/msg-patterns.list", super::gates_dir().map_err(|r| r.message)?),
-                ));
+            let dest = format!("{}/msg-patterns.list", super::gates_dir().map_err(|r| r.message)?);
+            if src.is_file() && !root.is_some_and(|r| r.join(&dest).is_file()) {
+                out.push(Seeded::Plan(src.to_string_lossy().into_owned(), dest));
             }
         }
         // spec: installer/SPEC.md §What init seeds — each evidence seed is keyed on a registered

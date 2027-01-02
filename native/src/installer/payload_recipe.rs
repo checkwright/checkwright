@@ -271,6 +271,12 @@ impl Unlisted {
         self.resolves && self.disposition != "never"
     }
 
+    // spec: installer/SPEC.md §What init seeds — the line a gate gets as it leaves an unedited registry, none where its kit left with it
+    pub fn left_line(&self, list: &str) -> Option<String> {
+        let keep = if self.keepable() { format!("; --with-gate {} keeps it", self.gate) } else { String::new() };
+        self.kit.is_none().then(|| format!("init: {} left {} — this release does not register it by default{}.", self.gate, list, keep))
+    }
+
     fn line(&self) -> String {
         let head = format!("  unlisted: {} — init's registry does not carry it", self.gate);
         if !self.resolves {

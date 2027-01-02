@@ -81,6 +81,9 @@ pub fn regenerate(consumer: &Path, arm: Arm) -> Result<(), RegenFail> {
     let Some(inside) = within(consumer, &artifact) else {
         return Err(RegenFail::Escapes);
     };
+    if !inside.is_file() {
+        return Ok(());
+    }
     let (code, graph) = arm(&["--emit", "graph"]).map_err(RegenFail::Spawn)?;
     if code != 0 || std::fs::write(inside, graph).is_err() {
         return Err(RegenFail::Emit);
@@ -100,7 +103,7 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §upgrade-smoke — the artifact path is the knob row's third field, and
-    // the graph lands there
+    // the graph lands there over the page already there, none being written where the clone holds none
     #[test]
     fn the_graph_lands_at_the_resolved_artifact() {
         let d = scratch("lands");
@@ -111,6 +114,9 @@ mod tests {
             })
         };
         assert_eq!(regenerate(&d, &arm), Ok(()));
+        assert!(!d.join("docs/graph.html").exists(), "a page was written where the clone held none");
+        std::fs::write(d.join("docs/graph.html"), "stale").expect("a page");
+        assert_eq!(regenerate(&d, &arm), Ok(()));
         assert_eq!(std::fs::read_to_string(d.join("docs/graph.html")).expect("written"), "<graph/>");
         let _ = std::fs::remove_dir_all(&d);
     }
@@ -119,6 +125,7 @@ mod tests {
     #[test]
     fn each_failing_step_names_itself() {
         let d = scratch("fails");
+        std::fs::write(d.join("docs/g.html"), "stale").expect("a page");
         let row = b"K\tdefault\tdocs/g.html\n".to_vec();
         let cases: Vec<(i32, Vec<u8>, i32, RegenFail)> = vec![
             (1, row.clone(), 0, RegenFail::Unresolved),
