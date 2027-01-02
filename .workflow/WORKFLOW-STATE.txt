@@ -4,4 +4,4 @@
 
 ---
 
-— scope a88f21d7 2027-01-02 81f075e4e
+first-hour scope a88f21d7 2027-01-02 81f075e4e
