@@ -1,16 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: faults-before-release
-
-  **Set record**
-
-  **The set (lead decision, 2027-01-01):** five debt entries in four units, and no feature. All landed.
-
-  **The next set (lead decision, 2027-01-01):** the second fault round follows at once, before the release: [guard-git-option-reading](#guard-git-option-reading), [line-and-slash-inputs](#line-and-slash-inputs) and [installer-rerun-faults](#installer-rerun-faults).
-
-  **Release hold (lead decision, 2027-01-02):** no tag in this iteration. The release waits for the second fault round and for a trial result the lead reads on 2027-01-02.
-
-  **Still due (2027-01-02, close):** the second-vendor review, since its vendor's tool does not resolve on this host.
+## Iteration: —
 
 ---
 
