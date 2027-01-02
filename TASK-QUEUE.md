@@ -4,15 +4,11 @@
 
   **Set record**
 
-  **The set (lead decision, 2027-01-02):** three debt entries, one unit each, and no feature. `guard-git-option-reading` leads. Every fault in the set was run again at scope on the current binary, and every one still happens. The iteration adds no gate, setting, command, document or SPEC section. A further fault is filed, never added.
+  **The set (lead decision, 2027-01-02):** three debt entries, one unit each, and no feature. All landed.
 
-  **Side by side (2027-01-02, scope):** the three units share no source file, and each entry lists the files it owns. Two text files are shared: gate-sdk/SPEC.md, where `line-and-slash-inputs` and `installer-rerun-faults` edit different sections, and the waiting release notes, where each unit adds its own lines. Whoever lands second rebases those and regenerates the projections.
+  **The next set (lead decision, 2027-01-02):** it takes [guard-rare-work-to-lose](#guard-rare-work-to-lose).
 
-  **Push need (2027-01-02, scope):** two against the close binding's one to two. One mid-iteration push once all three have landed, since only a hosted Windows leg runs the PowerShell line `installer-rerun-faults` changes, then the closing push.
-
-  **Supersession (2027-01-02, scope):** none. Searched for each owned source file and each arm, knob and flag the entries name. [capture-arm-first-write](#capture-arm-first-write) edits the same two capture arms and is independent.
-
-  **Release (lead decision, 2027-01-02):** no tag belongs to this scope. The release is decided after the close.
+  **Release hold (lead decision, 2027-01-02):** no tag in this iteration. The release waits for the result of a field trial of the current guard, read later that day, and the lead then decides it.
 
   **Still due (2027-01-02, close):** the second-vendor review, since its vendor's tool does not resolve on this host.
 
@@ -295,6 +291,16 @@ The turn-end hook holds a finished worktree batch for as long as a sibling batch
 **Deliverable:** debt: first run a recursive delete of a junction on Windows, in Git Bash and in PowerShell. Where one empties the target, the refusal is right on that host and stays. Then pass a path that is itself a link and that the command does not follow.
 
 **Cost while deferred:** one wasted turn, whose exit is `rm <link>`; the refusal's text says that work would be lost. A quarter of a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict from refuse to pass and waits on the Windows run. The refusal was reproduced. Owner lookup: `junction`, `link` with `delete_root` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### guard-rare-work-to-lose
+
+[cost: event/low] [surface: guard-kit]
+
+The guard passes a command that discards uncommitted work in two rare states. On a branch with no commit yet, `git reset --hard` and `git rm -f` pass over a staged file and delete it, since `git diff HEAD` has no commit to compare with. With `diff.relative=true`, `git -C sub reset --hard`, `cd sub && git reset --hard` and a forced switch spelled the same way pass over a change outside `sub`, since git then reports only what lies under it.
+
+**Deliverable:** debt: in `differing`, native/src/guard/git.rs, compare with the empty tree where `HEAD` names no commit, and add `--no-relative` to the question. One case each in guard-questions.test.sh, red first. No SPEC change, since the rule already promises both.
+
+**Cost while deferred:** staged or edited work lost in a state few trees are in. A quarter of a build session, inferred. Filed 2027-01-02 at faults-second-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict from pass to refuse. Both were run again in throwaway repositories: a forced switch on a branch with no commit keeps the files, so it needs no case. Taken in the next iteration (lead decision, 2027-01-02). Owner lookup: `unborn`, `no commit yet`, `diff.relative`, `empty tree` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
 ### windows-download-path-misses
 
@@ -1207,8 +1213,4 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 A project directory with no repository of its own, inside an enclosing repository, takes that repository as its queue's holder, so its unrelated amendments can red the project's checks; the way out is git init there, and whether the found repository should have to track the queue or a file of the project is unruled.
 
 ## Done
-
-- guard-git-option-reading
-- line-and-slash-inputs
-- installer-rerun-faults
 

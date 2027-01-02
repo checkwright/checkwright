@@ -28,3 +28,4 @@ decision: kpi-queue-net-delta none unread-forms-pass guard-everywhere-pass -2.0 
 unread-forms-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 docs-problem-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 faults-before-release reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
+faults-second-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
