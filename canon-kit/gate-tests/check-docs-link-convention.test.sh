@@ -132,9 +132,20 @@ export CANON_KIT_LINK_OFFROOT=relative
 check_case "unknown-value-refuses" "$tmp/b" 2 "CANON_KIT_LINK_OFFROOT must be blob|off (got 'relative')"
 unset CANON_KIT_LINK_OFFROOT
 
+# M — the root's spelling decides nothing: one off-root link is the one finding, and the on-root one is silent.
+scaffold "$tmp/m" 'See [outside](../OUTSIDE.md) and [other](other.md).'
+for spelled in docs docs/ ./docs// "$tmp/m/docs/"; do
+    out="$(cd "$tmp/m" && gate_run check-docs-link-convention "$CHECKS" "$spelled" 2>&1)"
+    if [[ "$(grep -c "off-root relative link" <<<"$out")" -ne 1 ]]; then
+        echo "  FAIL [root-slash ${spelled#"$tmp"}]: want the one finding: $out"; fails=$((fails + 1))
+    fi
+done
+out="$(cd "$tmp/m" && gate_run check-docs-link-convention "$CHECKS" . 2>&1)" \
+    || { echo "  FAIL [root-dot]: a link inside the root reads as off it: $out"; fails=$((fails + 1)); }
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-docs-link-convention.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-docs-link-convention.test: ok (an off-root relative link to an existing target reds and prints its own remedy and no other rule's, the valve remedy included; a ../ link resolving back under the root, the blob form, a pure anchor, and a target that resolves to nothing are all silent; an off-root directory target stays the directory rule's single finding; the existing docs-link-exempt valve suppresses it; a generated mirror page is in scope; under CANON_KIT_LINK_OFFROOT=off the off-root rule alone is silent and the clean line says so; a value outside blob|off refuses)"
+echo "check-docs-link-convention.test: ok (an off-root relative link to an existing target reds and prints its own remedy and no other rule's, the valve remedy included; a ../ link resolving back under the root, the blob form, a pure anchor, and a target that resolves to nothing are all silent; an off-root directory target stays the directory rule's single finding; the existing docs-link-exempt valve suppresses it; a generated mirror page is in scope; under CANON_KIT_LINK_OFFROOT=off the off-root rule alone is silent and the clean line says so; a value outside blob|off refuses; each spelling of one root reads alike)"
 exit 0

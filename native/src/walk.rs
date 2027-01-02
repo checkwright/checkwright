@@ -1230,10 +1230,33 @@ fn dirs_in(here: &str, out: &str) -> Option<(String, String, Option<String>)> {
     Some((git_dir, common, lines.next().flatten()))
 }
 
+// consumer-value-exempt: git's own placeholder and ignore-file names, which no consumer renames
+pub const PLACEHOLDERS: [&str; 2] = [".gitkeep", ".gitignore"];
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — what one sweep leaves: its keep list's knob, and
+// whether it leaves the path given it, spelled from the scratch directory
+pub struct Leaves<'a> {
+    pub knob: &'a str,
+    pub path: &'a dyn Fn(&str) -> bool,
+}
+
 // spec: gate-sdk/SPEC.md §Layout and configuration — the one path a sweep of `dir` run at `here` may
-// delete in, resolved as the filesystem resolves it, `None` where nothing is there, or what makes it no
-// scratch directory; `files` are the project's own, held by what each resolves to and by where it is named
-pub fn sweep_root(here: &str, dir: &str, files: &[&str]) -> Result<Option<PathBuf>, String> {
+// delete in, `None` where nothing is there, or what bars the sweep and the help for it
+pub fn sweep_root(here: &str, dir: &str, files: &[&str], leaves: &Leaves) -> Result<Option<PathBuf>, (String, String)> {
+    let alone = |why: String| (why, "name a directory that holds scratch alone".to_string());
+    match scratch_dir(here, dir, files).map_err(alone)? {
+        Some((at, false)) => match tracked_in(&at, leaves).map_err(alone)? {
+            Some(f) => Err((format!("holds {}, a file git tracks", f), format!("take {} out of git, or spare its top-level name in {}", f, leaves.knob))),
+            None => Ok(Some(at)),
+        },
+        found => Ok(found.map(|(at, _)| at)),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — `dir` resolved as the filesystem resolves it, and
+// whether it lies in the git directory; `files` are the project's own, held by what each resolves to and
+// by where it is named
+fn scratch_dir(here: &str, dir: &str, files: &[&str]) -> Result<Option<(PathBuf, bool)>, String> {
     let named = joined_onto(here, dir);
     let Some(at) = canonical_path(&named) else {
         return if Path::new(&named).is_dir() { Err("does not resolve".to_string()) } else { Ok(None) };
@@ -1262,26 +1285,24 @@ pub fn sweep_root(here: &str, dir: &str, files: &[&str]) -> Result<Option<PathBu
     if let Some(f) = held {
         return Err(format!("holds the project file {}", f));
     }
-    match tracked_in(&at).filter(|_| !in_git_dir) {
-        Some(why) => Err(why),
-        None => Ok(Some(at)),
-    }
+    Ok(Some((at, in_git_dir)))
 }
 
-// spec: gate-sdk/SPEC.md §Layout and configuration — what git tracks in a directory, its placeholder and
-// ignore file aside; a repository that does not answer is no proof that it tracks nothing there
-fn tracked_in(at: &Path) -> Option<String> {
+// spec: gate-sdk/SPEC.md §Layout and configuration — a file git tracks there that the sweep may take; a
+// repository that does not answer is no proof that it tracks none, and a name git spells otherwise than
+// the directory lists it is not the name the sweep will meet
+fn tracked_in(at: &Path, leaves: &Leaves) -> Result<Option<String>, String> {
     let dir = at.display().to_string();
     let listed = match crate::listing::tracked(Some(&dir), &[]) {
         Ok(listed) => listed,
-        Err(crate::listing::Refusal::NotUtf8(_)) => return Some("holds a file git tracks, its name not UTF-8".to_string()),
-        Err(_) => return git_mark(&dir).map(|m| format!("lies in the repository {} marks, where git does not say what it tracks", m.display())),
+        Err(crate::listing::Refusal::NotUtf8(_)) => return Err("holds a file git tracks, its name not UTF-8".to_string()),
+        Err(_) => return git_mark(&dir).map_or(Ok(None), |m| Err(format!("lies in the repository {} marks, where git does not say what it tracks", m.display()))),
     };
-    listed
-        .iter()
-        // consumer-value-exempt: git's own placeholder and ignore-file names, which no consumer renames
-        .find(|f| ![".gitkeep", ".gitignore"].contains(&f.rsplit('/').next().unwrap_or(f)))
-        .map(|f| format!("holds {}, a file git tracks", f))
+    let met: Vec<String> = fs::read_dir(at).into_iter().flatten().flatten().filter_map(|e| e.file_name().into_string().ok()).collect();
+    Ok(listed.into_iter().find(|f| {
+        let top = f.split('/').next().unwrap_or(f);
+        !(leaves.path)(f) || (!met.iter().any(|m| m == top) && at.join(top).symlink_metadata().is_ok())
+    }))
 }
 
 // spec: gate-sdk/SPEC.md §install-hooks — whether the working directory is a linked worktree of a
@@ -1845,9 +1866,7 @@ pub fn dir_prune_matches(root: &str, dir: &Path, prune_globs: &[String]) -> bool
         return false;
     }
     let d = dir.display().to_string();
-    let rel = d
-        .strip_prefix(&format!("{}/", root))
-        .unwrap_or_else(|| d.strip_prefix("./").unwrap_or(&d));
+    let rel = rel_under(root, &d).unwrap_or_else(|| d.strip_prefix("./").unwrap_or(&d));
     if rel.is_empty() || rel == root {
         return false;
     }
@@ -3665,6 +3684,19 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
     }
 
+    // spec: gate-sdk/SPEC.md §check-reads-couples — one scan root spelled four ways prunes the same
+    // directories, and a directory whose name only opens with the root's is not under it
+    #[test]
+    fn a_root_prunes_alike_however_its_slashes_are_spelled() {
+        let globs = ["docs/kits/*".to_string()];
+        for root in ["sub", "sub/", "./sub//", "/r/sub/", ".", "./", "/"] {
+            let under = |p: &str| dir_prune_matches(root, &Path::new(root).join(p), &globs);
+            assert!(under("docs/kits/one"), "{} kept the mirror", root);
+            assert!(!under("docs/kits") && !under("sub/docs/kits/one"), "{} pruned another", root);
+        }
+        assert!(!dir_prune_matches("sub/", Path::new("subdocs/kits/one"), &globs));
+    }
+
     // spec: gate-sdk/SPEC.md §Layout and configuration — a sweep is barred from each directory that
     // holds the project or is a checkout, and runs in one inside the tree or beside it
     #[test]
@@ -3672,7 +3704,7 @@ mod tests {
         let _knobs = crate::knobenv::lock();
         let base = crate::scratch::temp(format!("walk-sweep-bar-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
-        for d in ["p/sub", "p/state", "p/.tmp", "p/kept", "p/src/deep", "p/.git/scratch", "beside", "other", "clone/.git", "broken/.git", "broken/scratch"] {
+        for d in ["p/sub", "p/state", "p/.tmp", "p/kept", "p/src/deep", "p/part/saved", "p/whole/saved", "p/.git/scratch", "beside", "other", "clone/.git", "broken/.git", "broken/scratch"] {
             std::fs::create_dir_all(base.join(d)).expect("scratch");
         }
         let root = physical(&base.display().to_string()).expect("the scratch resolves");
@@ -3680,13 +3712,14 @@ mod tests {
         let c = crate::proc::run(&programs::GIT, &["init", "-q", &at("p")]).expect("git spawns");
         assert_eq!(c.code(), Some(0));
         std::fs::write(at("other/.git"), "gitdir: elsewhere\n").expect("a .git file");
-        for f in ["p/src/deep/main.rs", "p/kept/.gitkeep", "p/kept/.gitignore"] {
+        for f in ["p/src/deep/main.rs", "p/part/saved/a.txt", "p/part/b.txt", "p/whole/saved/a.txt", "p/kept/.gitkeep", "p/kept/.gitignore"] {
             std::fs::write(at(f), "x").expect("a tracked file");
         }
-        let c = crate::proc::run(&programs::GIT, &["-C", &at("p"), "add", "src", "kept"]).expect("git spawns");
+        let c = crate::proc::run(&programs::GIT, &["-C", &at("p"), "add", "src", "kept", "part", "whole"]).expect("git spawns");
         assert_eq!(c.code(), Some(0));
         let files = ["state/STATE.txt", "QUEUE.md", ""];
-        let bar = |here: &str, dir: &str| sweep_root(&at(here), dir, &files).err();
+        let leaves = Leaves { knob: "A_KEEP_LIST", path: &|f| f.starts_with("saved/") || PLACEHOLDERS.contains(&f) };
+        let bar = |here: &str, dir: &str| sweep_root(&at(here), dir, &files, &leaves).err().map(|(why, help)| format!("{} — {}", why, help));
         for (here, dir, why) in [
             ("p", ".", "working directory"),
             ("p", "./", "working directory"),
@@ -3700,6 +3733,7 @@ mod tests {
             ("p", "../clone", ".git entry"),
             ("p", "src", "holds deep/main.rs, a file git tracks"),
             ("p", "src/deep", "holds main.rs, a file git tracks"),
+            ("p", "part", "holds b.txt, a file git tracks — take b.txt out of git, or spare its top-level name in A_KEEP_LIST"),
             ("p", "../broken/scratch", "git does not say what it tracks"),
         ] {
             let got = bar(here, dir).unwrap_or_default();
@@ -3708,13 +3742,14 @@ mod tests {
         for (dir, root) in [
             (".tmp", Some("p/.tmp")),
             ("kept", Some("p/kept")),
+            ("whole", Some("p/whole")),
             ("sub/../.tmp", Some("p/.tmp")),
             ("../beside", Some("beside")),
             (".git/scratch", Some("p/.git/scratch")),
             ("absent", None),
             (&at("beside"), Some("beside")),
         ] {
-            assert_eq!(sweep_root(&at("p"), dir, &files), Ok(root.map(|r| PathBuf::from(at(r)))), "{}", dir);
+            assert_eq!(sweep_root(&at("p"), dir, &files, &leaves), Ok(root.map(|r| PathBuf::from(at(r)))), "{}", dir);
         }
         #[cfg(unix)]
         {
@@ -3723,7 +3758,7 @@ mod tests {
             std::os::unix::fs::symlink(at("p/sub"), at("p/.tmp/link")).expect("a symlink");
             assert!(bar("p", ".tmp/link/..").is_some_and(|w| w.contains("working directory")));
             std::os::unix::fs::symlink(at("beside"), at("p/.tmp/out")).expect("a symlink");
-            assert_eq!(sweep_root(&at("p"), ".tmp/out", &files), Ok(Some(PathBuf::from(at("beside")))));
+            assert_eq!(sweep_root(&at("p"), ".tmp/out", &files, &leaves), Ok(Some(PathBuf::from(at("beside")))));
         }
         let _ = std::fs::remove_dir_all(&base);
     }

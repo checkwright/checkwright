@@ -36,6 +36,18 @@ pub fn positionals<'a>(args: &'a [String], what: &str) -> Result<&'a [String], S
     }
 }
 
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — a capture arm's record is read by the line, so a
+// field holding a line break is refused before anything is written
+pub(super) fn single_line(fields: &[String], usage: &str) -> Result<(), Fault> {
+    match fields.iter().find_map(|f| f.split_once(['\n', '\r'])) {
+        Some((before, _)) => Err(Fault::usage(format!(
+            "a field holds a line break after '{}', and the record is read by the line — nothing was filed; re-issue it on one line\n{}",
+            before, usage
+        ))),
+        None => Ok(()),
+    }
+}
+
 // spec: lifecycle-kit/SPEC.md §The survey record — the repo-root anchor moves with the tool: a
 // relative record path names the same file from any subdirectory, falling back to the working
 // directory outside a repository.
@@ -128,6 +140,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     if fields.len() != 5 || fields.iter().any(String::is_empty) {
         return Err(Fault::usage(USAGE));
     }
+    single_line(fields, USAGE)?;
     let (question, corpus, oracle, inferred, finding) = (
         &fields[0], &fields[1], &fields[2], &fields[3], &fields[4],
     );

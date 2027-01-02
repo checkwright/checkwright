@@ -263,6 +263,17 @@ git -C "$p" add -f scratch/.gitkeep
 out="$(enter_with "$p" "$p/scratch" scope)"; rc=$?
 [[ "$rc" -eq 0 && ! -e "$p/scratch/doomed.log" ]] || note wipe-placeholder "a scratch directory git tracks a placeholder in alone was not wiped, exit $rc -- $out"
 
+# --- a tracked file the keep list spares is no bar, and one it does not spare still is ---
+p="$(tree tracked-kept)"
+git -C "$p" add -f scratch/.gitkeep scratch/keep-me scratch/kept-dir scratch/record-0f1e.green
+out="$(enter_with "$p" "$p/scratch" scope)"; rc=$?
+[[ "$rc" -eq 0 && ! -e "$p/scratch/doomed.log" && -z "$(git -C "$p" ls-files --deleted)" ]] || note wipe-tracked-kept "a tracked file the keep list spares stopped the wipe or was wiped, exit $rc -- $out"
+for f in doomed.log mixed-sub/keep-me globbed-sub/member x/y/.gitkeep; do
+    p="$(tree tracked-loose)"
+    git -C "$p" add -f scratch/keep-me "scratch/$f"
+    refused "wipe-loose-$f" "$p" "$p/scratch" "take $f out of git, or spare its top-level name in LIFECYCLE_KIT_BOUNDARY_PRESERVE" scope
+done
+
 # --- the record of a live process outlives the wipe, at the root and below it ---
 p="$(tree record)"
 sleep 300 &

@@ -732,8 +732,7 @@ fn sweep_dir(dir: &Path, root: bool, now: std::time::SystemTime, horizon: u64, s
     let Ok(entries) = walk::list_dir(dir) else { return 0 };
     let mut swept = 0;
     for (name, is_dir) in entries {
-        // consumer-value-exempt: git's own placeholder and ignore-file names, which no consumer renames
-        if name == ".gitkeep" || name == ".gitignore" || (root && spare.keep.contains(&name)) {
+        if walk::PLACEHOLDERS.contains(&name.as_str()) || (root && spare.keep.contains(&name)) {
             continue;
         }
         let path = dir.join(&name);
@@ -753,6 +752,13 @@ fn sweep_dir(dir: &Path, root: bool, now: std::time::SystemTime, horizon: u64, s
     swept
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — a path under the scratch root the sweep leaves: a
+// placeholder at any depth, or anything in a child the keep list names
+fn sweep_leaves(path: &str, keep: &[String]) -> bool {
+    let (top, leaf) = (path.split('/').next(), path.rsplit('/').next());
+    leaf.is_some_and(|n| walk::PLACEHOLDERS.contains(&n)) || keep.iter().any(|k| top == Some(k.as_str()))
+}
+
 // spec: context-kit/SPEC.md §The session-context hook — the scratch dir and the marker resolve against
 // the toplevel the member runs at, or the project it follows away from its own, so the marker match
 // compares whole paths; an observed run deletes nothing (gate-sdk/SPEC.md §The harness-integration arm)
@@ -768,11 +774,9 @@ fn sweep(k: &Knobs, now: std::time::SystemTime) -> String {
     let mut lines: Vec<String> = Vec::new();
     if !hook::observed() {
         let spare = Spare { keep: &keep, marker: &marker };
-        match walk::sweep_root(&here, &k.tmp_dir, &[&k.state_file, &k.queue_file]) {
-            Err(why) => lines.push(format!(
-                "scratch sweep skipped: GATE_SDK_TMP_DIR is '{}', which {} — name a directory that holds scratch alone",
-                k.tmp_dir, why
-            )),
+        let leaves = walk::Leaves { knob: "CONTEXT_KIT_SWEEP_PRESERVE", path: &|f| sweep_leaves(f, &keep) };
+        match walk::sweep_root(&here, &k.tmp_dir, &[&k.state_file, &k.queue_file], &leaves) {
+            Err((why, help)) => lines.push(format!("scratch sweep skipped: GATE_SDK_TMP_DIR is '{}', which {} — {}", k.tmp_dir, why, help)),
             Ok(root) => match root.map_or(0, |r| sweep_dir(&r, true, now, horizon, &spare)) {
                 0 => {}
                 n => lines.push(format!("Tidied {} stale scratch path(s) from {}/.", n, k.tmp_dir)),
@@ -986,6 +990,37 @@ mod tests {
         let out = sweep(&k, later);
         assert!(dir.join("aged.txt").is_file() && dir.join(".git").is_file(), "{}", out);
         assert!(out.starts_with("scratch sweep skipped: GATE_SDK_TMP_DIR is '") && out.contains(".git") && out.trim_end().lines().count() == 1, "{}", out);
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a tracked file the keep list names is no bar: the
+    // sweep runs and leaves it; one the list does not name stops the sweep, and its neighbours stay too
+    #[test]
+    fn a_tracked_file_stops_the_sweep_only_where_no_list_keeps_it() {
+        let _knobs = crate::knobenv::lock();
+        let (base, k) = scratch_for_sweep("tracked");
+        let dir = base.join("scratch");
+        std::fs::create_dir_all(dir.join("kept")).expect("scratch dir");
+        std::fs::create_dir_all(dir.join("old")).expect("scratch dir");
+        let k = Knobs { tmp_dir: dir.display().to_string(), keep: vec!["kept".to_string()], ..k };
+        let git = |args: &[&str]| {
+            let at = base.display().to_string();
+            let c = crate::proc::run(&crate::programs::GIT, &[&["-C", at.as_str()][..], args].concat()).expect("git spawns");
+            assert_eq!(c.code(), Some(0), "{:?}", args);
+        };
+        git(&["init", "-q"]);
+        for f in ["kept/a.txt", "old/.gitkeep", "old/b.txt", "aged.txt"] {
+            std::fs::write(dir.join(f), "x").expect("scratch file");
+        }
+        let later = std::time::SystemTime::now() + std::time::Duration::from_secs(3600 + 60);
+        git(&["add", "-f", "scratch/kept/a.txt", "scratch/old/.gitkeep", "scratch/old/b.txt"]);
+        let held = sweep(&k, later);
+        assert!(held.contains("holds old/b.txt, a file git tracks") && held.contains("CONTEXT_KIT_SWEEP_PRESERVE"), "{}", held);
+        assert!(dir.join("aged.txt").is_file() && dir.join("old/b.txt").is_file());
+        git(&["rm", "-q", "--cached", "scratch/old/b.txt"]);
+        let swept = sweep(&k, later);
+        assert!(swept.starts_with("Tidied 2 stale"), "{}", swept);
+        assert!(dir.join("kept/a.txt").is_file() && dir.join("old/.gitkeep").is_file());
+        assert!(!dir.join("aged.txt").exists() && !dir.join("old/b.txt").exists());
     }
 
     fn knobs_for_test(mark: &str, footer_file: &str) -> Knobs {

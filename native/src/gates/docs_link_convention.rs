@@ -106,6 +106,11 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         )));
     }
 
+    // spec: canon-kit/SPEC.md §check-docs-link-convention — the root spelled as a target resolves, so
+    // `docs`, `./docs/`, `.` and an absolute root judge the same link alike
+    let home = resolve(&root, ".").map_err(Fault::tool)?;
+    let on_root = |p: &str| if home == "." { p != ".." && !p.starts_with("../") } else { walk::under(&home, p) };
+
     // spec: canon-kit/SPEC.md §check-docs-link-convention — the shell form reaches for a bare
     // `find`, so no prune set applies and the walk is the whole docs tree
     let pages = walk::find_with_prune(Path::new(&root), &|_| false)
@@ -177,7 +182,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
                     }
                     continue;
                 }
-                if offroot_judged && Path::new(&p).exists() && !walk::under(&root, &p) {
+                if offroot_judged && Path::new(&p).exists() && !on_root(&p) {
                     if !exempt(&lines, lno) {
                         offroot_fired = true;
                         bad.push(format!(

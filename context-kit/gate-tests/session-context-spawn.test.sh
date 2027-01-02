@@ -182,6 +182,21 @@ for tmp in "$held" "${held%/*}" "$held/.git"; do
     [[ "$(grep -cF 'scratch sweep skipped: GATE_SDK_TMP_DIR' <<<"$out")" -eq 1 ]] || note held-line "the setting ${tmp#"$SANDBOX"} is not named in one line: $out"
 done
 
+# 8. a tracked file the keep list names is no bar to the sweep, and one it does not name is named with the knob
+mkdir -p "$held/scratch/kept"
+printf 'x\n' | tee "$held/scratch/kept/a.txt" >"$held/scratch/b.txt"
+printf 'CONTEXT_KIT_SWEEP_PRESERVE[] = kept\n' >>"$held/witness.knobs"
+for f in kept/a.txt b.txt; do
+    git -C "$held" add -f "scratch/$f"
+    out="$( ( cd "$held" && GATE_SDK_TMP_DIR="$held/scratch" CONTEXT_KIT_KNOB_FILE=witness.knobs bash "$GATE_SDK_ROOT/bin/run-gates.sh" --hook session-context </dev/null 2>"$SANDBOX/stderr.txt" ) | tr -d '\r' )"
+    got="$(grep -F 'scratch sweep skipped' <<<"$out")"
+    if [[ "$f" == kept/* ]]; then
+        [[ -z "$got" ]] || note kept-tracked "a tracked file the keep list names stopped the sweep: $got"
+    else
+        [[ "$got" == *"holds $f, a file git tracks — take $f out of git, or spare its top-level name in CONTEXT_KIT_SWEEP_PRESERVE" ]] || note loose-tracked "the file and the knob are not named: $out"
+    fi
+done
+
 [[ "$fails" -eq 0 ]] || { echo "session-context-spawn.test: $fails assertion(s) failed; the last run's stderr: $(cat "$SANDBOX/stderr.txt" 2>/dev/null)"; exit 1; }
 echo "session-context-spawn.test: clean (a configured program is started with no shell: a brief command prints whatever status it exits and is silent when it cannot be started, the stage-rules program takes the stage last, and one that cannot be started is reported at 127 with the hook exiting 0; a brief over its budget folds the env profile to one line; a work clone whose marker designates a project briefs the project's cursor and footer, its commands run there; a compaction inside a dispatched agent prints the live-state line and that agent's rules and commands alone, whatever the session-role marker names, sweeps nothing and prints nothing where nothing is configured, while a child type with no child id gets the session brief; a selector gives a command to the types it names alone, the load report rows the type only a selector names, and a selector with no command is declined)"
 exit 0

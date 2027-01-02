@@ -138,6 +138,10 @@ fn run_with(args: &[String]) -> Result<String, Fault> {
     let rev = rec.rev.as_ref().map(|r| r.0.clone()).unwrap_or_default();
     let (filed, reported) = route(&rec.cites, &severities, &floor);
     let filer = if filed.is_empty() { None } else { Some(filer()?) };
+    if filer.as_ref().is_some_and(|f| f.inbox.is_some()) {
+        let bullets: Vec<String> = filed.iter().map(|i| prose(&class, &rev, &rec.cites[*i])).collect();
+        super::file_survey::single_line(&bullets, USAGE)?;
+    }
     let mut out = String::new();
     let mut count = 0usize;
     for i in &filed {

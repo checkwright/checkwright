@@ -83,6 +83,31 @@ run runtime 2 --emit-md-section "$scratch/absent.md" "Heading"
 has runtime err "file not found:"
 grep -q 'usage:' "$scratch/runtime.err" && note runtime "a runtime refusal printed a usage block"
 
+# A capture arm's record is read by the line, so a field holding a line break is refused before a write.
+repo="$scratch/repo"
+git init -q "$repo"
+printf 'x\n' >"$repo/a.txt"
+git -C "$repo" add a.txt
+git -C "$repo" -c user.email=t@t.invalid -c user.name=t -c commit.gpgsign=false commit -qm seed
+broken() {  # $1=row, rest = the arm's argv, run in the sandbox repository
+    pushd "$repo" >/dev/null || exit 1
+    run "$1" 2 "${@:2}"
+    popd >/dev/null || exit 1
+    has "$1" err "a field holds a line break after 'one', and the record is read by the line"
+    usage_once "$1"
+    [[ -z "$(git -C "$repo" status --porcelain)" ]] || { note "$1" "a refused filing wrote a record"; rm -rf "$repo/.workflow"; }
+}
+for end in $'\n' $'\r'; do
+    broken break-gap --emit-file-gap "one${end}two"
+    broken break-consult --emit-file-consult "one${end}two"
+    broken break-survey --emit-file-survey q a.txt o none "one${end}two"
+    broken break-question --emit-file-survey "one${end}two" a.txt o none f
+    broken break-fact --emit-kfric "one${end}two" a.txt
+    broken break-surface --emit-kfric fact "one${end}two"
+    broken break-install --emit-file-install proof "one${end}two" 3
+    broken break-author --emit-file-install --author proof "one${end}two" 3
+done
+
 # The negative control: the declared-empty grammar admits the bare invocation it declares.
 run bare 0 --emit-kit-roots
 [[ -s "$scratch/bare.out" ]] || note bare "the bare invocation printed no kit root"
@@ -91,5 +116,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "emit-arm-shape.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "emit-arm-shape.test.sh: clean (a surplus and a misspelt argument are refused before the member runs, a free-text reader refuses a dash-led operand, --help is a refusal, every shape refusal prints its usage once and a runtime one none, and a bare invocation of an argument-free member still runs; $checks invocations)"
+echo "emit-arm-shape.test.sh: clean (a surplus and a misspelt argument are refused before the member runs, a free-text reader refuses a dash-led operand, --help is a refusal, every shape refusal prints its usage once and a runtime one none, a capture arm refuses a field holding a line break and writes nothing, and a bare invocation of an argument-free member still runs; $checks invocations)"
 exit 0

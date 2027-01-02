@@ -140,6 +140,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     if fields.len() != 1 || fields[0].is_empty() {
         return Err(Fault::usage(USAGE));
     }
+    super::file_survey::single_line(fields, USAGE)?;
     let prose = &fields[0];
     if let Some(day) = leading_day(prose) {
         return Err(Fault::usage(format!(

@@ -22,32 +22,6 @@
 
 ## Technical Debt
 
-### line-and-slash-inputs
-
-Small faults in how an arm reads its input or words its help. Each was run at scope, 2027-01-02:
-
-- `--emit file-gap` and `--emit file-survey` accept a line break in a field and write a record their own gate refuses. `--emit file-consult` does the same through the writer it shares with `file-gap`.
-- A scan root with a trailing slash drops every root-relative prune, so a gate is red on `sub/` and not on `sub` (`dir_prune_matches`, native/src/walk.rs).
-- The help line of `check-stage-evidence` prints a literal `$stage` where the stage's name belongs.
-- A tracked file that `LIFECYCLE_KIT_BOUNDARY_PRESERVE` or `CONTEXT_KIT_SWEEP_PRESERVE` keeps still makes the scope entry refuse and the session sweep skip, and the help can advise the directory the knob already names (`sweep_root`, native/src/walk.rs).
-
-**Deliverable:** debt, one unit of four parts:
-
-- One helper refuses a field holding a line feed or a carriage return, at exit 2, before anything is written. Each arm named above calls it. It does not sit in `positionals`, which about twenty other arms use.
-- A root's trailing slashes are dropped where the root is read, so `sub`, `sub/` and `./sub//` scan the same files.
-- The help line prints the stage's name.
-- A tracked file no longer stops a sweep where the keep list spares the child of the scratch directory that holds it, since that child is kept whole. Each sweep asks with its own keep list. Where a sweep still refuses, its help names the file and the keep list's knob.
-
-**Files it owns:** native/src/emit/file_gap.rs, file_survey.rs, file_consult.rs, audit_file.rs and enter_stage.rs beside them, native/src/walk.rs, native/src/hook/session_context.rs and native/src/gates/stage_evidence.rs. Its text is lifecycle-kit/SPEC.md, context-kit/SPEC.md and, in gate-sdk/SPEC.md, §Layout and configuration and §check-reads-couples.
-
-**Red first:** each arm is given a two-line field, and the record file is unchanged. One scan over the same tree by each spelling of its root. The help line over a malformed stamp. Both sweeps over a tracked file the list keeps, and over one it does not, which still refuses.
-
-**Must not grow:** no knob and no second keep list. A tracked file no list keeps stops a sweep as it does today.
-
-**Expected size:** about 200 lines changed, half of them tests. A quarter of a build session, inferred.
-
-**Cost while deferred:** a red to undo by hand, or a help line that names no command. Filed 2027-01-01 at docs-problem-pass' close, the help line added at the next scope and the kept file at its close. The knob file with CRLF line ends moved to [installer-rerun-faults](#installer-rerun-faults) on 2027-01-02, so native/src/install.rs has one owner. Owner lookup: `newline`, `trailing slash` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §The committed gap inbox and gate-sdk/SPEC.md §check-reads-couples.
-
 ### installer-rerun-faults
 
 A second run of the installer fails or misleads. Each fault was run at scope, 2027-01-02, against a package built from this tree. The first is the urgent one, and is fixed first:
@@ -1276,4 +1250,5 @@ A project directory with no repository of its own, inside an enclosing repositor
 ## Done
 
 - guard-git-option-reading
+- line-and-slash-inputs
 

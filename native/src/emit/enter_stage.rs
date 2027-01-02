@@ -874,14 +874,14 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
             inside_git()?;
         }
         let here = walk::cwd().map_err(Fault::tool)?;
-        match walk::sweep_root(&here, &c.tmpdir, &[&c.queue, &c.state]) {
+        let leaves = walk::Leaves { knob: "LIFECYCLE_KIT_BOUNDARY_PRESERVE", path: &|f| wipe_leaves(f, &c.boundary_preserve) };
+        match walk::sweep_root(&here, &c.tmpdir, &[&c.queue, &c.state], &leaves) {
             Ok(root) => scratch_root = root,
-            Err(why) => {
+            Err((why, help)) => {
                 eprintln!(
                     "enter-stage: GATE_SDK_TMP_DIR is '{}', which {} — the boundary empties that directory, \
-                     so nothing was deleted or stamped.\n  help: name a directory that holds scratch alone, \
-                     such as .tmp",
-                    c.tmpdir, why
+                     so nothing was deleted or stamped.\n  help: {}",
+                    c.tmpdir, why, help
                 );
                 return Ok(exit::REFUSED);
             }
@@ -2185,13 +2185,19 @@ fn wipe(root: &Path, shown: &str, lead_journal: &str, preserve: &[String]) -> Wi
     }
     if let Ok(kids) = walk::list_dir(root) {
         for (base, is_dir) in kids {
-            if [".gitkeep", ".gitignore", lead_journal].contains(&base.as_str()) || spared(&base, preserve) {
+            if base == lead_journal || wipe_leaves(&base, preserve) {
                 continue;
             }
             take(&walk::child(root, &base), is_dir, remove_member);
         }
     }
     out
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — a path under the scratch root the wipe leaves: a
+// placeholder of the root's own, or anything in a child the keep list spares
+fn wipe_leaves(path: &str, preserve: &[String]) -> bool {
+    walk::PLACEHOLDERS.contains(&path) || spared(path.split('/').next().unwrap_or(path), preserve)
 }
 
 // spec: lifecycle-kit/SPEC.md §Layout and configuration — an entry is a name or a glob over the

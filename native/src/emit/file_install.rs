@@ -246,6 +246,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let (knob, args) = seat(args);
     let argv = super::file_survey::positionals(args, "field")
         .map_err(|e| Fault::usage(format!("{}\n{}", e, USAGE)))?;
+    super::file_survey::single_line(argv, USAGE)?;
     let name = argv.first().ok_or_else(|| Fault::usage(USAGE))?;
     let k = kind(name).ok_or_else(|| {
         Fault::usage(format!(

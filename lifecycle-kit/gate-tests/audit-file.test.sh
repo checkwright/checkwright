@@ -58,6 +58,11 @@ out="$(run "$repo" -- three.txt)"; rc=$?
 expect inbox-appends 0 "$rc" "audit-file: 1 filed, 0 reported" "$out"
 ( cd "$repo" && gate_env LIFECYCLE_KIT_GAP_INBOX_FILE=.workflow/gap-inbox.md && gate_run check-gap-inbox-neutrality "$DIR/checks" >/dev/null 2>&1 ) \
     || note inbox-neutral "the filed bullets fail check-gap-inbox-neutrality"
+record broken.txt "a.rs:1 a fourth reading" "a.rs:2 one"$'\r'"two"
+before="$(cksum <"$INBOX")"
+out="$(run "$repo" -- broken.txt)"; rc=$?
+expect inbox-line-break 2 "$rc" "a field holds a line break" "$out"
+[[ "$(cksum <"$INBOX")" == "$before" ]] || note inbox-line-break-kept "a refused record filed its first finding"
 
 # --- a command: the four operands after the argv, run from the toplevel ---
 cat >"$SANDBOX/stub.sh" <<'EOF'

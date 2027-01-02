@@ -69,9 +69,18 @@ mkdir -p "$SANDBOX/sub"
 check_case "prune-through-dotdot" 0 "1 SPEC.md scanned" "$SANDBOX/sub" ".." \
     GATE_SDK_KIT_DIRS="$SANDBOX/vendored-kit"
 
+# One scan root, four spellings: the mirror's prune is relative to the root, so each scans the same files.
+mkdir -p "$SANDBOX/tree/pages/one"
+cp "$SANDBOX/SPEC.md" "$SANDBOX/tree/SPEC.md"
+cp "$SANDBOX/vendored-kit/SPEC.md" "$SANDBOX/tree/pages/one/SPEC.md"
+for spelled in tree tree/ ./tree// "$SANDBOX/tree/"; do
+    check_case "root-slash ${spelled#"$SANDBOX"}" 0 "1 SPEC.md scanned" "$SANDBOX" "$spelled" \
+        GATE_SDK_KIT_DIRS=vendored-kit CANON_KIT_MIRROR_ROOT=pages
+done
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-spec-dod-singleton.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-spec-dod-singleton.test.sh: clean (kit-root prune default + CANON_KIT_SCAN_KIT_ROOTS re-include + '..' scan-root normalisation, 3 cases)"
+echo "check-spec-dod-singleton.test.sh: clean (kit-root prune default + CANON_KIT_SCAN_KIT_ROOTS re-include + '..' scan-root normalisation + one scan root in four spellings, 7 cases)"
 exit 0

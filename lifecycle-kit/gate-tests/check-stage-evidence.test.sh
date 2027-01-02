@@ -78,6 +78,17 @@ case_run "shared-session-across-stages" \
     'demo-iteration scope s1 2026-06-12 none\ndemo-iteration build s1 2026-06-13 none\n' \
     1 "is shared by stages"
 
+# F2 — the help names the skill of the stage the cursor is at, and none where the
+#      cursor's own token is no stage.
+case_run "help-names-the-stage" \
+    '## Iteration: demo-iteration' \
+    'demo-iteration scope s1 2026-06-12 none\ndemo-iteration build s2 2026-06-13\n' \
+    1 "help: run /build in this session"
+case_run "help-at-no-stage" \
+    '## Iteration: demo-iteration' \
+    'demo-iteration scope s1 2026-06-12 none\ndemo-iteration biuld s2 2026-06-13 none\n' \
+    1 "help: run the current stage's skill in this session"
+
 # G — a multi-session build (same stage, two different ids) is CLEAN: same-stage
 #     re-entries may rotate the id freely.
 case_run "same-stage-multi-session" \

@@ -128,9 +128,9 @@ pub fn positional_or_joined(args: &[String], n: usize, knob: &str, tail: &str) -
     }
 }
 
-// spec: gate-sdk/SPEC.md §The consumer remainder cohort — bash's `${ROOT%/}`
+// spec: gate-sdk/SPEC.md §The consumer remainder cohort — bash's `${ROOT%/}`, over every slash it ends in
 pub fn strip_trailing_slash(s: &str) -> &str {
-    s.strip_suffix('/').unwrap_or(s)
+    s.trim_end_matches('/')
 }
 
 pub fn is_dir(p: &str) -> bool {

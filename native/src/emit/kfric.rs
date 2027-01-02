@@ -30,6 +30,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     if fields.len() != 2 || fields.iter().any(String::is_empty) {
         return Err(Fault::usage(USAGE));
     }
+    super::file_survey::single_line(fields, USAGE)?;
     let (log, spelled) = super::file_survey::anchored_capture_fault("DRIFT_KIT_KNOWLEDGE_LOG")?;
     let path = std::path::Path::new(&log);
     if let Some(dir) = path.parent() {

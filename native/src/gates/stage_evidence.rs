@@ -361,7 +361,8 @@ pub fn run(args: &[String]) -> i32 {
         for e in &errors {
             println!("  {}", e);
         }
-        println!("  help: run /$stage in this session (it stamps {} as its first step), or append the '<iter> <stage> <session> <date> <head>' stamp", state);
+        let skill = if stages::stage_known(&stage_set, &stage) { format!("/{}", stage) } else { "the current stage's skill".to_string() };
+        println!("  help: run {} in this session (it stamps {} as its first step), or append the '<iter> <stage> <session> <date> <head>' stamp", skill, state);
         return 1;
     }
 
