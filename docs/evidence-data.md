@@ -410,3 +410,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | guard-everywhere-pass | sc sp a b v c | 3f/8d | 3 · ≤0d | 45s clean | 185 |
 | unread-forms-pass | sc sp a b v c | 4f/7d | 4 · ≤0d | 23s clean | 185 |
 | docs-problem-pass | sc sp a b v c | 2f/3d | 3 · ≤0d | 23s 1✗ | 185 |
+| faults-before-release | sc · · b v c | 0f/8d | 0 | 64s clean | 185 |

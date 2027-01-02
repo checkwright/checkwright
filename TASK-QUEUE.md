@@ -4,20 +4,13 @@
 
   **Set record**
 
-  **The set (lead decision, 2027-01-01):** five debt entries in four units, and no feature. `boundary-wipe-bounds` leads. The hooks unit is `installed-hooks-stop-silently` with `chained-hook-without-shebang`. `line-endings-tolerated` and `install-under-ignore-rules` were filed at this scope. Every fault in the set was reproduced again at scope. The iteration adds no gate, setting, command or document.
+  **The set (lead decision, 2027-01-01):** five debt entries in four units, and no feature. All landed.
 
-  **Build order (lead decision, 2027-01-01):** two lanes, side by side. They share no code file. Both edit gate-sdk/SPEC.md, in different sections, so the second to land rebases.
+  **The next set (lead decision, 2027-01-01):** the second fault round follows at once, before the release: [guard-git-option-reading](#guard-git-option-reading), [line-and-slash-inputs](#line-and-slash-inputs) and [installer-rerun-faults](#installer-rerun-faults).
 
-  - **Lane A:** `boundary-wipe-bounds`, then `line-endings-tolerated`, since both edit native/src/emit/enter_stage.rs.
-  - **Lane B:** `installed-hooks-stop-silently` with `chained-hook-without-shebang`, then `install-under-ignore-rules`, since both edit native/src/installer/uninstall.rs and installer/SPEC.md.
+  **Release hold (lead decision, 2027-01-02):** no tag in this iteration. The release waits for the second fault round and for a trial result the lead reads on 2027-01-02.
 
-  **Cut line (2027-01-01, scope):** the byte-order mark drops first, then the `--queue` rewrite, each back to [line-and-slash-inputs](#line-and-slash-inputs). The two sweeps, the hooks unit and the ignored path stay.
-
-  **The next set (lead decision, 2027-01-01):** the second fault round follows this iteration at once, before the release: [guard-git-option-reading](#guard-git-option-reading), [line-and-slash-inputs](#line-and-slash-inputs) and [installer-rerun-faults](#installer-rerun-faults).
-
-  **Release hold (lead decision, 2027-01-01):** no tag in this iteration. The release waits for both fault rounds and for the adopter's trial counts, which the lead reads on 2027-01-02.
-
-  **Still due (2027-01-01, scope):** the second-vendor review, since its vendor's tool does not resolve on this host.
+  **Still due (2027-01-02, close):** the second-vendor review, since its vendor's tool does not resolve on this host.
 
 ---
 
@@ -217,16 +210,6 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 **First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster landed as `feature-adoption-audit`; whether an arm is used stays here.
 
-### unowned-project-directory
-
-[cost: event/low] [surface: canon-kit]
-
-A designated project directory with no repository of its own, inside an enclosing repository, takes that repository as the queue's holder. Its unrelated amendments are then judged and can red the project's checks, and a directory there that cannot be opened refuses at exit 3. `check-amendment-queue` and `check-amendment-update-target` read them already; `check-amendment-retired-spelling`, `check-spec-embedded-source` and assertions C, D and E of `check-stage-entry` do since bounded-wait-pass.
-
-**Deliverable:** design-pending: rule whether they are read at all. One option holds the found repository to one that tracks the queue or some file of the project. It changes two gates for a layout they judged before, and a new, untracked queue loses its repository.
-
-**Cost while deferred:** such a project meets findings it cannot own. The way out is `git init` in its directory with its files committed there, which the release declarations state. A quarter of a build session with the ruling, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet. Owner lookup: `enclosing`, `git init` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
-
 ### interrupt-grace-knob
 
 [cost: event/low] [surface: gate-sdk]
@@ -351,8 +334,10 @@ The untrusted-read rule misses two forms on Windows and says nothing. A prefix h
 - `doctor` reads clean where the other directory starts only our `commit-msg`, and reads "not opted in" for an empty `core.hooksPath`.
 - With a global or an earlier `core.hooksPath`, running the printed `Disable with:` command produces the `doctor` hooks finding.
 - A directory at a vendored path makes `init` exit 3 after earlier files are written.
+- `doctor` takes any mention of `gate-hooks` in the hooks directory as a start of ours, so a README or a commented-out line reads clean while no gate runs (native/src/emit/hook_launcher.rs).
+- An ignored, untracked knob file that holds only `GATE_SDK_UPDATE_UPSTREAM` or `GATE_SDK_SPEC_BASE_URL` is committed by `init` where the package declares neither, so a private address in it is published (`seam_holds_others`, native/src/install.rs).
 
-**Deliverable:** debt, each with a test that is red first: `init` succeeds over the kept knob file; `--without-gate` names the file and the line to delete; the shell installer names the failed verification as the cause; a run with nothing to change makes no commit; a lock that is not JSON is called that; a tree without the install commits after that `uninstall`; `doctor` tells the three hook states apart; `init` refuses the directory before its first write.
+**Deliverable:** debt, each with a test that is red first: `doctor` counts only a file git starts, or one that file names, and skips comment lines; `init` leaves that knob file untracked; `init` succeeds over the kept knob file; `--without-gate` names the file and the line to delete; the shell installer names the failed verification as the cause; a run with nothing to change makes no commit; a lock that is not JSON is called that; a tree without the install commits after that `uninstall`; `doctor` tells the three hook states apart; `init` refuses the directory before its first write.
 
 **Cost while deferred:** each sends a user to a remedy that cannot work, or reports a choice that did not take. Half a build session, inferred. Filed 2027-01-01 at scope. Owner lookup: `uninstall`, `without-gate`, `attestation`, `lock` in this file and the disposed-findings record, none on these; owner installer/SPEC.md §init.
 
@@ -416,16 +401,17 @@ Two suites have no clean route away from the main checkout:
 
 [cost: event/low] [surface: gate-sdk]
 
-Small faults in how an arm reads its input or words its help, each reproduced:
+**Joins the scope after faults-before-release, before the next release (lead decision, 2027-01-01).** Small faults in how an arm reads its input or words its help, each reproduced:
 
 - `--emit file-gap` and `--emit file-survey` accept a line break in a field and write a record their own gate refuses.
 - A scan root with a trailing slash drops every root-relative prune, so a gate is red on `sub/` and not on `sub` (`dir_prune_matches`, native/src/walk.rs).
 - The seam writer rewrites a CRLF knob file as LF (`seam_text_with` and its neighbour, native/src/install.rs).
 - The help line of `check-stage-evidence` prints a literal `$stage` where the stage's name belongs.
+- A tracked file that `LIFECYCLE_KIT_BOUNDARY_PRESERVE` or `CONTEXT_KIT_SWEEP_PRESERVE` keeps still makes the scope entry refuse and the session sweep skip, and the help can advise the directory the knob already names (`sweep_root`, native/src/walk.rs).
 
-**Deliverable:** debt: refuse the line break before writing, strip the slash where the root is read, keep the knob file's line ends, and print the stage's name, each with a test.
+**Deliverable:** debt: refuse the line break before writing, strip the slash where the root is read, keep the knob file's line ends, print the stage's name, and let a kept file pass, each with a test.
 
-**Cost while deferred:** a red to undo by hand, or a help line that names no command. A fifth of a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close, the last two added at the next scope. The CRLF queue rewrite moved to `line-endings-tolerated`. Owner lookup: `CRLF`, `newline`, `trailing slash` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §The committed gap inbox, gate-sdk/SPEC.md §check-reads-couples and queue-kit/SPEC.md.
+**Cost while deferred:** a red to undo by hand, or a help line that names no command. A fifth of a build session, inferred. Filed 2027-01-01 at docs-problem-pass' close, the knob file and the help line added at the next scope and the kept file at its close. Owner lookup: `CRLF`, `newline`, `trailing slash` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §The committed gap inbox, gate-sdk/SPEC.md §check-reads-couples and queue-kit/SPEC.md.
 
 ## Icebox
 
@@ -1267,11 +1253,9 @@ A changed file under another workspace member, read by a test of a refined membe
 
 Four fixed bounds move an answer and carry neither a knob nor a stated ground: three on --clear-verdict and the handover note in context-kit, and the 8 names check-path-dialect follows; a consumer refused past one reopens it.
 
-## Done
+### unowned-project-directory
 
-- boundary-wipe-bounds
-- line-endings-tolerated
-- installed-hooks-stop-silently
-- chained-hook-without-shebang
-- install-under-ignore-rules
+A project directory with no repository of its own, inside an enclosing repository, takes that repository as its queue's holder, so its unrelated amendments can red the project's checks; the way out is git init there, and whether the found repository should have to track the queue or a file of the project is unruled.
+
+## Done
 
