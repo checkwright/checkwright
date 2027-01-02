@@ -97,12 +97,49 @@ for format in sha1 sha256; do
 done
 rm -rf "$tmp/other"
 
-# the same beside a branch that has commits, which the call takes the files from
-for call in 'git switch -f main' 'git checkout -f main' 'git checkout main -- .' 'git restore -s main .' 'git reset --hard main'; do
+# a new branch with no commit, beside one that has: what the last commit holds is safe, and an edited or a
+# new staged file is not
+for call in 'git reset --hard' 'git rm -rf .' 'git switch -f main' 'git checkout -f main' 'git checkout main -- .' 'git restore -s main .' \
+    'git reset --hard main' 'git -C d rm -rf ..' 'git worktree remove -f ../linked'; do
+    for start in 'checkout -q --orphan' 'switch -q --orphan'; do
+        rm -rf "$tmp/linked"
+        seed
+        gitc checkout -q -- a.md
+        mkdir "$repo/d"
+        printf 'd\n' >"$repo/d/d.md"
+        gitc add d/d.md
+        gitc commit -qm d
+        rm "$repo/untracked.txt"
+        on="$repo"
+        if [[ "$call" == *linked ]]; then
+            gitc worktree add -q "$tmp/linked" side
+            on="$tmp/linked"
+        fi
+        # shellcheck disable=SC2086 # the option is part of the verb
+        git -C "$on" $start fresh
+        mkdir -p "$repo/d"
+        TMPDIR="$tmp/scratch" passed "$call"
+        [[ "$start" != checkout* ]] || git -C "$on" rm -rfq .
+        mkdir -p "$repo/d"
+        TMPDIR="$tmp/scratch" passed "$call"
+        printf 'page\n' >"$on/page.md"
+        git -C "$on" add page.md
+        TMPDIR="$tmp/scratch" refused "$call"
+        printf 'edited\n' >"$on/a.md"
+        git -C "$on" add a.md
+        TMPDIR="$tmp/scratch" refused "$call"
+    done
+done
+rm -rf "$tmp/linked"
+
+# no commit to hold it to: the last one is taken back, or its record is gone
+for undo in 'update-ref -d HEAD' 'checkout -q --orphan fresh'; do
     seed
-    gitc checkout -q --orphan fresh
-    gitc add a.md
-    refused "$call"
+    gitc checkout -q -- a.md
+    # shellcheck disable=SC2086 # the option is part of the verb
+    gitc $undo
+    [[ "$undo" == update-ref* ]] || rm "$repo/.git/logs/HEAD"
+    refused 'git reset --hard'
 done
 
 # a repository whose comparisons cover the current directory alone: a change outside it is lost too

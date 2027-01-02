@@ -294,23 +294,37 @@ fn copied(from: &Path, to: &Path) -> std::io::Result<()> {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the tracked paths that differ from a source: the index
-// where none is named, `HEAD` where `git diff` would read its name as an option or as two commits, and the
-// empty tree where `HEAD` names no commit yet
+// where none is named, and `HEAD` where `git diff` would read its name as an option or as two commits.
+// Where `HEAD` names no commit, a file there counts against the one it named last, or against nothing
 pub fn differing(dir: &str, from: Option<&str>, paths: &[String]) -> Option<Vec<String>> {
     let from = from.map(|f| if f.starts_with('-') || f.contains("..") { "HEAD" } else { f });
+    against(dir, &from.into_iter().collect::<Vec<_>>(), paths).or_else(|| {
+        if from != Some("HEAD") || ask(dir, &["rev-parse", "--verify", "--quiet", "HEAD"]).is_some() {
+            return None;
+        }
+        let present = |tree: &str| against(dir, &["--diff-filter=d", tree], paths);
+        last_head(dir).and_then(|c| present(&c)).or_else(|| present(ask(dir, &["hash-object", "-t", "tree", "--stdin"])?.trim()))
+    })
+}
+
+fn against(dir: &str, source: &[&str], paths: &[String]) -> Option<Vec<String>> {
     let copy = IndexCopy::of(dir);
     let index = copy.as_ref().map(|c| child(&c.0, "index").display().to_string());
     let with: Vec<(&str, &str)> = index.iter().map(|at| ("GIT_INDEX_FILE", at.as_str())).collect();
     let mut args = if copy.is_some() { vec![] } else { vec!["-c", "diff.autoRefreshIndex=false"] };
     args.extend(["diff", "--name-only", "-z", "--no-renames", "--ignore-submodules=all", "--no-ext-diff", "--no-textconv"]);
-    args.extend(from);
-    names_with(dir, &args, paths, &with).or_else(|| {
-        if from != Some("HEAD") || ask(dir, &["rev-parse", "--verify", "--quiet", "HEAD"]).is_some() {
-            return None;
-        }
-        let empty = ask(dir, &["hash-object", "-t", "tree", "--stdin"])?;
-        differing(dir, Some(empty.trim()), paths)
-    })
+    args.extend(source);
+    names_with(dir, &args, paths, &with)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — read from the log's own file, since git resolves no
+// `HEAD@{n}` while `HEAD` names no commit
+fn last_head(dir: &str) -> Option<String> {
+    let said = ask(dir, &["rev-parse", "--git-path", "logs/HEAD"])?;
+    let log = std::fs::read(Path::new(dir).join(said.trim_end_matches(['\r', '\n']))).ok()?;
+    let log = String::from_utf8_lossy(&log);
+    let commit = log.lines().last()?.split(' ').nth(1)?;
+    commit.bytes().all(|b| b.is_ascii_hexdigit()).then(|| commit.to_string())
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — what a work tree holds that no commit does: a changed
