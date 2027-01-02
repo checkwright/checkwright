@@ -60,7 +60,7 @@ const VALUED: &[(&str, &[&str])] = &[
         &["-s", "-U", "--source", "--conflict", "--unified", "--inter-hunk-context", "--pathspec-from-file", "--staged!", "--patch!"],
     ),
     ("rm", &["--pathspec-from-file"]),
-    ("switch", &["-c", "-C", "--create", "--force-create", "--orphan", "--conflict"]),
+    ("switch", &["-c", "-C", "--create", "--force-create", "--orphan", "--conflict", "--force!"]),
 ];
 
 fn valued(verb: &str) -> &'static [&'static str] {
@@ -124,14 +124,19 @@ impl Options<'_> {
         !self.values(names).is_empty()
     }
 
-    // spec: guard-kit/SPEC.md §The plain read — an option that spares the call, not one typed so short that it
-    // may be a rival
+    // spec: guard-kit/SPEC.md §The plain read — an option that spares the call: not one typed so short that it
+    // may be a rival, nor one a later `--no-` form turns off. Each option is named by its long form, its
+    // short one ahead of it
     pub fn spares(&self, names: &[&str], rivals: &[&str]) -> bool {
-        self.flags.iter().any(|(f, _)| names.iter().any(|n| is(f, n)) && !rivals.iter().any(|r| is(f, r)))
+        names.split_inclusive(|n| n.starts_with("--")).any(|one| {
+            let on = |f: &str| one.iter().any(|n| is(f, n)) && !rivals.iter().any(|r| is(f, r));
+            let off = |f: &str| one.last().is_some_and(|n| is(f, &format!("--no-{}", n.trim_start_matches('-'))));
+            self.flags.iter().rev().find(|(f, _)| on(f) || off(f)).is_some_and(|(f, _)| on(f))
+        })
     }
 
     pub fn value(&self, names: &[&str]) -> Option<&str> {
-        self.values(names).first().copied().flatten()
+        self.values(names).into_iter().rev().flatten().next()
     }
 
     pub fn values(&self, names: &[&str]) -> Vec<Option<&str>> {
@@ -142,12 +147,16 @@ impl Options<'_> {
 pub fn options<'a>(args: &'a [Word], valued: &[&str]) -> Options<'a> {
     let mut o = Options { flags: Vec::new(), operands: Vec::new(), dashes: None };
     let mut words = args.iter();
+    let mut ended = false;
     while let Some(w) = words.next() {
         let v = w.value.as_str();
-        if o.dashes.is_some() || !v.starts_with('-') || v.len() < 2 {
-            o.operands.push(w);
-        } else if v == "--" {
+        if v == "--" && o.dashes.is_none() {
             o.dashes = Some(o.operands.len());
+            ended = true;
+        } else if ended || !v.starts_with('-') || v.len() < 2 {
+            o.operands.push(w);
+        } else if v == "--end-of-options" {
+            ended = true;
         } else if v.starts_with("--") {
             let (name, value) = v.split_once('=').map_or((v, None), |(n, v)| (n, Some(v.to_string())));
             let bare = valued.iter().any(|o| o.strip_suffix('!').is_some_and(|o| is(name, o)));
@@ -226,10 +235,10 @@ pub fn names(dir: &str, args: &[&str], paths: &[String]) -> Option<Vec<String>> 
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the tracked paths that differ from a source, the index
-// where none is named
+// where none is named and `HEAD` where git would read its name as an option
 pub fn differing(dir: &str, from: Option<&str>, paths: &[String]) -> Option<Vec<String>> {
     let mut args = vec!["diff", "--name-only", "-z", "--no-renames", "--ignore-submodules=all", "--no-ext-diff", "--no-textconv"];
-    args.extend(from);
+    args.extend(from.map(|f| if f.starts_with('-') { "HEAD" } else { f }));
     names(dir, &args, paths)
 }
 
@@ -271,6 +280,18 @@ mod tests {
                 }
             }
         }
+    }
+
+    // spec: guard-kit/SPEC.md §The plain read — an option's own name is that option, though another that takes
+    // a value begins with it
+    #[test]
+    fn a_forced_switch_leaves_its_branch_an_operand() {
+        use super::super::plain::{Call, Shell};
+        let call = Call::read("git switch --force side", Shell::Bash, "/", None);
+        let g = super::read(&call.segments[0]).expect("a git call");
+        let o = g.options();
+        assert_eq!(o.operands.iter().map(|w| w.value.as_str()).collect::<Vec<_>>(), ["side"]);
+        assert_eq!(o.values(&["-f", "--force"]), [None]);
     }
 
     #[cfg(unix)]

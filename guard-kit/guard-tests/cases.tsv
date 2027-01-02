@@ -64,6 +64,11 @@ pass	job	git commit --dry
 block	job	git apply --c x.patch
 pass	job	git clean -nfde '*.log'
 block	job	git clean -fde --dry-run
+block	job	git clean -n --no-dry-run -fd
+block	job	git commit --dry-run --no-dry -m x
+pass	job	git commit --no-dry-run --dry-run
+block	job	git apply --check --no-check x.patch
+block	job	git apply --stat --apply x.patch
 pass	job	echo 'git add a.md; git commit -m x'
 pass	job	grep -n "git commit" b.md
 pass	job	cat <<'EOF' > .tmp/notes/x.md@NL@git commit -m x@NL@EOF
@@ -120,12 +125,33 @@ block	dirty	git worktree remove --forc ../linked
 block	dirty	git checkout --pathspec-from-file=.tmp/notes/paths.txt
 block	dirty	git restore --pathspec-from .tmp/notes/paths.txt
 block	dirty	git rm -f --pathspec-from-file=.tmp/notes/paths.txt
+block	dirty	git checkout --pathspec-from-file=.tmp/notes/n.txt --pathspec-from-file=.tmp/notes/paths.txt
+block	dirty	git checkout -p --no-patch src
+block	dirty	git restore --patch --no-p .
+pass	dirty	git checkout --no-patch -p src
+block	dirty	git rm -f --cached --no-cached a.md
+block	dirty	git rm -n --no-dry-run -f a.md
+pass	dirty	git rm -f --cached a.md
+block	dirty	git checkout -f --end-of-options
+block	dirty	git checkout --end-of-options HEAD -- .
+block	dirty	git restore --source=-w .
 block	untracked	git clean --forc -d
 block	untracked	git --attr-source HEAD clean -fd
 block	untracked	git clean -fdqe '*.log'
 block	untracked	git clean -fd --qui --excl '*.log'
 block	untracked	git -c clean.requireForce=false clean -d
 block	untracked	git -c clean.requireforce=no clean -dq
+block	untracked	git -c core.pager=cat -c clean.requireForce=false clean -d
+block	untracked	git clean -f --no-dry-run
+block	untracked	git clean --forc --no-dry-run
+block	untracked	git -c clean.requireForce=false clean -d --no-dry
+block	untracked	git clean -n --no-dry-run -fd
+block	untracked	git clean -i --no-interactive -f
+block	untracked	git clean -f --end-of-options
+block	untracked	git clean -fd --end-of-options
+block	untracked	git clean -fd --end-of-options -- .
+pass	untracked	git clean --no-dry-run -n -fd
+pass	untracked	git clean -n --no-interactive -fd
 pass	untracked	git -c clean.requireForce=true clean -d
 pass	untracked	git -c clean.requireForce=false clean -dn
 pass	untracked	git clean -d
@@ -299,6 +325,9 @@ block	clean	git reflog expire --all
 block	clean	git gc --prune=now
 block	clean	git gc --aggressive --prune=all
 block	clean	git gc --pru=now
+block	clean	git gc --d --prune=now
+block	clean	git prune -n --no-dry-run
+block	clean	git reflog expire --all --dry-run --no-dry-run
 block	clean	git reflog expire --expire-u=now HEAD
 block	clean	git reflog expire --al
 block	clean	git prune
@@ -314,6 +343,7 @@ pass	clean	git worktree prune
 pass	clean	git reflog
 pass	clean	git prune -n
 pass	clean	git prune --dry
+pass	clean	git reflog expire --all --dry-run
 pass	clean	git gc --pru=2.weeks.ago
 pass	stashed	echo "git stash clear"
 pass	clean	git commit -o a.md -m 'say why git prune is refused'
@@ -353,6 +383,7 @@ pass	clean	git push --tags
 pass	clean	git push --dry-run --force
 pass	clean	git push --force --dry-r
 block	clean	git push --force --d
+block	clean	git push -n --no-dry-run --force
 pass	clean	git push --force-w
 pass	clean	git push --push-o --force
 pass	clean	grep -n 'git push --force' b.md
@@ -373,6 +404,7 @@ pass	staged	git add c.md && git commit -m x
 pass	staged	git add a.md && git commit -o a.md -m x
 pass	staged	git add a.md && git commit --onl a.md --mess x
 block	staged	git add a.md && git commit --mess x
+block	staged	git add a.md && git commit -o --no-only -m x
 block	staged	git add a.md && git commit -Skey --mess x
 pass	staged	git add a.md && git commit -S a.md -m x
 pass	staged	git add a.md && git commit -m x -- a.md

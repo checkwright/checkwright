@@ -732,7 +732,7 @@ fn sweep_dir(dir: &Path, root: bool, now: std::time::SystemTime, horizon: u64, s
     let Ok(entries) = walk::list_dir(dir) else { return 0 };
     let mut swept = 0;
     for (name, is_dir) in entries {
-        if walk::PLACEHOLDERS.contains(&name.as_str()) || (root && spare.keep.contains(&name)) {
+        if sweep_leaves(&name, if root { spare.keep } else { &[] }) {
             continue;
         }
         let path = dir.join(&name);

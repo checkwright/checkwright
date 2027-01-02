@@ -1,6 +1,6 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the nine listed acts, in order, each judged on the state it
 // meets, with the primer's line for it
-use super::git::{self, ask, differing, is, options, Git, Options};
+use super::git::{self, ask, differing, options, Git, Options};
 use super::host::{home, marked_top, same_file, under, Held, Host, LiveRun};
 use super::plain::{Call, Open, Segment, Shell, Word};
 use super::prior_art::Anchors;
@@ -193,12 +193,12 @@ const NO_ANSWER: &str = "git gave no answer about the state";
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `git_mutation_under_producer`'s set, a dry run and
 // `stash list` or `show` changing nothing
 fn changes(g: &Git) -> bool {
-    let has = |names: &[&str]| g.options().has(names);
+    let o = g.options();
     match g.verb {
         "stash" => !matches!(g.args.first().map(|w| w.value.as_str()), Some("list" | "show")),
-        "apply" => !g.options().spares(&["--check", "--stat", "--numstat", "--summary"], &["--cached", "--no-add"]),
-        "add" | "rm" | "mv" | "clean" => !has(&["-n", "--dry-run"]),
-        "commit" => !g.options().spares(&["--dry-run"], &["--date"]),
+        "apply" => o.has(&["--apply"]) || !o.spares(&["--check", "--stat", "--numstat", "--summary"], &["--cached", "--no-add"]),
+        "add" | "rm" | "mv" | "clean" => !o.spares(&["-n", "--dry-run"], &[]),
+        "commit" => !o.spares(&["--dry-run"], &["--date"]),
         "restore" | "checkout" | "switch" | "reset" | "merge" | "rebase" | "cherry-pick" | "revert" | "am" => true,
         _ => false,
     }
@@ -325,12 +325,13 @@ const FROM_FILE: &[&str] = &["--pathspec-from-file"];
 fn lost(seg: &Segment, g: &Git) -> Lost {
     let o = g.options();
     let quiet = match g.verb {
-        "clean" => o.has(&["-n", "--dry-run", "-i", "--interactive"]),
-        "rm" => o.has(&["-n", "--dry-run"]),
+        "clean" => o.spares(&["-n", "--dry-run", "-i", "--interactive"], &[]),
+        "rm" => o.spares(&["-n", "--dry-run", "--cached"], &[]),
         _ => o.spares(&["-p", "--patch"], FROM_FILE),
     };
     let unforced = || {
-        let set: Vec<&str> = g.settings.iter().flat_map(|s| ["-c", s]).collect();
+        let ours = |s: &&&str| s.split('=').next().is_some_and(|key| key.eq_ignore_ascii_case("clean.requireForce"));
+        let set: Vec<&str> = g.settings.iter().filter(ours).flat_map(|s| ["-c", s]).collect();
         let asked = [&set[..], &["config", "--bool", "--get", "clean.requireForce"]].concat();
         ask(g.dir.as_deref().unwrap_or("."), &asked).is_some_and(|said| said.trim() == "false")
     };
@@ -340,7 +341,7 @@ fn lost(seg: &Segment, g: &Git) -> Lost {
         "checkout" => !quiet,
         "restore" => !quiet && (!o.spares(&["-S", "--staged"], &["--source"]) || o.has(&["-W", "--worktree"])),
         "clean" => !quiet && (o.has(&["-f", "--force"]) || unforced()),
-        "rm" => !quiet && o.has(&["-f", "--force"]) && !o.has(&["--cached"]),
+        "rm" => !quiet && o.has(&["-f", "--force"]),
         "worktree" => g.args.first().is_some_and(|w| w.value == "remove") && o.has(&["-f", "--force"]),
         _ => false,
     };
@@ -369,9 +370,10 @@ fn lost(seg: &Segment, g: &Git) -> Lost {
                 return o.operands.iter().find(|w| w.open == Open::Unread).map_or(Lost::Nothing, |w| Lost::Hidden(w.raw.clone()));
             }
             let mut args = vec!["-c", "core.quotepath=off", "clean", "-n"];
-            for (f, v) in o.flags.iter().filter(|(f, _)| !is(f, "-q") && !is(f, "--quiet")) {
-                args.push(f);
-                args.extend(v.as_deref());
+            args.extend(["-d", "-x", "-X"].into_iter().filter(|f| o.has(&[f])));
+            args.extend(o.values(&["-e", "--exclude"]).into_iter().flatten().flat_map(|v| ["-e", v]));
+            if o.values(&["-f", "--force"]).len() > 1 {
+                args.push("-ff");
             }
             args.push("--");
             args.extend(o.operands.iter().map(|w| w.value.as_str()));
@@ -388,7 +390,7 @@ fn lost(seg: &Segment, g: &Git) -> Lost {
             let mut from = o.value(&["-s", "--source"]).map(str::to_string);
             if verb == "checkout" {
                 let first = paths.first().filter(|w| w.shut() && o.dashes != Some(0));
-                let named = |v: &str| ask(dir, &["rev-parse", "--verify", "--quiet", &format!("{v}^{{tree}}")]).is_some();
+                let named = |v: &str| !v.starts_with('-') && ask(dir, &["rev-parse", "--verify", "--quiet", &format!("{v}^{{tree}}")]).is_some();
                 let is_ref = first.is_some_and(|w| o.dashes == Some(1) || !here.path(w).is_some_and(|p| Path::new(&p).exists()) && named(&w.value));
                 if is_ref {
                     from = Some(paths.remove(0).value.clone());
@@ -677,7 +679,7 @@ fn drop_recovery(ctx: &Ctx) -> Vec<Found> {
                 Ok(None) => return cannot_say(NO_ANSWER),
                 Err(word) => return cannot_say(word),
             },
-            _ if o.has(&["-n", "--dry-run"]) => continue,
+            "reflog" | "prune" if o.spares(&["-n", "--dry-run"], &[]) => continue,
             "reflog" if first == "expire" && (now(&["--expire", "--expire-unreachable"]) || o.has(&["--all"])) => {
                 "the reflog, which every undone reset and rebase is recovered from".to_string()
             }
@@ -712,7 +714,7 @@ fn commit_only_paths(ctx: &Ctx) -> Vec<Found> {
             continue;
         }
         let o = g.options();
-        let partial = o.has(&["-o", "--only"]) || o.has(FROM_FILE) || !o.operands.is_empty() && !o.has(&["-i", "--include"]);
+        let partial = o.spares(&["-o", "--only", "--pathspec-from-file"], &[]) || !o.operands.is_empty() && !o.has(&["-i", "--include"]);
         if partial || o.spares(&["--dry-run", "-p", "--patch", "--interactive"], &["--date", "--include"]) {
             continue;
         }
