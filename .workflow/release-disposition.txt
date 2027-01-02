@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-faults-second-pass release deferred:v0.116.0 — operator direction, 2026-12-30: no release is cut until the lead has read the result of a field trial of the current guard, due 2027-01-02, and by lead decision, 2027-01-02, the lead then decides the release; it carries all that faults-before-release held, with guard-git-option-reading, line-and-slash-inputs and installer-rerun-faults, and its declarations stay for it

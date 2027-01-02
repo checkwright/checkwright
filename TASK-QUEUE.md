@@ -1,16 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: faults-second-pass
-
-  **Set record**
-
-  **The set (lead decision, 2027-01-02):** three debt entries, one unit each, and no feature. All landed.
-
-  **The next set (lead decision, 2027-01-02):** it takes [guard-rare-work-to-lose](#guard-rare-work-to-lose).
-
-  **Release hold (lead decision, 2027-01-02):** no tag in this iteration. The release waits for the result of a field trial of the current guard, read later that day, and the lead then decides it.
-
-  **Still due (2027-01-02, close):** the second-vendor review, since its vendor's tool does not resolve on this host.
+## Iteration: —
 
 ---
 
