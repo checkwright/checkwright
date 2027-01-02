@@ -20,11 +20,11 @@ A new install's first refusal is about the kit's own coupling-graph page, and th
 
 **Not yet applied.** Over an unedited registry a re-run takes the new default, as it does now, and prints what that removed. {design-bearing} {user-facing: the lead's ruling that a re-run takes the new default and says so, one line for each check that left and that the page can be deleted}
 
-- **One line for each check that left:** `init: <gate> left <registry> — this release does not register it by default; --with-gate <gate> keeps it.` A gate left when the registry on disk lists it, the one written does not, no `--without-gate` of this run or the recorded selection names it, and a kit this run vendors ships it. `payload_recipe::retired` gives the set, given the text on disk as both the kept and the last-written registry. A gate of a kit the run no longer selects is already named by the kit-directory report, and one the release no longer ships gets the line without its `--with-gate` half.
-- **One line for the page,** where no member reads it, the manifest holds its row and the file is there: `init: <page> — no registered check reads it and init no longer regenerates it; it can be deleted.` It prints on each such run.
-- Both print under `--dry-run`. The row is carried forward while the file exists, so `uninstall` still removes the page.
+- **One line for each check that left:** `init: <gate> left <registry> — this release does not register it by default; --with-gate <gate> keeps it.` A gate left when the registry on disk lists it, the one written does not, no `--without-gate` of this run or the recorded selection names it, and no kit this run leaves out ships it. `payload_recipe::retired` gives the set, given the text on disk as both the kept and the last-written registry. A gate of a kit the run no longer selects is already named by the kit-directory report, and one the release no longer ships gets the line without its `--with-gate` half.
+- **One line for the page,** where no member reads it, the manifest holds its row and the file is there: `init: <page> — no registered check reads it and init no longer regenerates it; it can be deleted.` The run that prints it also drops the row, by leaving the path out of what the carry-forward walks, so `diff` does not report the deletion as a loss and no later run prints the line.
+- Both print under `--dry-run`, whose planned manifest already lacks the row.
 
-*Honest limit: between the deletion and the next `init`, `diff` names the page missing and exits 1, as for any recorded file the user deletes.*
+*Honest limit: a page the user does not delete stays after `uninstall`. A gate that reads it, registered later, finds a file with no row and other bytes, which `init` keeps as the user's (§init), so that file is deleted or forced first.*
 
 ### (3) The pattern list is written once, with two live patterns
 
@@ -55,10 +55,11 @@ A new install's first refusal is about the kit's own coupling-graph page, and th
 
 1. A fresh `starter` install registers no `check-graph` and has no page. With the hooks placed, deleting one line of `gates.list` commits.
 2. `--with-gate check-graph` seeds the page and records it.
-3. A re-run over an unedited registry that lists `check-graph`, its page and a list with five live patterns prints both lines of delta 2, keeps the list byte for byte and reports it nowhere. `--force` keeps it too.
+3. A re-run over an unedited registry that lists `check-graph`, its page and a list with five live patterns prints both lines of delta 2, keeps the list byte for byte and reports it nowhere. `--force` keeps it too, as both do a list since edited.
 4. The printed line, followed as printed, registers the three checks. Then a planted session link in a commit message, the same link in a tracked file, and a ShellCheck fault in `scripts/deploy.sh` are each red.
 5. On that install, a README with an example home path and a script meant to be sourced commit clean. So does the untouched tree's first battery.
 6. `phase_a::regenerate` over a tree with no page writes none.
+7. The re-run of case 3 leaves no `files` row for the page, and with the page then deleted `diff` does not name it.
 
 These existing tests change with the behaviour:
 
@@ -69,7 +70,7 @@ These existing tests change with the behaviour:
 ## Producers and consumers
 
 - **The `# projection:` line** is produced by the gate's declaration. `check-projection-roster` and the hook read it today. `init` becomes the third reader, and a gate with no such line reads no page.
-- **The page** has as readers `check-graph`, `diff` and `uninstall` by its row, `phase_a::regenerate`, and a person. With none written, the first is not registered and the others find no row or no file.
+- **The page** has as readers `check-graph`, `diff` and `uninstall` by its row, `phase_a::regenerate`, and a person. With none written, the first is not registered and the others find no row or no file. Over an earlier install the run that drops the row leaves the page to a person, and to `phase_a::regenerate`, which writes only where the file is.
 - **The list** has as readers `check-commit-msg` and `check-tree-terms`, which refuse a required list that is absent. Seeding it on every install keeps that satisfied. `diff` and `uninstall` read its row as before.
 - **The two new lines** are for a person. No program parses them but the smoke arms.
 - **The disposition** is read by `init`'s derivation, `check-install-disposition` and the accounting of `--run-consumer-smoke`. gate-sdk's own smoke registers `check-graph` by hand, so its roster still holds it, and this repo's registry does.
@@ -81,8 +82,9 @@ The roster is from `git grep -n "check-graph\|CHECK-GRAPH\|msg-patterns\|couplin
 
 - `installer/SPEC.md` §init, the paragraph on what `init` writes (delta 4). After the sentence on the `then:` line, add: "One more unindented line gives the flags that add whichever of `check-commit-msg`, `check-tree-terms` and `check-shellcheck` the registry lacks and the selection does not decline, with the recorded selection's own, and names ShellCheck as owed." Delete "The commands are not spelled on this page: what `init` prints is `init`'s to say."
 - `installer/SPEC.md` §init, **A file `init` never wrote is yours too** (delta 3). Delete the sentence "So a tree vendored without the installer keeps the adopter's registry and config on its first install, as a tree holding a config file written ahead of the kit that reads it does." It repeats the rule before it.
-- `installer/SPEC.md` §init, **The coupling graph meets the rule until it holds a row** (deltas 1 and 2). The heading sentence becomes: "**The coupling graph is written only where a registered gate reads it**, a member of the registry the run leaves on disk whose `# projection:` line names `GATE_SDK_GRAPH_ARTIFACT`. It meets the rule until it holds a row." The sentence "An install an earlier release made holds that row, so its next `update` regenerates the page." becomes: "Where no gate reads a recorded page still on disk, each run says it can be deleted and carries the row."
+- `installer/SPEC.md` §init, **The coupling graph meets the rule until it holds a row** (deltas 1 and 2). The heading sentence becomes: "**The coupling graph is written only where a registered gate reads it**, a member of the registry the run leaves on disk whose `# projection:` line names `GATE_SDK_GRAPH_ARTIFACT`. It meets the rule until it holds a row." The sentence "An install an earlier release made holds that row, so its next `update` regenerates the page." becomes: "Where no gate reads a recorded page still on disk, the run says it can be deleted and drops its row."
 - `installer/SPEC.md` §init, **The projection lands where your knob puts it** (delta 1). Delete "A re-run so writes, records and stages the file your `check-graph` reads." and "A file of yours already at either path is kept instead (above)."
+- `installer/SPEC.md` §The manifest, **A path leaves the roster** (delta 2). "and at no other moment" becomes "and at one other: `init` drops the row of a graph page it says may be deleted (§init), which exposes nothing, since a page with no row is kept." The `files` row of the key table, "until the file leaves the tree", becomes "until the path leaves the roster".
 - `installer/SPEC.md` §What init seeds, **Create-once surfaces** (delta 3). The list gains `msg-patterns.list`.
 - `installer/SPEC.md` §What init seeds, **Every-run surfaces** (delta 3). "each kit's config seam and gate-sdk's `msg-patterns.list`, are" becomes "each kit's config seam, are".
 - `installer/SPEC.md` §What init seeds, **Each create-once seed a gate reads** (delta 3). Add: "`msg-patterns.list` is keyed on no reader: every install seeds it, so a gate registered later finds one."
@@ -91,8 +93,8 @@ The roster is from `git grep -n "check-graph\|CHECK-GRAPH\|msg-patterns\|couplin
 - `installer/SPEC.md` §What runs behind the invoke, **The generation step** (delta 1). The sentence from "`check-graph` is `install: zero-config`" to "cannot be dropped." becomes: "It runs only where a registered gate reads the page (§init)." Delete "The front-end's only other duties, changing to the root and locating the binary, are ones `init` already holds."
 - `installer/SPEC.md` §impact, **Phase A** (delta 1). "and the regen runs with it" becomes "and the regen runs with it where the clone holds a graph page".
 - `installer/SPEC.md` §The consumer smoke, **The hand-vendored arm** (deltas 1 and 3). Both installs select the gate whose `# projection:` line names the page, read off the payload. Step 1 names the registry, the seam and the page. Step 2 asserts the pattern list is byte-identical and named nowhere. Step 5 writes the reference's bytes to the seam alone and leaves the list.
-- `installer/SPEC.md` §The consumer smoke, **The upgrade arm** (deltas 1 and 2). It installs `starter` with that gate selected, so its fourth behaviour still has a page. Its second package leaves the gate `on-surface`, and a second consumer whose registry was recorded with it holds delta 2's two lines.
-- `installer/SPEC.md` §The consumer smoke, **The seam arm** (delta 3). It covers "the surface `init` rewrites on every run, a kit's config seam", and its two subjects become two kits' seams, so the protection branch keeps its two paths. It also edits nothing in `msg-patterns.list` and asserts the re-run does not name it.
+- `installer/SPEC.md` §The consumer smoke, **The upgrade arm** (deltas 1 and 2). It installs `starter` with that gate selected, so its fourth behaviour still has a page. Its second package leaves the gate `on-surface`. A second consumer installs from a copy of the first package whose descriptor declares the gate `zero-config`, so its registry was recorded with it, and its run of the second package holds delta 2's two lines and the dropped row.
+- `installer/SPEC.md` §The consumer smoke, **The seam arm** (delta 3). It covers "the surface `init` rewrites on every run, a kit's config seam", and its two subjects become two kits' seams, so the protection branch keeps its two paths.
 - `installer/SPEC.md` §Moving onto the installer, step 2 (delta 3). "each config seam you wrote and `msg-patterns.list`, and the gate-sdk seam" becomes "each config seam you wrote, and the gate-sdk seam".
 - `gate-sdk/SPEC.md` §check-commit-msg, **The shipped defaults** (delta 3). Its opening becomes: "**The shipped defaults** in `templates/msg-patterns.list` are generic mechanism, a public host or a shape and no private term, so they ship tracked, not local. The promo URL and the session-share host are live. The rest ship commented out for a consumer to switch on, since public trees hold them in documentation and prose:"
 - `gate-sdk/checks/check-graph.gate`, `gate-sdk/templates/msg-patterns.list` (deltas 1 and 3).

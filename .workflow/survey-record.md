@@ -20,3 +20,10 @@
 - rev: c8e25fbbaaaf90944c7483082c612b0606500f7f
 - finding: No gate goes blind. 167 shipped gates run on a full install with and without the recorded kit files and the binary pruned by path: no exit code differed, output differed in check-leftover-files, check-path-dialect, check-pipe-membership and check-tree-terms, and six planted faults in vendored files red alike. check-shellcheck and check-psscriptanalyzer glob their targets and are not reached; check-marked-block-fresh, check-member-command and check-door-binding refuse a configured path that the filter empties.
 - inferred: the gates with no corpus configured on the test install were read and not run
+
+## 2027-01-02 align — Which shipped gates still open vendored files by a walk or a direct path, outside the listing filters?
+- corpus: native/src/walk.rs native/src/gates
+- oracle: git grep -n 'find_pruned\|find_matching\|glob_files' -- native/src/gates
+- rev: 24e4ea04355531280a9cd0af3bf0e1b3a738b11d
+- finding: Run 2027-01-02 on a full-profile install packed from this tree, every shipped gate registered, file opens traced per gate. Before any change, vendored files are opened by walk or direct path in check-assertion-strength, check-test-hermetic (both walk kit roots), check-action-gh-repo, -run-path, -run-shell, -permissions, -pinning (vendored workflow templates), check-knob-default-coupling, check-front-end-fail-open, check-readme-roster, check-close-surfaces, check-doctrine-registration, check-template-registry-parity and check-docs-cmd. A set carried by the listing filters alone does not reach these.
+- inferred: the traced opens were not each read as judging content or only resolving a reference; gates with no corpus configured on the install opened nothing
