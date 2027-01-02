@@ -461,9 +461,9 @@ pub fn starts(top: &Path, dir: &Path, live: &[String]) -> Vec<Start> {
 }
 
 // spec: installer/SPEC.md §doctor — a text file's lines less the comment lines, over its first 1 MiB; a
-// file that is no text or cannot be read has none to judge
+// file that is no regular one or no text, or cannot be read, has none to judge
 fn code_lines(file: &Path) -> Option<String> {
-    let bytes = head(file).ok().filter(|b| !b.contains(&0))?;
+    let bytes = file.is_file().then(|| head(file).ok()).flatten().filter(|b| !b.contains(&0))?;
     let text = String::from_utf8_lossy(&bytes);
     Some(text.lines().filter(|l| !["#", "//"].iter().any(|c| l.trim_start().starts_with(c))).collect::<Vec<_>>().join("\n"))
 }
@@ -732,11 +732,12 @@ fn holds_no_install(root: &Path, list: &str) -> bool {
 }
 
 // spec: gate-sdk/SPEC.md §git-hook — a registry with no sign of an install beside it, in the work tree
-// or at `HEAD`, and no knob layer naming a binary: a branch whose own registry predates the install
+// or at `HEAD`, and no knob layer naming a binary: a branch whose own registry predates the install. A
+// rooted gates directory, a project elsewhere among them, takes no verdict
 fn stands_alone(root: &Path, gates_dir: &str) -> bool {
     let knob_file = format!("{}/{}-config.knobs", gates_dir, gate_sdk::KIT.stem());
     let signs = [crate::installer::lock::FILE, &knob_file, "gate-sdk"];
-    matches!(knob_read(BIN_KNOB), Ok(None)) && !signs.iter().any(|s| root.join(s).exists() || tracked(root, s))
+    walk::path_root(gates_dir).is_none() && matches!(knob_read(BIN_KNOB), Ok(None)) && !signs.iter().any(|s| root.join(s).exists() || tracked(root, s))
 }
 
 // spec: gate-sdk/SPEC.md §git-hook — a worktree whose uninstall kept the hooks for another install: the

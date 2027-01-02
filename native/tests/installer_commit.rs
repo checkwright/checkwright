@@ -381,6 +381,8 @@ const READER: &str = include_str!("../../doctrine-kit/checks/check-doctrine-regi
 const RUNS: [&[&str]; 2] = [&["--uninstall", "--dry-run"], &["--uninstall"]];
 const END: &str = "<!-- doctrine-kit:end -->\n";
 
+const PUBLISHED: &str = "{\"name\":\"scratch\",\"version\":\"1.2.3\",\"repository\":{\"type\":\"git\",\"url\":\"git+https://github.com/o/r.git\"},\"checkwright\":{\"commit\":\"0123456789012345678901234567890123456789\"}}\n";
+
 // spec: installer/SPEC.md §uninstall — an install whose committed agent file the doctrine block was
 // appended to, and that file's text once installed
 fn with_a_block(case: &str, install: &[&str]) -> (Scratch, PathBuf, String) {
@@ -392,7 +394,7 @@ fn with_a_block(case: &str, install: &[&str]) -> (Scratch, PathBuf, String) {
     std::fs::write(s.dir.join("pkg").join("profiles.list"), "starter\ta-kit\nstarter\tdoctrine-kit\n").expect("profiles.list");
     std::fs::write(
         s.dir.join("pkg").join("package.json"),
-        "{\"name\":\"scratch\",\"version\":\"1.2.3\",\"repository\":{\"type\":\"git\",\"url\":\"git+https://github.com/o/r.git\"},\"checkwright\":{\"commit\":\"0123456789012345678901234567890123456789\"}}\n",
+        PUBLISHED,
     )
     .expect("package.json");
     let agent = s.repo.join("CLAUDE.md");
@@ -531,8 +533,13 @@ fn a_page_of_yours_outside_the_repository_is_kept() {
 // spec: gate-sdk/SPEC.md §git-hook — a commit git makes through whatever hooks this clone starts, with
 // its status and both streams
 fn commit(s: &Scratch) -> (bool, String) {
+    commit_with(s, &[])
+}
+
+fn commit_with(s: &Scratch, env: &[(&str, &str)]) -> (bool, String) {
     let mut c = common::scrubbed("git");
     c.arg("-C").arg(&s.repo).args(["commit", "-q", "--allow-empty", "-m", "docs: a note"]);
+    c.envs(env.iter().copied());
     let out = c.env("HOME", s.dir.join("home")).stdin(Stdio::null()).output().expect("git did not spawn");
     (out.status.success(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
 }
@@ -1171,8 +1178,10 @@ fn a_manifest_that_is_not_json_is_called_that_by_every_verb() {
 // with or without `--force`
 #[test]
 fn a_directory_at_a_path_init_writes_refuses_before_the_first_write() {
-    for (case, at) in [("kit", "a-kit/x.txt"), ("registry", "scripts/gates.list"), ("page", "scripts/CHECK-GRAPH.html"), ("lock", "checkwright.lock")] {
+    for (case, at) in [("kit", "a-kit/x.txt"), ("registry", "scripts/gates.list"), ("page", "scripts/CHECK-GRAPH.html"), ("lock", "checkwright.lock"), ("workflow", ".github/workflows/gates.yml")] {
         let s = scratch(&format!("directory-{}", case));
+        std::fs::write(s.dir.join("pkg").join("package.json"), PUBLISHED).expect("package.json");
+        git(&s, &["remote", "add", "origin", "https://github.com/me/mine.git"]);
         std::fs::create_dir_all(s.repo.join(at)).expect("your directory");
         std::fs::write(s.repo.join(at).join("mine.txt"), "mine\n").expect("your file");
         git(&s, &["add", "."]);
@@ -1355,6 +1364,62 @@ fn a_registry_that_stands_alone_is_no_install_and_any_sign_of_one_refuses() {
     }
 }
 
+// spec: gate-sdk/SPEC.md §git-hook — a gates directory named by a rooted path takes no verdict, a project
+// elsewhere among them: whatever became of its install, the commit that cannot start its gates refuses
+#[test]
+fn a_rooted_gates_directory_or_a_project_elsewhere_never_reads_as_no_install() {
+    let s = installed("project-elsewhere");
+    let bin = s.repo.join("scripts").join(s.bin.file_name().expect("a binary name"));
+    let named = format!("GATE_SDK_NATIVE_BIN = {}", bin.display());
+    let text = seam(&s);
+    let was = text.lines().find(|l| l.starts_with("GATE_SDK_NATIVE_BIN")).expect("the binary's line");
+    std::fs::write(s.repo.join(SEAM), text.replace(was, &named)).expect("the project's absolute binary");
+    git(&s, &["commit", "-qam", "absolute"]);
+    let work = Scratch { dir: common::scratch::temp("work"), bin: bin.clone(), repo: s.dir.join("work") };
+    std::fs::create_dir_all(work.dir.join("home")).expect("a home");
+    std::fs::create_dir_all(work.repo.join("scripts")).expect("the work clone");
+    git(&work, &["init", "-q"]);
+    git(&work, &["config", "user.name", "Scratch"]);
+    git(&work, &["config", "user.email", "scratch@example.com"]);
+    std::fs::write(work.repo.join("scripts").join("gates.list"), "check-ours\n").expect("its own registry");
+    let (code, out, err) = verb(&work, &bin, &["--install-hooks", "--project", &s.repo.display().to_string()]);
+    assert_eq!(code, Some(0), "{}{}", out, err);
+    let (landed, said) = commit(&work);
+    assert!(landed && !said.contains("no install"), "the project's own battery: {}", said);
+
+    let mut passed = Vec::new();
+    std::fs::remove_file(s.repo.join(SEAM)).expect("the knob file deleted");
+    unrefused(&mut passed, &work, "the knob file deleted", &[]);
+    git(&s, &["checkout", "-q", "--", SEAM]);
+    std::fs::rename(s.repo.join("scripts"), s.repo.join("moved")).expect("the gates directory moved");
+    unrefused(&mut passed, &work, "the gates directory moved", &[]);
+    std::fs::rename(s.repo.join("moved"), s.repo.join("scripts")).expect("and back");
+    git(&s, &["checkout", "-q", "--orphan", "before"]);
+    git(&s, &["rm", "-rfq", "."]);
+    unrefused(&mut passed, &work, "a branch from before the install", &[]);
+
+    let s = scratch("rooted-gates");
+    std::fs::create_dir_all(s.repo.join("scripts")).expect("the gates directory");
+    std::fs::write(s.repo.join("scripts").join("gates.list"), "check-ours\n").expect("your registry");
+    git(&s, &["add", "."]);
+    git(&s, &["commit", "-qm", "ours"]);
+    git(&s, &["branch", "before"]);
+    ran(&s, &["--init"]);
+    opted_in(&s);
+    git(&s, &["branch", "installed"]);
+    ran(&s, &["--uninstall"]);
+    git(&s, &["checkout", "-q", "before"]);
+    unrefused(&mut passed, &s, "a rooted gates directory", &[("GATE_SDK_GATES_DIR", "/nonexistent/gates")]);
+    assert!(passed.is_empty(), "no refusal: {:#?}", passed);
+}
+
+fn unrefused(passed: &mut Vec<String>, s: &Scratch, case: &str, env: &[(&str, &str)]) {
+    let (landed, said) = commit_with(s, env);
+    if landed || !said.contains("cannot start the gate binary") {
+        passed.push(format!("{}: {}", case, said));
+    }
+}
+
 fn another_tool(s: &Scratch, hooks: &[(&str, &str)]) {
     for (rel, body) in hooks {
         let at = s.repo.join(rel);
@@ -1385,6 +1450,24 @@ fn a_directory_that_starts_one_of_our_hooks_names_the_other() {
         assert!(verdict.contains("1 hooks finding") && verdict.contains(missing), "{}: {}", case, said);
         assert!(said.contains(&format!("--git-hook {}", missing)), "{}: {}", case, said);
     }
+}
+
+// spec: installer/SPEC.md §doctor — a hook's file that is no regular one has no lines to read, so the run
+// ends rather than wait on a pipe nobody writes to
+#[test]
+fn a_pipe_where_a_hook_is_read_ends_the_run() {
+    let s = installed("piped");
+    opted_in(&s);
+    another_tool(&s, &[(".husky/_/pre-commit", "exit 0"), (".husky/_/commit-msg", "exit 0")]);
+    git(&s, &["config", "core.hooksPath", ".husky/_"]);
+    by_a_child("mkfifo \"$1\"", &[s.repo.join(".husky").join("pre-commit").as_os_str()]);
+    let mut c = common::scrubbed(&s.bin);
+    c.arg("--doctor").current_dir(&s.repo).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    c.env("HOME", s.dir.join("home")).env("GATE_SDK_UPDATE_CHECK", "off");
+    let child = c.spawn().expect("cannot run the binary under test");
+    let out = common::stop::ended("a pipe in a hook's place", child, &[], std::time::Duration::from_secs(20));
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success() && said.contains("hooks finding"), "{}", said);
 }
 
 // spec: installer/SPEC.md §doctor — a mention counts in a hook git starts or a file that hook names, and

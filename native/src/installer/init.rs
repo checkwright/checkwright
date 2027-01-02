@@ -526,8 +526,8 @@ fn untracked_conflict(root: &Path, ours: &[(String, PathBuf)], prior: &BTreeMap<
 
 // spec: installer/SPEC.md §init — no write replaces a directory, so one at a path this run writes is
 // refused before the first write, `--force` or not
-fn directory_conflict(root: &Path, planned: &[String]) -> Result<(), Refusal> {
-    let standing: BTreeSet<&String> = planned.iter().filter(|p| root.join(p).is_dir()).collect();
+fn directory_conflict<'a>(root: &Path, planned: impl IntoIterator<Item = &'a String>) -> Result<(), Refusal> {
+    let standing: BTreeSet<&String> = planned.into_iter().filter(|p| root.join(p).is_dir()).collect();
     if standing.is_empty() {
         return Ok(());
     }
@@ -1327,7 +1327,26 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         }
     }
 
-    directory_conflict(&root, &planned)?;
+    let ci_body = {
+        let mut repository = read_package_field(pkg, &["repository", "url"]);
+        if repository.is_empty() {
+            repository = read_package_field(pkg, &["repository"]);
+        }
+        let branch = super::git_capture(&root, &["symbolic-ref", "--quiet", "--short", "HEAD"])
+            .ok()
+            .map(|b| b.trim().to_string())
+            .filter(|b| !b.is_empty());
+        // spec: installer/SPEC.md §What init seeds — the remote condition reads after the package's,
+        // so a package naming no action says that first
+        let remote = |body: String| match crate::remote_host::has_remote_on(&root, workflow::HOST) {
+            Ok(true) => Ok(body),
+            Ok(false) => Err(format!("no remote of this repository is on {}", workflow::HOST)),
+            Err(e) => Err(format!("could not read this repository's remotes: {}", e)),
+        };
+        workflow::body(&repository, &commit, &version, branch.as_deref()).and_then(remote)
+    };
+    let seeds_ci = !personal && ci_body.is_ok() && !chosen.without_seeds.iter().any(|d| d == workflow::PATH);
+    directory_conflict(&root, planned.iter().chain(&seeds_ci.then(|| workflow::PATH.to_string())))?;
     if !f.force {
         let mut ours = kit_sources(pkg, &carried);
         if !untracked {
@@ -1437,22 +1456,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     } else if ci_absent && chosen.without_seeds.iter().any(|d| d == workflow::PATH) {
         println!("{}", selection::declined_line(workflow::PATH));
     } else if ci_absent {
-        let mut repository = read_package_field(pkg, &["repository", "url"]);
-        if repository.is_empty() {
-            repository = read_package_field(pkg, &["repository"]);
-        }
-        let branch = super::git_capture(&root, &["symbolic-ref", "--quiet", "--short", "HEAD"])
-            .ok()
-            .map(|b| b.trim().to_string())
-            .filter(|b| !b.is_empty());
-        // spec: installer/SPEC.md §What init seeds — the remote condition reads after the package's,
-        // so a package naming no action says that first
-        let remote = |body: String| match crate::remote_host::has_remote_on(&root, workflow::HOST) {
-            Ok(true) => Ok(body),
-            Ok(false) => Err(format!("no remote of this repository is on {}", workflow::HOST)),
-            Err(e) => Err(format!("could not read this repository's remotes: {}", e)),
-        };
-        match workflow::body(&repository, &commit, &version, branch.as_deref()).and_then(remote) {
+        match ci_body {
             Ok(body) => {
                 if !f.dry {
                     let target = root.join(workflow::PATH);
