@@ -20,27 +20,6 @@
 
 ## New Features
 
-### first-commit-not-blocked
-
-[spec: installer/SPEC-first-commit-not-blocked.md]
-
-The first refusal a new user meets on a starter install is about the kit's own page: deleting one line of gates.list is refused, since `init` seeds the coupling-graph page and `check-graph` holds it current. Their own faults pass, and nothing says which checks would catch them. Adding those checks then blocks the next commit, since the seeded pattern list reds ordinary text. At scope, 2027-01-02, over 16 public repositories nobody had prepared, its home-path pattern is in 10 trees as documentation and fixtures, its account pattern hits prose, and its session-id pattern is in one.
-
-**Ruled (lead decision, 2027-01-02):** none of the four content checks joins starter, and gate-sdk/SPEC.md §The install disposition stands. ShellCheck reds 7 of the 11 trees holding shell and the executable bit 7 of 11, mostly over files that are not wrong.
-
-**Deliverable:** feature, design owed at spec:
-
-- `check-graph` leaves starter, and no graph page is seeded unless the selection registers it. Profiles list kits only, so the move to `on-surface` takes it out of every profile.
-- `init` prints one line holding the exact flags that add `check-commit-msg`, `check-tree-terms` and `check-shellcheck`, with the last one's need for ShellCheck stated. `check-exec-bit` is left out, since its default globs would not read the user's own scripts.
-- The seeded pattern list keeps the two session-link patterns live, which hit no tree and none of 6,000 commit messages. The home path, the account and the session id are seeded as comments to switch on.
-- No old install is treated differently (lead decision, 2027-01-02). A re-run over an unedited registry takes the new default and says so: one line for each check that left, and that the graph page can be deleted. A pattern list already there is never weakened by a re-run or an upgrade.
-
-**Done when:** after following the printed line, a planted fault each added check covers is red. An untouched project's first battery and first commit pass, with starter alone and with the two pattern checks over the seeded list; the sample carries an example home path and a script meant to be sourced. A re-run over an unedited earlier install names each check that left and the page that can be deleted, and leaves its live patterns as they were.
-
-**Depends on** vendored-files-not-judged, without which `check-tree-terms` costs seconds on every commit.
-
-**Cost while deferred:** a new user's first refusal is about the kit, and the checks that would help stay unnamed. One build session, inferred. Filed 2027-01-02 at scope as starter-judges-your-project, renamed with its ruling. Owner lookup: `starter`, `CHECK-GRAPH`, `msg-patterns` in this file, none; owners installer/SPEC.md §Profiles and gate-sdk/SPEC.md §check-commit-msg.
-
 ## Technical Debt
 
 ### no-reason-for-unregistered
@@ -1256,3 +1235,4 @@ A project directory with no repository of its own, inside an enclosing repositor
 - guard-rare-work-to-lose
 - brace-after-keyword-read
 - links-github-resolves
+- first-commit-not-blocked
