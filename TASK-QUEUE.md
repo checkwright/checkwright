@@ -22,35 +22,6 @@
 
 ## Technical Debt
 
-### guard-git-option-reading
-
-The shell guard misreads git's options, so a listed act passes in a legal spelling. Each line was run at scope, 2027-01-02, and git itself accepts each:
-
-- A long option cut short passes: `git push --mirr origin`, `git reset --har`, `git clean --forc -d`, `git switch --discard-c main`. So do the same spellings of the options the other rules read, such as `git commit --al`, `git gc --pru=now` and `git worktree remove --forc`. A shortened `--dry-run` is refused though it changes nothing.
-- `git -c clean.requireForce=false clean -d` passes.
-- `git clean -fdqe <pattern>` passes, a valued short option ending the group.
-- A valued global option the guard does not know shifts the verb: `git --attr-source HEAD clean -fd` and `git --config-env core.x=HOME reset --hard` pass.
-- With `GUARD_KIT_UNREAD_POSTURE` at `refuse`, `git -C "$X" checkout .` passes while `git -C "$X" restore .` is refused. The same holds for `-- .`, a glob and a path ending in a slash.
-- Under a live job a literal `--work-tree=<dir>` is refused with "Spell the directory literally", which it already is.
-
-**Deliverable:** debt, one unit:
-
-- One option reading, used by every rule that reads a git call. One table per verb names the options that take a value, in place of the lists the rules each carry. A long option matches the whole name or any shortening of it, and a short group is read letter by letter.
-- The global options that take a value gain `--attr-source`, `--config-env` and `--shallow-file`.
-- `git clean` without `-f` is an act where git, asked with the call's own `-c` settings, answers that it needs no force.
-- The exemption for `git checkout <word>` under `refuse` covers one operand that can be a branch: not after `--`, and not a dot, a glob, a pathspec or a path ending in a slash.
-- The remedy for a directory the guard will not follow names `git -C <dir>` or `cd`.
-
-**Files it owns:** native/src/guard/, guard-kit/guard-tests/cases.tsv and guard-kit/SPEC.md. Two sentences there change: the limit that says a shortened option is not read, and the one on global options.
-
-**Red first:** one row in the cases table per spelling above, `block` where the guard answers `pass` today, and a `pass` row for the shortened dry run. One unit test reads the table of valued options.
-
-**Must not grow:** no knob, no rule, no new shell parsing. Every verdict in the existing cases stays as it is. `grant::meets` keeps its exact names, since there a shortened option withholds a grant, which is the safe side.
-
-**Expected size:** about 250 lines changed, half of them cases. Half a build session, inferred.
-
-**Cost while deferred:** the guard's promise fails on spellings an agent can write, and the last case costs a turn. Filed 2027-01-01 at docs-problem-pass' close from two inbox bullets. Owner lookup: `attr-source`, `prefix` with an option in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### line-and-slash-inputs
 
 Small faults in how an arm reads its input or words its help. Each was run at scope, 2027-01-02:
@@ -1303,4 +1274,6 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 A project directory with no repository of its own, inside an enclosing repository, takes that repository as its queue's holder, so its unrelated amendments can red the project's checks; the way out is git init there, and whether the found repository should have to track the queue or a file of the project is unruled.
 
 ## Done
+
+- guard-git-option-reading
 

@@ -45,26 +45,25 @@ A harness may match no entry against a command for its shape, one holding an exp
 - A no-argument twin beside an entry whose only `*` closes it after a space. The harness grants the bare command on that entry alone, and the kit's own readers of an entry read it so too (§The shell guard).
 - The harness's built-in read-only `git` subcommands, which need no entry.
 - A read-only pipeline's output into a scratch dir. The grant `ro_pipeline` covers its literal spelling from the hook, where no settings entry can reach it.
-- The harness's file tools. The harness's own permission mode governs them, and an `Edit` or `Write` grant is a write widening this recommendation will not make on a consumer's behalf.
+- The harness's file tools. The harness's own permission mode governs them, and this recommendation adds no `Edit` or `Write` grant on a consumer's behalf.
 - A blanket `git` grant. It reaches a force push in a spelling the guard does not read (§The plain read).
 
 **The template assumes the kits are vendored at the repository root**, and where `check-settings-paths` is registered it holds the front-end literal once merged. The set is hand-authored, and the one invariant a hand-authored set can break, the guard refusing a form the template grants, is held by the consumer smoke (§Testing). The smoke resolves the placeholder the way an adopter does and then **executes** the door it granted: a grant that parses is not a grant that spawns, and the union assertion beside it proves only the former.
 
 ## The shell guard
 
-**The shell guard refuses a short list of acts** (§The generic ruleset), each because its loss cannot be recovered or falls on work the command does not name. It steers no spelling. Every other call passes to the decision the harness makes for any call. A project's own rules run first (§Consumer rules).
+**The shell guard refuses a short list of acts** (§The generic ruleset), each because its loss cannot be recovered or falls on work the command does not name. It steers no spelling. Every other call passes to the harness's own decision. A project's own rules run first (§Consumer rules).
 
-**What it does not cover, stated so nobody relies on it:**
+**What it does not cover:**
 
 - A listed act in a form the guard does not read (§The plain read) passes to the harness's decision. Where a model makes that decision, it reads the whole call.
-- An allow entry, the consumer's or the kit's, runs a matching call with no model reading it. The list is read before any allow entry and refuses whether or not one matches. A listed act in an unread form under a broad entry meets nothing. What covers that is the entry: `--emit compare-settings-allow` reports an entry that grants a program able to write or execute, and §The unread posture's stricter set refuses the unread form.
+- An allow entry, the consumer's or the kit's, runs a matching call with no model reading it. The list is read first and refuses whether or not one matches. A listed act in an unread form under a broad entry meets only §The unread posture's stricter set. `--emit compare-settings-allow` reports an entry that grants a program able to write or execute.
 - A script file, an alias, a function, a coprocess and a program that runs another, `xargs rm -rf` among them, are never opened.
-- An abbreviated option is not read as the option. `git push --forc` passes.
 - PowerShell's curly quotes, and an assignment there such as `$x = git push -f`, are not read as that shell reads them.
 - A hard link shows no other path. A write through one that shares a file with the main checkout reads as a write to the link.
 - Rule `untrusted_bundle_read` reads a word as it stands, so a file named inside an option, `grep --file=<path>`, passes.
 
-A payload that does not parse, or a tool the guard has no reader for, passes with an advise naming what was not enforced. A refused knob read blocks every call and names the file. A fault inside the guard passes the call and says loudly what it did not enforce (gate-sdk/SPEC.md §The harness-integration arm).
+A payload that does not parse, or a tool the guard has no reader for, passes with an advise naming what was not enforced. A refused knob read blocks every call and names the file. A fault inside the guard passes the call and says what it did not enforce (gate-sdk/SPEC.md §The harness-integration arm).
 
 The before-tool-call guard is a harness-integration member of the gate binary, `--hook shell-guard`, started by the harness with no shell between, as every shipped hook registration is (gate-sdk/SPEC.md §The harness-integration arm). `templates/settings-hooks.json`'s `Bash|PowerShell|Monitor` matcher group names the binary `GATE_SDK_NATIVE_BIN` names under `<project-dir>` as its `command`, with `--hook shell-guard` as its `args`. So an absent binary declines through the harness, and a session that entered a linked worktree starts the main checkout's binary.
 
@@ -116,26 +115,25 @@ The guard itself never rewrites a call. A consumer's rule may (§Consumer rules)
 
 ### The plain read
 
-One reader serves both shells, with the shell as a parameter. It reads a command into segments and answers for each one its words, its redirects and its working directory. It never runs or expands anything. The reader is `native/src/guard/plain.rs`, and git's own grammar is `native/src/guard/git.rs`.
+One reader serves both shells, with the shell as a parameter, since each reader kept is one more reading of the same text to hold in step. It reads a command into segments and answers for each one its words, its redirects and its working directory. It never runs or expands anything. The reader is `native/src/guard/plain.rs`, and git's own grammar is `native/src/guard/git.rs`.
 
 - **Blanks** are the shell's own: space, tab and newline in bash, where any other whitespace is part of a word. A backslash-newline there is no character at all, in an operator or a name too.
 - **Segments** split at an unquoted newline, `;`, `&&`, `||`, `|`, `|&` and `&`. A comment is dropped. A heredoc's body and a here-string are data and hold no segment, a substitution in an unquoted body included. The end word is read as any other, its quotes removed, and nothing in it is expanded. Only a quoted delimiter makes a body literal, which decides the line it ends at. A leading group mark or keyword (`(`, `{`, `!`, `if`, `then`, `else`, `do`, `while`, `until`, `time`) is stepped over, so the body of a loop or a `case` is read. The body of a function, `[[ … ]]` and `(( … ))` are not.
 - **A word** has a value where it is bare, quoted, escaped or a join of those. A word holding an expansion, a substitution or a brace list is **open**, and so is one holding a bare glob, whose pattern is kept. An open word keeps its **lead**, the literal directory ahead of its first open character. `~`, `$HOME` and `${HOME}` at a word's head are read as the home directory. `$'…'` is read through its plain escapes.
 - **The program** is the first word after assignments and the wrappers `command`, `nohup`, `env`, `sudo`, `time` and `timeout <n>`, compared by its last path component. `bash -c`, `sh -c` and `zsh -c` with a literal text are read one level down.
-- **git** is read past `-C`, `-c`, `--git-dir`, `--work-tree` and the options that take no value. `-C` moves the directory. An option the read does not know, and a repository named by an option or by an environment variable of the call, leave the target unread.
+- **git** is read past its own options and their values. `-C` moves the directory, and a `-c` setting counts where the rule asks git. Every rule reads the verb's options through one table of those that take a value. A shortened option, as in `git push --forc`, is each option it may stand for, the destructive first. An option of git's own the read does not know, and a repository named by an option or by an environment variable of the call, leave the target unread.
 - **The directory** is the payload's, moved by a literal `cd` for the segments after it. A `cd` to an open word leaves relative words unread from there on.
-- **PowerShell** differs in its escape, its quoting and its names: `Remove-Item` and its aliases are `rm`, compared without regard to case. A backslash separates a path's parts there where the host's own paths use it.
+- **PowerShell** differs in its escape, its quoting and its names: `Remove-Item` and its aliases are `rm`, compared case-blind. A backslash separates a path's parts there where the host's own paths use it.
 
 A construct outside this list makes its segment unread, and an unread segment answers nothing. **The reader is not extended to win a spelling back.** A form is added only for a listed act that a recorded call reached in that form.
 
-- **Why one reader.** Each reader kept is one more reading of the same text to hold in step.
-- **What each piece prevents.** Segments: a listed act behind `cd x &&`. Quoting: a commit message naming `rm` read as one. Open words with a lead: `rm -rf ~/*` and `rm -r src/*`. The wrappers and one level of `-c`: the plain habit forms `timeout 60 git …` and `bash -c 'rm …'`. The directory: a state check asked of the wrong tree.
+**What each piece prevents.** Segments: a listed act behind `cd x &&`. Quoting: a commit message naming `rm` read as one. Open words with a lead: `rm -rf ~/*` and `rm -r src/*`. The wrappers and one level of `-c`: the plain habit forms `timeout 60 git …` and `bash -c 'rm …'`. The directory: a state check asked of the wrong tree.
 
 ### The unread posture
 
 `GUARD_KIT_UNREAD_POSTURE` is for a consumer where neither a model nor a person judges the calls the guard passes. It takes two values. **`off`**, the default, passes an unread call to the harness. **`refuse`** also refuses:
 
-- a segment whose program is `git`, `rm` or `find` with a listed act read and its target or its state unread, such as `rm -rf "$DIR"` or `git -C "$X" reset --hard`. An open word that is a glob is read where the rule reads globs;
+- a segment whose program is `git`, `rm` or `find` with a listed act read and its target or its state unread, such as `rm -rf "$DIR"` or `git -C "$X" reset --hard`. An open word that is a glob is read where the rule reads globs. A `git checkout` whose one operand can name a branch passes;
 - a program that arrives as text the guard cannot read: a pipe into a shell or an interpreter that names no file, `eval` or a shell's `-c` over an open word, and a shell reading a process substitution.
 
 The refusal says which word was unread and asks for its literal value. A confinement target is not in the set: open words are common in ordinary writes, so a refusal there would be for the spelling. **`advise`** is read as `off`, with the notice of §Layout and configuration.
@@ -364,7 +362,7 @@ The rules, in the roster's order. Each is read in both shells and in a Monitor c
 - **`git_mutation_under_producer`** — a `git` call of `add`, `commit`, `rm`, `mv`, `restore`, `checkout`, `switch`, `reset`, `stash`, `merge`, `rebase`, `cherry-pick`, `revert`, `apply`, `am` or `clean`, while a `*.run` record under a scratch member names a live process. *It prevents a build or a test run reading a tree that changes under it.*
   - `stash list`, `stash show`, a dry run and an `apply` that only checks or counts change nothing, and pass.
   - A record saying `tree=none` holds nothing. One naming a tree holds that work tree, compared by toplevel, and every other passes. One naming no tree holds the whole clone.
-  - Where the act is read and its directory is not, the call is refused whatever the posture: the act is known, and only the way out of the hold is not.
+  - Where the act is read and its directory is not, the call is refused whatever the posture, since the act is known.
   - The exits: wait for the process on its own artifact, delete the record once it has ended, or have its writer state its tree.
   - **Where no record holds the call**, the rule reads the session's own transcript through the crate's one launch reader (`native/src/hook/launches.rs`) and advises, never blocks, where a background command it launched has not ended and has no live record. Commands that open with `until`, `while` or `sleep` are waits and are passed over. The advise names the command and says to wait for it or to record it, `tree=none` where it reads no tree. A dispatched child's calls read the child's own transcript. The read covers a bounded tail of the file, since it runs at each git change, and one that fails says nothing.
   - *Limits:* a run that walks into a work tree nested in its own is not protected from changes there. Records are read in the scratch members of the session's own clone. A launch above the tail, one a script makes and another session's unrecorded job are not seen.
@@ -375,13 +373,13 @@ The rules, in the roster's order. Each is read in both shells and in a Monitor c
   | `git reset --hard` | a tracked file differs from `HEAD` |
   | `git checkout` or `git restore` over a directory, a glob, `.` or `:/` | a tracked file under it differs both from `HEAD` and from what the call restores from |
   | `git checkout -f`, `git switch -f` or `--discard-changes` | a tracked file differs from `HEAD` |
-  | `git clean -f` with no path, or over the whole tree | its dry run, with the same options, lists a path |
+  | `git clean`, forced or where `clean.requireForce` is false, with no path or over the whole tree | its dry run, with the same options, lists a path |
   | `git rm -f` | a named file differs from `HEAD` |
   | `git worktree remove -f` | that work tree holds a changed or an untracked file that no ignore rule matches |
 
   A `git clean` that takes ignored files is judged on them too, since git holds no copy of one. *Limit:* one whose glob covers the whole tree in another spelling than `*` passes.
 
-  `git restore --staged` alone passes, as does a call whose every path is a file, a dry run and an interactive or patch form. The refusal lists the first five paths and the count, and prints the ways to keep them, the commit first and then `git stash push -u` where the project allows a stash, so that it reads true where a consumer's own rule refuses one.
+  A path listed in a `--pathspec-from-file` file is judged as a directory is. `git restore --staged` alone passes, as does a call whose every path is a file, a dry run and an interactive or patch form. The refusal lists the first five paths and the count, and the ways to keep them: a commit, then `git stash push -u` where the project allows one.
 - **`delete_root`** — a recursive `rm`, or a `find <dir>` with `-delete` or `-exec rm` and no test between, on one of these. *It prevents losing a repository, a home or a system to one word.*
   - the filesystem root, the home directory, or a directory holding either or the current checkout;
   - a repository's git directory, or its `objects` or `refs`;

@@ -1,6 +1,6 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the nine listed acts, in order, each judged on the state it
 // meets, with the primer's line for it
-use super::git::{self, ask, differing, options, Git};
+use super::git::{self, ask, differing, is, options, Git, Options};
 use super::host::{home, marked_top, same_file, under, Held, Host, LiveRun};
 use super::plain::{Call, Open, Segment, Shell, Word};
 use super::prior_art::Anchors;
@@ -193,12 +193,12 @@ const NO_ANSWER: &str = "git gave no answer about the state";
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `git_mutation_under_producer`'s set, a dry run and
 // `stash list` or `show` changing nothing
 fn changes(g: &Git) -> bool {
-    let has = |names: &[&str]| options(g.args, &["-m", "-F"]).has(names);
+    let has = |names: &[&str]| g.options().has(names);
     match g.verb {
         "stash" => !matches!(g.args.first().map(|w| w.value.as_str()), Some("list" | "show")),
-        "apply" => !has(&["--check", "--stat", "--numstat", "--summary"]),
+        "apply" => !g.options().spares(&["--check", "--stat", "--numstat", "--summary"], &["--cached", "--no-add"]),
         "add" | "rm" | "mv" | "clean" => !has(&["-n", "--dry-run"]),
-        "commit" => !has(&["--dry-run"]),
+        "commit" => !g.options().spares(&["--dry-run"], &["--date"]),
         "restore" | "checkout" | "switch" | "reset" | "merge" | "rebase" | "cherry-pick" | "revert" | "am" => true,
         _ => false,
     }
@@ -224,7 +224,7 @@ fn under_producer(ctx: &Ctx) -> Vec<Found> {
             Ok(d) => d,
             Err(word) => {
                 return block(format!(
-                    "don't run 'git {}' while the job {} is live: {} hides which work tree it changes, so it may be the one the job reads. Spell the directory literally. {}",
+                    "don't run 'git {}' while the job {} is live: {} hides which work tree it changes, so it may be the one the job reads. Name the directory with 'git -C <dir>' or a 'cd' to it, spelled literally. {}",
                     g.verb, holding[0].named(), word, exits
                 ))
             }
@@ -307,22 +307,39 @@ fn or_hidden(paths: Option<Vec<String>>) -> Lost {
     paths.map_or_else(|| Lost::Hidden(NO_ANSWER.into()), Lost::Paths)
 }
 
+// spec: guard-kit/SPEC.md §The unread posture — an operand of `git checkout` that can name a branch
+fn branch_like(w: &Word) -> bool {
+    w.open != Open::Glob && !w.value.starts_with(['.', ':']) && !w.value.ends_with('/') && !w.value.contains(['*', '?', '['])
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the paths an option names in a file, which the call does
+// not name itself
+fn from_file(seg: &Segment, o: &Options) -> Result<Vec<String>, String> {
+    let Some(file) = o.value(FROM_FILE) else { return Ok(Vec::new()) };
+    let text = seg.resolve(file).and_then(|p| std::fs::read_to_string(p).ok()).ok_or(file)?;
+    Ok(text.split(['\n', '\0']).map(|l| l.trim_end_matches('\r')).filter(|l| !l.is_empty()).map(str::to_string).collect())
+}
+
+const FROM_FILE: &[&str] = &["--pathspec-from-file"];
+
 fn lost(seg: &Segment, g: &Git) -> Lost {
-    let valued: &[&str] = match g.verb {
-        "checkout" => &["-b", "-B", "--orphan", "--conflict"],
-        "switch" => &["-c", "-C", "--orphan", "--conflict"],
-        "restore" => &["-s", "--source", "--conflict"],
-        "clean" => &["-e", "--exclude"],
-        _ => &[],
+    let o = g.options();
+    let quiet = match g.verb {
+        "clean" => o.has(&["-n", "--dry-run", "-i", "--interactive"]),
+        "rm" => o.has(&["-n", "--dry-run"]),
+        _ => o.spares(&["-p", "--patch"], FROM_FILE),
     };
-    let o = options(g.args, valued);
-    let quiet = o.has(&["-p", "--patch", "-n", "--dry-run", "-i", "--interactive"]);
+    let unforced = || {
+        let set: Vec<&str> = g.settings.iter().flat_map(|s| ["-c", s]).collect();
+        let asked = [&set[..], &["config", "--bool", "--get", "clean.requireForce"]].concat();
+        ask(g.dir.as_deref().unwrap_or("."), &asked).is_some_and(|said| said.trim() == "false")
+    };
     let act = match g.verb {
         "reset" => o.has(&["--hard"]),
         "switch" => o.has(&["-f", "--force", "--discard-changes"]),
         "checkout" => !quiet,
-        "restore" => !quiet && (!o.has(&["-S", "--staged"]) || o.has(&["-W", "--worktree"])),
-        "clean" => !quiet && o.has(&["-f", "--force"]),
+        "restore" => !quiet && (!o.spares(&["-S", "--staged"], &["--source"]) || o.has(&["-W", "--worktree"])),
+        "clean" => !quiet && (o.has(&["-f", "--force"]) || unforced()),
         "rm" => !quiet && o.has(&["-f", "--force"]) && !o.has(&["--cached"]),
         "worktree" => g.args.first().is_some_and(|w| w.value == "remove") && o.has(&["-f", "--force"]),
         _ => false,
@@ -332,7 +349,10 @@ fn lost(seg: &Segment, g: &Git) -> Lost {
     }
     let dir = match &g.dir {
         Ok(d) => d.as_str(),
-        Err(word) => return if g.verb == "checkout" && o.operands.len() < 2 && !o.has(&["-f"]) { Lost::Nothing } else { Lost::Hidden(word.clone()) },
+        Err(word) => {
+            let switches = o.operands.len() < 2 && o.dashes != Some(0) && o.operands.iter().all(|w| branch_like(w)) && !o.has(FROM_FILE);
+            return if g.verb == "checkout" && switches && !o.has(&["-f", "--force"]) { Lost::Nothing } else { Lost::Hidden(word.clone()) };
+        }
     };
     let here = Segment { dir: Some(dir.to_string()), ..seg.clone() };
     match g.verb {
@@ -349,14 +369,17 @@ fn lost(seg: &Segment, g: &Git) -> Lost {
                 return o.operands.iter().find(|w| w.open == Open::Unread).map_or(Lost::Nothing, |w| Lost::Hidden(w.raw.clone()));
             }
             let mut args = vec!["-c", "core.quotepath=off", "clean", "-n"];
-            let loud = |v: &str| if v.starts_with("--") || v.contains('e') { v.to_string() } else { v.replace('q', "") };
-            let own: Vec<String> = g.args.iter().map(|w| if w.value.starts_with('-') { loud(&w.value) } else { w.value.clone() }).filter(|v| !matches!(v.as_str(), "-" | "--quiet")).collect();
-            args.extend(own.iter().map(String::as_str));
+            for (f, v) in o.flags.iter().filter(|(f, _)| !is(f, "-q") && !is(f, "--quiet")) {
+                args.push(f);
+                args.extend(v.as_deref());
+            }
+            args.push("--");
+            args.extend(o.operands.iter().map(|w| w.value.as_str()));
             let said = ask(dir, &args);
             or_hidden(said.map(|s| s.lines().filter_map(|l| l.strip_prefix("Would remove ")).map(str::to_string).collect()))
         }
-        "rm" => match specs(&here, &o.operands) {
-            Ok((paths, _)) if !paths.is_empty() => or_hidden(differing(dir, Some("HEAD"), &paths)),
+        "rm" => match specs(&here, &o.operands).and_then(|(paths, _)| Ok([paths, from_file(&here, &o)?].concat())) {
+            Ok(paths) if !paths.is_empty() => or_hidden(differing(dir, Some("HEAD"), &paths)),
             Ok(_) => Lost::Nothing,
             Err(raw) => Lost::Hidden(raw),
         },
@@ -370,16 +393,16 @@ fn lost(seg: &Segment, g: &Git) -> Lost {
                 if is_ref {
                     from = Some(paths.remove(0).value.clone());
                 }
-                if paths.is_empty() {
+                if paths.is_empty() && !o.has(FROM_FILE) {
                     let forced = o.has(&["-f", "--force"]);
                     return if forced { or_hidden(differing(dir, Some("HEAD"), &[])) } else { Lost::Nothing };
                 }
             } else if from.is_none() && o.has(&["-S", "--staged"]) {
                 from = Some("HEAD".into());
             }
-            let swept = match specs(&here, &paths) {
-                Ok((_, swept)) if swept.is_empty() => return Lost::Nothing,
-                Ok((_, swept)) => swept,
+            let swept = match specs(&here, &paths).and_then(|(_, swept)| Ok([swept, from_file(&here, &o)?].concat())) {
+                Ok(swept) if swept.is_empty() => return Lost::Nothing,
+                Ok(swept) => swept,
                 Err(raw) => return Lost::Hidden(raw),
             };
             let Some(mut gone) = differing(dir, from.as_deref(), &swept) else { return Lost::Hidden(NO_ANSWER.into()) };
@@ -644,9 +667,9 @@ fn rm_tracked(ctx: &Ctx) -> Vec<Found> {
 fn drop_recovery(ctx: &Ctx) -> Vec<Found> {
     let exit = "Name what goes instead: 'git stash drop <entry>' prints the commit it drops, and plain 'git gc' keeps what is recent.";
     for (_, g) in gits(ctx) {
-        let o = options(g.args, &["--expire", "--expire-unreachable"]);
+        let o = g.options();
         let first = g.args.first().map_or("", |w| w.value.as_str());
-        let now = |names: &[&str]| o.flags.iter().any(|(f, v)| names.contains(&f.as_str()) && matches!(v.as_deref(), Some("now" | "all")));
+        let now = |names: &[&str]| o.values(names).iter().any(|v| matches!(v, Some("now" | "all")));
         let what = match g.verb {
             "stash" if first == "clear" => match g.dir.as_ref().map(|d| ask(d, &["stash", "list"])) {
                 Ok(Some(held)) if held.trim().is_empty() => continue,
@@ -669,19 +692,14 @@ fn drop_recovery(ctx: &Ctx) -> Vec<Found> {
 
 fn force_push(ctx: &Ctx) -> Vec<Found> {
     for (_, g) in gits(ctx).into_iter().filter(|(_, g)| g.verb == "push") {
-        let o = options(g.args, &["-o", "--push-option", "--repo", "--receive-pack", "--exec"]);
+        let o = g.options();
         let forced = o.has(&["-f", "--force", "--mirror"]) || o.operands.iter().any(|w| w.value.starts_with('+'));
-        if forced && !o.has(&["-n", "--dry-run"]) {
+        if forced && !o.spares(&["-n", "--dry-run"], &["--delete"]) {
             return block("a forced push overwrites a remote commit this clone may never have seen. Use 'git push --force-with-lease', which refuses when the remote moved past what you last fetched.".into());
         }
     }
     Vec::new()
 }
-
-const COMMIT_VALUED: &[&str] = &[
-    "-m", "--message", "-F", "--file", "-C", "--reuse-message", "-c", "--reedit-message", "-t", "--template", "--author",
-    "--date", "--cleanup", "--fixup", "--squash", "--trailer", "-S", "-u",
-];
 
 fn commit_only_paths(ctx: &Ctx) -> Vec<Found> {
     let mut adds: Vec<(&Segment, Git)> = Vec::new();
@@ -693,10 +711,9 @@ fn commit_only_paths(ctx: &Ctx) -> Vec<Found> {
         if g.verb != "commit" || adds.is_empty() {
             continue;
         }
-        let args: Vec<Word> = g.args.iter().filter(|w| !matches!(w.value.as_str(), "-S" | "-u")).cloned().collect();
-        let o = options(&args, COMMIT_VALUED);
-        let partial = o.has(&["-o", "--only", "--pathspec-from-file"]) || !o.operands.is_empty() && !o.has(&["-i", "--include"]);
-        if partial || o.has(&["--dry-run", "-p", "--patch", "--interactive"]) {
+        let o = g.options();
+        let partial = o.has(&["-o", "--only"]) || o.has(FROM_FILE) || !o.operands.is_empty() && !o.has(&["-i", "--include"]);
+        if partial || o.spares(&["--dry-run", "-p", "--patch", "--interactive"], &["--date", "--include"]) {
             continue;
         }
         let dir = match &g.dir {
@@ -706,7 +723,7 @@ fn commit_only_paths(ctx: &Ctx) -> Vec<Found> {
         let mut named = Vec::new();
         let mut sweep = o.has(&["-a", "--all"]);
         for (seg, add) in &adds {
-            let a = options(add.args, &["--chmod"]);
+            let a = add.options();
             sweep |= a.has(&["-A", "--all", "-u", "--update"]);
             sweep |= a.operands.iter().any(|w| matches!(w.value.as_str(), "." | "./" | ":/" | "*"));
             let here = Segment { dir: add.dir.clone().ok(), ..(*seg).clone() };

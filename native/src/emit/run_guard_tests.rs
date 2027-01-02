@@ -546,6 +546,7 @@ pub(crate) fn build(scratch: &Path, state: &str) -> Result<Sandbox, Fault> {
             for f in ["repo/a.md", "repo/src/x.rs", "linked/a.md", "repo/.tmp/trees/nested/a.md", "other/a.md", "tmp/clone/a.md"] {
                 write(&format!("{}/{}", base, f), "changed\n")?;
             }
+            write(&format!("{}/.tmp/notes/paths.txt", root), "a.md\n")?;
             mkdir(&format!("{}/links", base))?;
             for (name, to) in [("up", ""), ("trees", "/repo/.tmp/trees"), ("src", "/repo/src"), ("build", "/repo/build")] {
                 link(&format!("{}{}", base, to), &format!("{}/links/{}", base, name))?;

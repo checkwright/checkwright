@@ -47,6 +47,8 @@ block	job	git am x.mbox
 block	job	git clean -fd
 block	job	ls; git pull; git add -A
 block	job	git -C "$X" commit -m x
+block	job	git --work-tree=@ROOT@ commit -m x
+block	job	git --attr-source HEAD commit -m x
 block	ps job	git commit -m x
 block	ps job	git -C @ROOT@ add a.md
 pass	clean	git add a.md
@@ -58,6 +60,10 @@ pass	job	git diff --stat
 pass	job	git -C ../other commit -m x
 pass	job	git -C ../other add a.md
 pass	job	git commit --dry-run
+pass	job	git commit --dry
+block	job	git apply --c x.patch
+pass	job	git clean -nfde '*.log'
+block	job	git clean -fde --dry-run
 pass	job	echo 'git add a.md; git commit -m x'
 pass	job	grep -n "git commit" b.md
 pass	job	cat <<'EOF' > .tmp/notes/x.md@NL@git commit -m x@NL@EOF
@@ -98,6 +104,34 @@ block	untracked	npm test && git clean -fdq
 block	untracked	cd src && git clean -fd
 block	dirty	cd src && git checkout .
 block	clean	git clean -fdx
+block	dirty	git reset --har
+block	dirty	git --attr-source HEAD reset --hard
+block	dirty	git --config-env core.x=HOME reset --hard
+block	dirty	git --shallow-file /dev/null reset --hard
+block	dirty	git switch --discard-c side
+block	dirty	git checkout --forc side
+block	dirty	git restore --stag --work .
+block	dirty	git restore --sour HEAD .
+block	dirty	git restore --s .
+block	dirty	git checkout --o .
+block	dirty	git restore --inter 3 .
+block	dirty	git rm --forc a.md
+block	dirty	git worktree remove --forc ../linked
+block	dirty	git checkout --pathspec-from-file=.tmp/notes/paths.txt
+block	dirty	git restore --pathspec-from .tmp/notes/paths.txt
+block	dirty	git rm -f --pathspec-from-file=.tmp/notes/paths.txt
+block	untracked	git clean --forc -d
+block	untracked	git --attr-source HEAD clean -fd
+block	untracked	git clean -fdqe '*.log'
+block	untracked	git clean -fd --qui --excl '*.log'
+block	untracked	git -c clean.requireForce=false clean -d
+block	untracked	git -c clean.requireforce=no clean -dq
+pass	untracked	git -c clean.requireForce=true clean -d
+pass	untracked	git -c clean.requireForce=false clean -dn
+pass	untracked	git clean -d
+pass	untracked	git clean -fd --dry
+pass	untracked	git clean -fdqe '*.txt' -e '*.rs'
+pass	clean	git checkout --pathspec-from-file=.tmp/notes/n.txt
 block	ps dirty	git reset --hard
 block	ps untracked	git clean -fd
 pass	clean	git reset --hard
@@ -126,6 +160,22 @@ pass	dirty	printf 'git reset --hard\n'
 pass	ps clean	git reset --hard
 pass	ps dirty	Write-Output "git reset --hard"
 block	strict clean	git -C "$X" reset --hard
+block	strict clean	git -C "$X" restore .
+block	strict clean	git -C "$X" checkout .
+block	strict clean	git -C "$X" checkout -- .
+block	strict clean	git -C "$X" checkout -- src
+block	strict clean	git -C "$X" checkout '*.md'
+block	strict clean	git -C "$X" checkout *.md
+block	strict clean	git -C "$X" checkout :/
+block	strict clean	git -C "$X" checkout src/
+block	strict clean	git -C "$X" checkout --force
+block	strict clean	git checkout --pathspec-from-file="$F"
+block	strict clean	git -C "$X" -c clean.requireForce=false clean -d
+pass	strict clean	git -C "$X" checkout topic/side
+pass	strict clean	git -C "$X" checkout side --
+pass	strict clean	git -C "$X" checkout -b topic
+pass	strict clean	git -C "$X" checkout -
+pass	strict clean	git -C "$X" clean -d
 pass	strict clean	git log "$REV"
 pass	strict clean	git reset --hard
 pass	clean	git -C "$X" reset --hard
@@ -248,6 +298,9 @@ block	clean	git reflog expire --expire-unreachable=now HEAD
 block	clean	git reflog expire --all
 block	clean	git gc --prune=now
 block	clean	git gc --aggressive --prune=all
+block	clean	git gc --pru=now
+block	clean	git reflog expire --expire-u=now HEAD
+block	clean	git reflog expire --al
 block	clean	git prune
 block	ps stashed	git stash clear
 pass	clean	git stash clear
@@ -260,6 +313,8 @@ pass	clean	git remote prune origin
 pass	clean	git worktree prune
 pass	clean	git reflog
 pass	clean	git prune -n
+pass	clean	git prune --dry
+pass	clean	git gc --pru=2.weeks.ago
 pass	stashed	echo "git stash clear"
 pass	clean	git commit -o a.md -m 'say why git prune is refused'
 
@@ -280,6 +335,9 @@ block	clean	git push -f
 block	clean	git push --force origin main
 block	clean	git push origin main --force
 block	clean	git push --mirror backup
+block	clean	git push --mirr origin
+block	clean	git push --forc
+block	clean	git --attr-source HEAD push -f
 block	clean	git push origin +main
 block	clean	git push origin +HEAD:main
 block	clean	git -C ../other push -f origin main
@@ -293,6 +351,10 @@ pass	clean	git push --force-with-lease=main origin main
 pass	clean	git push --delete origin side
 pass	clean	git push --tags
 pass	clean	git push --dry-run --force
+pass	clean	git push --force --dry-r
+block	clean	git push --force --d
+pass	clean	git push --force-w
+pass	clean	git push --push-o --force
 pass	clean	grep -n 'git push --force' b.md
 pass	clean	git commit -o a.md -m "never git push -f"
 
@@ -301,12 +363,18 @@ block	clean	git add -A && git commit -m x
 block	clean	git add . && git commit -m x
 block	clean	git add -u; git commit -m x
 block	clean	git add a.md && git commit -am x
+block	clean	git add a.md && git commit --al -m x
+block	clean	git add --updat; git commit -m x
 block	staged	git add a.md && git commit -m x
 block	staged	git add a.md b.md; git status; git commit -F .tmp/notes/n.txt
 block	ps staged	git add a.md; git commit -m x
 pass	clean	git add a.md && git commit -m x
 pass	staged	git add c.md && git commit -m x
 pass	staged	git add a.md && git commit -o a.md -m x
+pass	staged	git add a.md && git commit --onl a.md --mess x
+block	staged	git add a.md && git commit --mess x
+block	staged	git add a.md && git commit -Skey --mess x
+pass	staged	git add a.md && git commit -S a.md -m x
 pass	staged	git add a.md && git commit -m x -- a.md
 pass	staged	git commit -m x
 pass	staged	git add a.md

@@ -53,6 +53,7 @@ want whole-clone-linked block "$linked" "$commit"
 want whole-clone-other  pass  "$other"  "$commit"
 want whole-clone-into   block "$linked" "git -C $main commit -m x"
 want unread-directory   block "$main"   'git -C "$D" commit -m x' "hides which work tree"
+want named-by-option    block "$main"   "git --work-tree=$main commit -m x" "Name the directory with 'git -C <dir>' or a 'cd' to it"
 
 record "pid=$live run=build\ntree=\n"
 want empty-tree block "$linked" "$commit"

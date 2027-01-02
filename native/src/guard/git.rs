@@ -7,9 +7,16 @@ pub struct Git<'a> {
     pub args: &'a [Word],
     // spec: guard-kit/SPEC.md §The plain read — the directory the call runs in, or the word that lost it
     pub dir: Result<String, String>,
+    // spec: guard-kit/SPEC.md §The plain read — the call's own `-c` settings
+    pub settings: Vec<&'a str>,
 }
 
+// spec: guard-kit/SPEC.md §The plain read — the options that leave the target where it was
 const PLAIN: &[&str] = &[
+    "-c",
+    "--config-env",
+    "--attr-source",
+    "--shallow-file",
     "-p",
     "--paginate",
     "-P",
@@ -24,6 +31,48 @@ const PLAIN: &[&str] = &[
     "--icase-pathspecs",
 ];
 
+// spec: guard-kit/SPEC.md §The plain read — the options that take a value, git's own and then each verb's
+// whose options a rule reads; a closing `?` is a value only ever joined to its option, and a closing `!`
+// an option without one that a shortened spelling may stand for, whose next word stays an operand
+const VALUED: &[(&str, &[&str])] = &[
+    ("", &["-c", "-C", "--git-dir", "--work-tree", "--namespace", "--attr-source", "--config-env", "--shallow-file"]),
+    ("add", &["-U", "--unified", "--inter-hunk-context", "--chmod", "--pathspec-from-file", "--update!", "--interactive!", "--patch!"]),
+    ("apply", &["-p", "-C", "--exclude", "--include", "--build-fake-ancestor", "--whitespace", "--directory"]),
+    (
+        "checkout",
+        &["-b", "-B", "-U", "--orphan", "--conflict", "--unified", "--inter-hunk-context", "--pathspec-from-file", "--ours!", "--patch!"],
+    ),
+    ("clean", &["-e", "--exclude"]),
+    (
+        "commit",
+        &[
+            "-m", "-F", "-C", "-c", "-t", "-U", "-S?", "-u?", "--message", "--file", "--reuse-message", "--reedit-message", "--template",
+            "--author", "--date", "--cleanup", "--fixup", "--squash", "--trailer", "--unified", "--inter-hunk-context", "--pathspec-from-file",
+        ],
+    ),
+    ("gc", &["--max-cruft-size", "--expire-to"]),
+    ("prune", &["--expire"]),
+    ("push", &["-o", "--push-option", "--repo", "--receive-pack", "--exec", "--recurse-submodules"]),
+    ("reflog", &["--expire", "--expire-unreachable"]),
+    ("reset", &["-U", "--unified", "--inter-hunk-context", "--pathspec-from-file"]),
+    (
+        "restore",
+        &["-s", "-U", "--source", "--conflict", "--unified", "--inter-hunk-context", "--pathspec-from-file", "--staged!", "--patch!"],
+    ),
+    ("rm", &["--pathspec-from-file"]),
+    ("switch", &["-c", "-C", "--create", "--force-create", "--orphan", "--conflict"]),
+];
+
+fn valued(verb: &str) -> &'static [&'static str] {
+    VALUED.iter().find(|(v, _)| *v == verb).map_or(&[], |(_, names)| names)
+}
+
+impl<'a> Git<'a> {
+    pub fn options(&self) -> Options<'a> {
+        options(self.args, valued(self.verb))
+    }
+}
+
 pub fn read(seg: &Segment) -> Option<Git<'_>> {
     if seg.program != "git" || !seg.read {
         return None;
@@ -31,12 +80,14 @@ pub fn read(seg: &Segment) -> Option<Git<'_>> {
     let args = seg.args();
     let mut dir = seg.dir.clone().ok_or_else(|| "the 'cd' ahead of it".to_string());
     let mut named = seg.env.iter().find(|n| proc::GIT_REPO_LOCATORS.contains(&n.as_str())).cloned();
+    let mut settings = Vec::new();
     let mut i = 0;
     while let Some(w) = args.get(i).filter(|w| w.value.starts_with('-')) {
-        match w.value.as_str() {
-            "-c" => i += 1,
+        let name = w.value.split('=').next().unwrap_or_default();
+        i += usize::from(valued("").contains(&w.value.as_str()));
+        match name {
+            "-c" => settings.push(args.get(i)?.value.as_str()),
             "-C" => {
-                i += 1;
                 let to = args.get(i)?;
                 let here = Segment { dir: dir.as_ref().ok().cloned(), ..seg.clone() };
                 dir = match here.resolve(&to.value).filter(|_| to.shut()) {
@@ -45,16 +96,18 @@ pub fn read(seg: &Segment) -> Option<Git<'_>> {
                     None => Err(to.raw.clone()),
                 };
             }
-            v if PLAIN.contains(&v) || v.starts_with("-c") || v.starts_with("--config-env=") => {}
-            v => {
-                i += usize::from(matches!(v, "--git-dir" | "--work-tree" | "--namespace"));
-                named = Some(w.raw.clone());
-            }
+            _ if PLAIN.contains(&name) => {}
+            _ => named = Some(w.raw.clone()),
         }
         i += 1;
     }
     let verb = args.get(i).filter(|w| w.shut())?;
-    Some(Git { verb: &verb.value, args: &args[i + 1..], dir: named.map_or(dir, Err) })
+    Some(Git { verb: &verb.value, args: &args[i + 1..], dir: named.map_or(dir, Err), settings })
+}
+
+// spec: guard-kit/SPEC.md §The plain read — an option is its name or, where it is long, any shortening of it
+pub fn is(typed: &str, name: &str) -> bool {
+    typed == name || typed.len() > 2 && typed.starts_with("--") && name.starts_with(typed)
 }
 
 // spec: guard-kit/SPEC.md §The plain read — one verb's options and operands, a cluster taken apart and the
@@ -68,11 +121,21 @@ pub struct Options<'a> {
 
 impl Options<'_> {
     pub fn has(&self, names: &[&str]) -> bool {
-        self.flags.iter().any(|(f, _)| names.contains(&f.as_str()))
+        !self.values(names).is_empty()
+    }
+
+    // spec: guard-kit/SPEC.md §The plain read — an option that spares the call, not one typed so short that it
+    // may be a rival
+    pub fn spares(&self, names: &[&str], rivals: &[&str]) -> bool {
+        self.flags.iter().any(|(f, _)| names.iter().any(|n| is(f, n)) && !rivals.iter().any(|r| is(f, r)))
     }
 
     pub fn value(&self, names: &[&str]) -> Option<&str> {
-        self.flags.iter().find(|(f, _)| names.contains(&f.as_str())).and_then(|(_, v)| v.as_deref())
+        self.values(names).first().copied().flatten()
+    }
+
+    pub fn values(&self, names: &[&str]) -> Vec<Option<&str>> {
+        self.flags.iter().filter(|(f, _)| names.iter().any(|n| is(f, n))).map(|(_, v)| v.as_deref()).collect()
     }
 }
 
@@ -87,7 +150,9 @@ pub fn options<'a>(args: &'a [Word], valued: &[&str]) -> Options<'a> {
             o.dashes = Some(o.operands.len());
         } else if v.starts_with("--") {
             let (name, value) = v.split_once('=').map_or((v, None), |(n, v)| (n, Some(v.to_string())));
-            let value = value.or_else(|| valued.contains(&name).then(|| words.next().map(|w| w.value.clone()))?);
+            let bare = valued.iter().any(|o| o.strip_suffix('!').is_some_and(|o| is(name, o)));
+            let takes = !bare && valued.iter().any(|o| is(name, o));
+            let value = value.or_else(|| takes.then(|| words.next().map(|w| w.value.clone()))?);
             o.flags.push((name.to_string(), value));
         } else {
             for (at, c) in v.char_indices().skip(1) {
@@ -96,6 +161,10 @@ pub fn options<'a>(args: &'a [Word], valued: &[&str]) -> Options<'a> {
                 if valued.contains(&name.as_str()) {
                     let next = if rest.is_empty() { words.next().map(|w| w.value.clone()) } else { Some(rest.to_string()) };
                     o.flags.push((name, next));
+                    break;
+                }
+                if !rest.is_empty() && valued.iter().any(|o| o.strip_suffix('?') == Some(&name)) {
+                    o.flags.push((name, Some(rest.to_string())));
                     break;
                 }
                 o.flags.push((name, None));
@@ -183,6 +252,27 @@ pub fn unpushed(dir: &str) -> Option<bool> {
 
 #[cfg(test)]
 mod tests {
+    // spec: guard-kit/SPEC.md §The plain read — every option of the table consumes its value, a long one
+    // shortened too, and leaves the operand; one without a value leaves both
+    #[test]
+    fn a_valued_option_takes_its_value_and_leaves_the_operand() {
+        use super::super::plain::{Open, Word};
+        let word = |v: &str| Word { value: v.to_string(), raw: v.to_string(), open: Open::Shut, lead: None, bare: true, process: false };
+        for (verb, names) in super::VALUED {
+            for name in *names {
+                let joined = name.strip_suffix(['?', '!']);
+                let short = name.get(..name.len() - 1).filter(|n| n.len() > 3 && joined.is_none() && !verb.is_empty());
+                for typed in [Some(joined.unwrap_or(name)), short].into_iter().flatten() {
+                    let args = [word(typed), word("value"), word("operand")];
+                    let o = super::options(&args, super::valued(verb));
+                    let left: Vec<&str> = o.operands.iter().map(|w| w.value.as_str()).collect();
+                    assert_eq!(left, if joined.is_some() { vec!["value", "operand"] } else { vec!["operand"] }, "git {verb} {typed}");
+                    assert_eq!(o.value(&[typed]), joined.is_none().then_some("value"), "git {verb} {typed}");
+                }
+            }
+        }
+    }
+
     #[cfg(unix)]
     #[test]
     fn a_question_runs_no_program_the_repository_names() {
