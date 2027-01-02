@@ -12,6 +12,13 @@ pub const WITH_GATES: &str = "with-gates";
 pub const WITHOUT_GATES: &str = "without-gates";
 pub const WITHOUT_SEEDS: &str = "without-seeds";
 
+// spec: installer/SPEC.md §Selecting kits and gates — a name given again is one entry
+pub fn once(list: &mut Vec<String>, name: String) {
+    if !list.contains(&name) {
+        list.push(name);
+    }
+}
+
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Selection {
     pub with_kits: Vec<String>,
@@ -37,12 +44,17 @@ impl Selection {
     }
 
     pub fn from_lists(get: impl Fn(&str) -> Vec<String>) -> Selection {
+        let each = |key: &str| {
+            let mut list = Vec::new();
+            get(key).into_iter().for_each(|n| once(&mut list, n));
+            list
+        };
         Selection {
-            with_kits: get(WITH_KITS),
-            without_kits: get(WITHOUT_KITS),
-            with_gates: get(WITH_GATES),
-            without_gates: get(WITHOUT_GATES),
-            without_seeds: get(WITHOUT_SEEDS),
+            with_kits: each(WITH_KITS),
+            without_kits: each(WITHOUT_KITS),
+            with_gates: each(WITH_GATES),
+            without_gates: each(WITHOUT_GATES),
+            without_seeds: each(WITHOUT_SEEDS),
         }
     }
 

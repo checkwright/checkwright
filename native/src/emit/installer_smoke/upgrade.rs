@@ -355,7 +355,7 @@ pub(super) fn upgrade(state: &mut Run) -> Step {
 }
 
 // spec: installer/SPEC.md §The consumer smoke — an install of a release that registered the page's gate
-// by default, carried to one that does not: the run names the gate and the page and drops its row
+// by default, carried to one that does not: the run names the gate and removes the page it drew
 fn left_by_default(state: &Run, min: &str, kit: &str, graph: &str, page: &str) -> Step {
     let earlier = format!("{}/upgrade-left", state.scratch);
     let package = format!("{}/package", earlier);
@@ -377,15 +377,17 @@ fn left_by_default(state: &Run, min: &str, kit: &str, graph: &str, page: &str) -
     }
     let m = entry_run(&bootstrap(&state.up), &c, &["init"], &[])?;
     let said = out(&m);
-    let gate_line = format!("init: {} left {} — this release does not register it by default; --with-gate {} keeps it.", graph, registry, graph);
-    let page_line = format!("init: {} — no registered check reads it and init no longer regenerates it; it can be deleted.", page);
-    if !m.succeeded() || [&gate_line, &page_line].iter().any(|w| !said.lines().any(|l| l == w.as_str())) {
-        return Err(failed(&m, format!("the upgrade did not say that {} left and that {} can be deleted", graph, page)));
+    let line = format!(
+        "init: {} left {} — this release does not register it by default; --with-gate {} keeps it. {}, which no registered check reads, is removed.",
+        graph, registry, graph, page
+    );
+    if !m.succeeded() || !said.lines().any(|l| l == line) {
+        return Err(failed(&m, format!("the upgrade did not say that {} left and that {} is removed", graph, page)));
     }
-    if registered() || Lock::of(&c)?.has_file(page) || !is_file(&format!("{}/{}", c, page)) || !porcelain(&c)?.is_empty() {
-        return Err(failed(&m, format!("the upgrade kept {} registered or {} recorded, deleted the page, or left the worktree dirty", graph, page)));
+    if registered() || Lock::of(&c)?.has_file(page) || is_file(&format!("{}/{}", c, page)) || !porcelain(&c)?.is_empty() {
+        return Err(failed(&m, format!("the upgrade kept {} registered, kept or recorded {}, or left the worktree dirty", graph, page)));
     }
-    say(&format!("upgrade: {} left the registry, named beside the page it drew, whose row is gone", graph));
+    say(&format!("upgrade: {} left the registry, and the page it drew left the tree with it", graph));
     Ok(())
 }
 

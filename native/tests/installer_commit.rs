@@ -1633,7 +1633,7 @@ fn a_fresh_install_seeds_no_page_and_an_edited_registry_commits() {
 }
 
 // spec: installer/SPEC.md §What init seeds — over an unedited registry a run names each gate that left
-// and the page no gate reads, drops the page's row, and leaves the pattern list as it stands
+// with the page it read, removes the page and its row, and leaves the pattern list as it stands
 #[test]
 fn a_rerun_names_what_left_and_never_weakens_the_pattern_list() {
     let s = shipped("left");
@@ -1649,22 +1649,19 @@ fn a_rerun_names_what_left_and_never_weakens_the_pattern_list() {
     assert!(registers(&s, "check-graph") && row(&s, PAGE));
     std::fs::write(&gate, now).expect("the gate");
     std::fs::write(&template, &shipped_list).expect("the template");
-    let left = "init: check-graph left scripts/gates.list — this release does not register it by default; --with-gate check-graph keeps it.\n";
-    let page = "init: scripts/CHECK-GRAPH.html — no registered check reads it and init no longer regenerates it; it can be deleted.\n";
+    let left = "init: check-graph left scripts/gates.list — this release does not register it by default; --with-gate check-graph keeps it. scripts/CHECK-GRAPH.html, which no registered check reads, is removed.\n";
     let list = || std::fs::read_to_string(s.repo.join(PATTERNS)).expect("the list");
     for args in [&["--init", "--dry-run"][..], &["--init"]] {
         let out = ran(&s, args);
-        assert!(out.contains(left) && out.contains(page), "{:?}: {}", args, out);
+        assert!(out.contains(left), "{:?}: {}", args, out);
+        assert_eq!(s.repo.join(PAGE).is_file(), args.len() == 2, "{:?}: the page", args);
         assert!(!out.contains(&format!("  {}\n", PATTERNS)), "{:?} reports the list: {}", args, out);
         assert_eq!(list(), five, "{:?} rewrote the list", args);
     }
     assert!(!registers(&s, "check-graph") && !row(&s, PAGE) && row(&s, PATTERNS));
-    std::fs::remove_file(s.repo.join(PAGE)).expect("the page");
-    let (_, out, err) = verb(&s, &s.bin, &["--diff"]);
-    assert!(!format!("{}{}", out, err).contains(PAGE), "{}{}", out, err);
-    git(&s, &["commit", "-qam", "delete the page"]);
+    assert_eq!(git(&s, &["status", "--porcelain"]), "", "the removal was not committed");
     let out = ran(&s, &["--init", "--force"]);
-    assert!(!out.contains(" left scripts/gates.list") && !out.contains(page), "a later run said it again: {}", out);
+    assert!(!out.contains(" left scripts/gates.list") && !out.contains(PAGE), "a later run said it again: {}", out);
     assert_eq!(list(), five, "--force rewrote the list");
     std::fs::write(s.repo.join(PATTERNS), "mine\n").expect("your list");
     git(&s, &["commit", "-qam", "write a list"]);
@@ -1674,6 +1671,79 @@ fn a_rerun_names_what_left_and_never_weakens_the_pattern_list() {
     git(&s, &["commit", "-qam", "delete the list"]);
     ran(&s, &["--init"]);
     assert_eq!(list(), shipped_list, "a deleted list was not seeded again");
+}
+
+// spec: installer/SPEC.md §init — a page whose gate left is removed only at init's bytes: a changed one
+// is named and kept by every run, and one whose gate the user's own registry dropped is named alone
+#[test]
+fn a_page_no_gate_reads_is_removed_only_where_init_wrote_it() {
+    let from_earlier = |case: &str| {
+        let s = shipped(case);
+        let gate = s.dir.join("pkg").join("payload").join("gate-sdk").join("checks").join("check-graph.gate");
+        let now = std::fs::read_to_string(&gate).expect("the gate");
+        std::fs::write(&gate, now.replace("# install: on-surface", "# install: zero-config")).expect("the earlier gate");
+        ran(&s, &["--init"]);
+        std::fs::write(&gate, now).expect("the gate");
+        s
+    };
+    let s = from_earlier("page-changed");
+    std::fs::write(s.repo.join(PAGE), YOURS).expect("your page");
+    git(&s, &["commit", "-qam", "write a page"]);
+    let kept = "scripts/CHECK-GRAPH.html, which no registered check reads, has changed since init wrote it, so it stays and is yours.\n";
+    for (args, lead) in [(&["--init", "--dry-run"][..], "keeps it. "), (&["--init"], "keeps it. "), (&["--init", "--force"], "init: ")] {
+        let out = ran(&s, args);
+        assert!(out.contains(&format!("{}{}", lead, kept)), "{:?}: {}", args, out);
+        assert!(!out.contains(&format!("  {}\n", PAGE)), "{:?} names the page twice: {}", args, out);
+        assert_eq!(std::fs::read_to_string(s.repo.join(PAGE)).expect("your page"), YOURS, "{:?}", args);
+    }
+    ran(&s, &["--uninstall"]);
+    assert_eq!(std::fs::read_to_string(s.repo.join(PAGE)).expect("your page"), YOURS, "uninstall took the page");
+
+    let s = from_earlier("page-by-hand");
+    let text = std::fs::read_to_string(s.repo.join(LIST)).expect("the registry");
+    std::fs::write(s.repo.join(LIST), text.replacen("check-graph\n", "", 1)).expect("your registry");
+    git(&s, &["commit", "-qam", "drop the gate"]);
+    let out = ran(&s, &["--init"]);
+    assert!(out.contains("init: scripts/CHECK-GRAPH.html, which no registered check reads, is removed.\n"), "{}", out);
+    assert!(!s.repo.join(PAGE).exists() && !row(&s, PAGE) && git(&s, &["status", "--porcelain"]).is_empty());
+}
+
+// spec: installer/SPEC.md §init — over a registry of the user's the line gives the lines to add, for
+// the checks no flag asked for; spec: installer/SPEC.md §Selecting kits and gates — a flag given twice,
+// on the command line or by an earlier run's record, is one entry
+#[test]
+fn a_kept_registry_is_given_lines_and_no_flag_is_repeated() {
+    let s = shipped("own-lines");
+    ran(&s, &["--init"]);
+    let text = std::fs::read_to_string(s.repo.join(LIST)).expect("the registry");
+    std::fs::write(s.repo.join(LIST), format!("{}# mine\n", text)).expect("your registry");
+    git(&s, &["commit", "-qam", "edit the registry"]);
+    let recorded = || std::fs::read_to_string(s.repo.join("checkwright.lock")).expect("the manifest");
+    for args in [&["--init", "--with-gate", "check-tree-terms", "--with-gate=check-tree-terms"][..], &["--init", "--with-gate", "check-tree-terms", "--without-seed", "TASK-QUEUE.md"]] {
+        let out = ran(&s, args);
+        assert!(out.contains("\nscripts/gates.list is yours, so init's change is not placed there:\n  add:  check-tree-terms\n"), "{:?}: {}", args, out);
+        let end = "to check your own work: add these lines to scripts/gates.list — commit messages are held to scripts/msg-patterns.list, and the scripts directly under scripts/ to ShellCheck, which must be installed first:\n  check-commit-msg\n  check-shellcheck\n";
+        assert!(out.ends_with(end), "{:?}: {}", args, out);
+        assert_eq!(recorded().matches("check-tree-terms\"").count(), 1, "{:?}: {}", args, recorded());
+    }
+    let held = recorded();
+    let twice = held.replace("\"check-tree-terms\"", "\"check-tree-terms\", \"check-tree-terms\"");
+    assert_ne!(held, twice);
+    std::fs::write(s.repo.join("checkwright.lock"), twice).expect("an earlier run's record");
+    git(&s, &["commit", "-qam", "an earlier run"]);
+    let out = ran(&s, &["--init"]);
+    assert_eq!(recorded(), held);
+    let (_, lines) = out.split_once("installed first:\n").expect("the lines to add");
+    let text = std::fs::read_to_string(s.repo.join(LIST)).expect("the registry");
+    std::fs::write(s.repo.join(LIST), lines.lines().fold(text, |t, l| format!("{}{}\n", t, l.trim()))).expect("your registry");
+    git(&s, &["commit", "-qam", "add the lines"]);
+    let out = ran(&s, &["--init"]);
+    assert!(!out.contains("to check your own work:"), "{}", out);
+    opted_in(&s);
+    std::fs::write(s.repo.join("notes.md"), "a note\n").expect("your notes");
+    git(&s, &["add", "."]);
+    let (landed, said) = commits(&s, &format!("Add notes\n\nhttps://{}.ai/share/x", "claude"));
+    assert!(!landed && said.contains("check-commit-msg"), "{}", said);
 }
 
 // spec: installer/SPEC.md §init — the line for your own work, followed as printed: what it registers

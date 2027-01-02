@@ -113,8 +113,8 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
         });
         if let Some((slot, name, width)) = operand {
             let s = f.selection.get_or_insert_with(Selection::default);
-            [&mut s.with_kits, &mut s.without_kits, &mut s.with_gates, &mut s.without_gates, &mut s.without_seeds][slot]
-                .push(name);
+            let lists = [&mut s.with_kits, &mut s.without_kits, &mut s.with_gates, &mut s.without_gates, &mut s.without_seeds];
+            selection::once(lists[slot], name);
             i += width;
             continue;
         }
@@ -1299,6 +1299,14 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let mut fixed: Vec<&str> = vec![&gates_list, &artifact_dest, &seam];
     let page_path = in_tree(&root, &graph).filter(|_| page_read);
     fixed.extend(page_path.as_deref());
+    // spec: installer/SPEC.md §init — a recorded page no registered gate reads leaves the tree at the
+    // bytes init wrote, and a changed one stays the user's; the line names it beside the gate it left with
+    let unread = in_tree(&root, &graph).filter(|p| !page_read && prior.contains_key(p) && root.join(p).is_file());
+    let retired_page = unread.clone().filter(|p| !is_yours(&root, p, &prior, None, None) && no_link(&root, p).is_ok());
+    let mut page_note = unread.map(|p| {
+        let fate = if retired_page.is_some() { "is removed" } else { "has changed since init wrote it, so it stays and is yours" };
+        format!("{}, which no registered check reads, {}.", p, fate)
+    });
     if personal {
         let planned = planned_paths(pkg, &root, &registered(&planned_registry), &kits, &fixed, &chosen.without_seeds)?;
         let tracked = personal::tracked(&root, &planned)
@@ -1386,8 +1394,12 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         let declined: BTreeSet<String> = dropped.iter().chain(&recorded_selection.without_gates).cloned().collect();
         unlisted_members(pkg, &root, &kits, &on_disk, &planned_registry, &declined, &gates_dir)
             .iter()
-            .filter_map(|u| u.left_line(&gates_list))
-            .for_each(|l| println!("{}", l));
+            .filter_map(|u| u.left_line(&gates_list).map(|l| (u, l)))
+            .for_each(|(u, l)| {
+                let drew = recipe::page_read(&pkg.payload, &kits, std::slice::from_ref(&u.gate));
+                let beside = if drew { page_note.take() } else { None };
+                println!("{}{}", l, beside.map(|n| format!(" {}", n)).unwrap_or_default());
+            });
         if !f.dry {
             install::write_atomically(&root.join(&gates_list), planned_registry.as_bytes())
                 .map_err(|e| refuse(format!("could not write {}: {}", gates_list, e), "", exit::TOOL))?;
@@ -1420,6 +1432,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             );
         }
     }
+    page_note.into_iter().for_each(|n| println!("init: {}", n));
 
     for kit in &kits {
         let kit_payload = pkg.payload.join(kit);
@@ -1563,7 +1576,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     }
     // spec: installer/SPEC.md §The binary mode — the moves between modes and the local-overlay line
     // a host whose suffix the seam's path lacks is owed
-    if let Some(b) = &retired_bin {
+    for b in retired_bin.iter().chain(&retired_page) {
         prior.remove(b);
         if !f.dry {
             if !personal {
@@ -1602,15 +1615,10 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let (at, rostered) = (root.join(&graph), in_tree(&root, &graph));
     let page_held = page.as_ref().is_some_and(|body| std::fs::read(&at).is_ok_and(|had| had == *body));
     let page_row = rostered.clone().filter(|_| page_held);
-    if !page_read {
-        // spec: installer/SPEC.md §init — a recorded page no gate reads is named and its row dropped
-        if let Some(p) = rostered.filter(|p| at.is_file() && prior.remove(p).is_some()) {
-            println!("init: {} — no registered check reads it and init no longer regenerates it; it can be deleted.", p);
-        }
-    } else if !f.force && page_is_yours(&root, &at, rostered.is_some(), &prior, page.as_deref()) {
+    if page_read && !f.force && page_is_yours(&root, &at, rostered.is_some(), &prior, page.as_deref()) {
         r.unwritten.push(rostered.unwrap_or(graph));
         r.kept_page = true;
-    } else {
+    } else if page_read {
         if let Some(body) = &page {
             if let Some(parent) = at.parent() {
                 let _ = std::fs::create_dir_all(parent);
@@ -1753,7 +1761,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         .map(|p| in_tree(&root, p).unwrap_or_else(|| p.to_string()))
         .collect();
     let shipped = |g: &str| recipe::declares(&pkg.payload, &kits, g, &|_| true);
-    let own = own_work_line(&chosen, &registered(&left_registry), &shipped, &lists.join(" "), &gates_dir);
+    let own = own_work_line(&chosen, &registered(&left_registry), &shipped, &lists.join(" "), &gates_dir, kept_registry.then_some(&gates_list));
     if personal {
         let ex = personal::write(&root, &r.written, &kits)
             .map_err(|e| refuse(format!("could not write the personal install's exclude block: {}", e), "", exit::TOOL))?;
@@ -2352,10 +2360,11 @@ fn follow_up(out: &mut dyn Write, artifact_dest: &str, personal: bool, away: Opt
 }
 
 // spec: installer/SPEC.md §init — the checks for the user's own work the registry lacks: each one
-// registered, declined or not shipped is left out with its clause, and none left prints no line
-fn own_work_line(chosen: &Selection, members: &[String], shipped: &dyn Fn(&str) -> bool, list: &str, gates_dir: &str) -> Option<String> {
+// registered, asked for, declined or not shipped is left out with its clause, and none left prints no
+// line; `kept`, the registry where it is the user's, is given the lines to add, which no flag places
+fn own_work_line(chosen: &Selection, members: &[String], shipped: &dyn Fn(&str) -> bool, list: &str, gates_dir: &str, kept: Option<&String>) -> Option<String> {
     let [message, terms, shellcheck] = ["check-commit-msg", "check-tree-terms", "check-shellcheck"]
-        .map(|g| Some(g).filter(|g| shipped(g) && ![members, &chosen.without_gates].iter().any(|l| l.iter().any(|m| m == g))));
+        .map(|g| Some(g).filter(|g| shipped(g) && ![members, &chosen.with_gates, &chosen.without_gates].iter().any(|l| l.iter().any(|m| m == g))));
     let mut flags: Vec<String> = Some(chosen.summary()).filter(|s| !s.is_empty()).into_iter().collect();
     flags.extend([message, terms, shellcheck].into_iter().flatten().map(|g| format!("--with-gate {}", g)));
     let held: Vec<&str> = [message.map(|_| "commit messages"), terms.map(|_| "tracked files")].into_iter().flatten().collect();
@@ -2365,7 +2374,14 @@ fn own_work_line(chosen: &Selection, members: &[String], shipped: &dyn Fn(&str) 
         format!("the scripts directly under {}/ {}to ShellCheck, which must be installed first", gates_dir, verb)
     });
     let clauses: Vec<String> = [text, scripts].into_iter().flatten().collect();
-    (!clauses.is_empty()).then(|| format!("to check your own work: run init again with {} — {}.", flags.join(" "), clauses.join(", and ")))
+    let clauses = Some(clauses.join(", and ")).filter(|c| !c.is_empty())?;
+    Some(match kept {
+        Some(registry) => {
+            let lines: String = [message, terms, shellcheck].into_iter().flatten().map(|g| format!("\n  {}", g)).collect();
+            format!("to check your own work: add these lines to {} — {}:{}", registry, clauses, lines)
+        }
+        None => format!("to check your own work: run init again with {} — {}.", flags.join(" "), clauses),
+    })
 }
 
 // spec: installer/SPEC.md §init — the top level where the caller stands elsewhere in the tree, since
@@ -2579,7 +2595,7 @@ mod tests {
     #[test]
     fn the_own_work_line_names_only_what_the_registry_lacks() {
         let s = |v: &[&str]| v.iter().map(|g| g.to_string()).collect::<Vec<_>>();
-        let line = |chosen: &Selection, members: &[&str], absent: &str| own_work_line(chosen, &s(members), &|g| g != absent, "L", "scripts");
+        let line = |chosen: &Selection, members: &[&str], absent: &str| own_work_line(chosen, &s(members), &|g| g != absent, "L", "scripts", None);
         let none = Selection::default();
         let both = "commit messages and tracked files are held to L";
         assert_eq!(
