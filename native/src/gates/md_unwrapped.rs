@@ -152,7 +152,7 @@ pub(crate) fn is_rule(t: &str) -> bool {
 
 // spec: canon-kit/SPEC.md §check-md-unwrapped — a setext underline, read only under paragraph
 // text: one run of `=` or of `-`, any length, at most three columns in, blanks after it
-fn setext(t: &str, ind: usize) -> bool {
+pub(crate) fn setext(t: &str, ind: usize) -> bool {
     let run = t.trim_end_matches([' ', '\t']);
     ind <= 3 && matches!(run.as_bytes().first(), Some(b'=' | b'-')) && run.bytes().all(|b| b == run.as_bytes()[0])
 }

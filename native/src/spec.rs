@@ -1592,7 +1592,7 @@ pub fn fence_opening(raw: &str) -> Option<&str> {
     (!t.is_empty()).then_some(t)
 }
 
-fn fence_text(raw: &str, tilde: bool) -> &str {
+pub fn fence_text(raw: &str, tilde: bool) -> &str {
     let runs = |s: &str| s.starts_with("```") || (tilde && s.starts_with("~~~"));
     let lead = lstrip_space(raw.as_bytes()).len();
     let t = &raw[raw.len() - lead..];

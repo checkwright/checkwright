@@ -75,18 +75,6 @@ Two reports count checks that assert nothing, under two words and with two figur
 
 **Cost while deferred:** a user cannot tell how many of the installed checks do anything. A quarter of a build session, inferred. Filed 2027-01-01 at scope, widened by `--list` at scope 2027-01-02 (lead decision). Owner lookup: `disarmed`, `inert`, `--list` in this file, none other; owners gate-sdk/SPEC.md §Output contract and installer/SPEC.md §doctor.
 
-### links-github-resolves
-
-`check-md-refs` reds four kinds of `#anchor` GitHub resolves: one to an underlined heading, one to a heading whose text is a link, one to the second of two equal headings (`#usage-1`), and one to an HTML `name=` or `id=` anchor. The prose and full profiles register it. It was red on 6 of 16 untouched public repositories at scope, in at least 5 of them for one of these forms.
-
-**Deliverable:** debt: `heading_slugs`, native/src/gates/md_refs.rs, its one reader in that file, returns those anchors too. canon-kit/SPEC.md §check-md-refs names the four forms where it now states the plain heading slug alone. A `#` line inside a fence is no heading, so it does not move the numbering of equal headings.
-
-**Red first:** one good case per form. An anchor that names nothing stays red in the bad fixture, `#usage-2` over two equal headings among them.
-
-**Done when:** those pass, and this tree's own links keep their verdict.
-
-**Cost while deferred:** a prose install red at its first battery over links that work. A third of a build session, inferred. Filed 2027-01-02 from its inbox bullet, taken in this iteration (lead decision, 2027-01-02). Owner lookup: `md-refs`, `setext`, `heading slug` in this file, none for these forms; owner canon-kit/SPEC.md §check-md-refs.
-
 ## Deferred
 
 ### spare-budget-advice
@@ -1267,3 +1255,4 @@ A project directory with no repository of its own, inside an enclosing repositor
 - vendored-files-not-judged
 - guard-rare-work-to-lose
 - brace-after-keyword-read
+- links-github-resolves
