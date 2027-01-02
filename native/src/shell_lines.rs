@@ -258,6 +258,7 @@ enum Kind {
 enum Case {
     Head,
     Pattern,
+    Word,
     Body,
 }
 
@@ -331,7 +332,7 @@ impl Frame {
     // spec: gate-sdk/SPEC.md §The shell reader — an array's elements and a case pattern are words
     // that open no command
     fn code(&self) -> bool {
-        self.kind != Kind::Array && self.cases.last() != Some(&Case::Pattern)
+        self.kind != Kind::Array && !matches!(self.cases.last(), Some(Case::Pattern | Case::Word))
     }
 }
 
@@ -507,7 +508,7 @@ impl Reader<'_> {
         let plain = !word.quoted;
         if !self.top().code() {
             let f = self.top();
-            if f.kind != Kind::Array && plain && word.value == "esac" {
+            if f.kind != Kind::Array && plain && word.value == "esac" && f.cases.last() == Some(&Case::Pattern) {
                 f.cases.pop();
             }
             return;
@@ -1027,6 +1028,10 @@ impl Reader<'_> {
                 _ if test && b"()|&<>;".contains(&c) => self.plain(1),
                 b')' if pattern => {
                     self.end_word();
+                    if self.top().code() {
+                        self.close_paren()?;
+                        continue;
+                    }
                     if let Some(top) = self.top().cases.last_mut() {
                         *top = Case::Body;
                     }
@@ -1035,6 +1040,9 @@ impl Reader<'_> {
                 }
                 b'(' | b'|' | b';' if pattern => {
                     self.end_word();
+                    if let Some(top) = self.top().cases.last_mut().filter(|t| c != b';' && **t == Case::Pattern) {
+                        *top = Case::Word;
+                    }
                     self.adv(1, true);
                 }
                 b'(' if kind == Kind::Array => self.plain(1),
@@ -1709,6 +1717,28 @@ mod tests {
             let s = script(&format!("f() {{ {body} }}\nc | head\n"));
             let at: Vec<usize> = s.pipelines.iter().map(|p| p.line).collect();
             assert_eq!(at, [1, 2], "{body}");
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §The shell reader — `esac` ends a case before a `)`, and is a pattern after
+    // a `(` or a `|`
+    #[test]
+    fn an_esac_before_a_closing_parenthesis_ends_the_case_or_is_a_pattern() {
+        for body in [
+            "x=$(case a in a) b | head;; esac)",
+            "(case a in a) b | head ;; esac)",
+            "x=$(case a in esac) ; b | head",
+            "case a in (esac) ;; b) b | head; esac",
+            "case a in ( esac | c ) b | head ;; esac",
+            "case a in a|esac) b | head ;; esac",
+        ] {
+            let s = script(&format!("{body}\nc | head\n"));
+            let at: Vec<usize> = s.pipelines.iter().map(|p| p.line).collect();
+            assert_eq!(at, [1, 2], "{body}");
+        }
+        let opts = Options { body: &[], pipefail: false };
+        for text in ["case a in esac) :; esac\n", "esac)\n"] {
+            assert!(read(text, &opts).is_err(), "{text}");
         }
     }
 
