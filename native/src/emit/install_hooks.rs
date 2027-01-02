@@ -325,7 +325,7 @@ fn install(project: Option<String>, args: &[String]) -> Result<i32, Fault> {
     if let Some((dir, names)) = &plan.chained {
         println!("{}", chain_line(dir, names, &hooks_dir));
     }
-    if let Some(value) = plan.replaced {
+    if let Some(value) = &plan.replaced {
         println!(
             "install-hooks: core.hooksPath was {}, which holds no hook git runs; this clone now runs {}",
             value,
@@ -373,10 +373,23 @@ fn install(project: Option<String>, args: &[String]) -> Result<i32, Fault> {
         Some(keep) => println!("Disable with:  remove the path {} from {}", hooks_dir.display(), walk::child(&keep.dir, &keep.file).display()),
         None => println!("Disable with:  {}", hook_launcher::restore_line(plan.restore.as_ref())),
     }
+    if another_key(&here, &plan) {
+        println!("          then:  delete the hooks directory {}", hooks_dir.display());
+    }
     if let Some(path) = marker {
         println!("          then:  delete the marker {}", path);
     }
     Ok(identity_rc)
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — whether another value of the key answers once the off switch
+// has run: the kept or restored one, or one a second scope sets
+fn another_key(here: &str, plan: &Plan) -> bool {
+    let kept = plan.keep.as_ref().is_some_and(|k| k.value.is_some());
+    let restored = plan.restore.as_ref().is_some_and(|c| !c.restore.is_empty());
+    let set = || proc::run(&programs::GIT, &["-C", here, "config", "--null", "--get-all", "core.hooksPath"]);
+    let second = || set().is_ok_and(|got| got.stdout().is_some_and(|v| v.iter().filter(|b| **b == 0).count() > 1));
+    kept || restored || (plan.keep.is_none() && second())
 }
 
 // spec: gate-sdk/SPEC.md §install-hooks — whether a directory keeps the key, read past under `--force`,
@@ -584,26 +597,32 @@ fn plan_strayed(top: &str, was: &Path, hooks_dir: &Path, bin: &str, force: bool)
 }
 
 pub(crate) enum Elsewhere {
-    Mentioned(PathBuf),
+    Empty,
+    Started { dir: PathBuf, file: PathBuf, named: bool, idle: Vec<hook_launcher::Start> },
     PassedOver { value: String, strayed: bool },
 }
 
-// spec: installer/SPEC.md §doctor — the key that keeps git from the placed hooks, or the file beside
-// the hooks it starts instead that mentions ours; `strayed` is a key a bare run re-points
+// spec: installer/SPEC.md §doctor — the key that keeps git from the placed hooks, or the directory git
+// starts hooks from instead where one of them calls ours, with each served hook no call was found for;
+// `named` is a file holding our directory's path, `strayed` a key a bare run re-points
 pub(crate) fn elsewhere(root: &str, hooks_dir: &Path) -> Option<Elsewhere> {
     let top = walk::toplevel_in_opt(root).ok()?.unwrap_or_else(|| root.to_string());
-    let prior = clone_prior(&top, hooks_dir).ok()?;
+    let prior = match prior_fault(&top, hooks_dir) {
+        Ok(prior) => prior,
+        Err(e) => return (e.message == EMPTY_REFUSAL).then_some(Elsewhere::Empty),
+    };
     let strayed = strayed(&prior).is_some();
-    match prior {
-        Prior::Live { dir, names, set } if !strayed && hook_launcher::uncovered(&names).len() < hook_launcher::SERVED.len() => {
-            match hook_launcher::mentions_ours(&dir) {
-                Some(file) => Some(Elsewhere::Mentioned(file)),
-                None => set.map(|value| Elsewhere::PassedOver { value, strayed }),
-            }
-        }
-        Prior::Quiet { set: Some(value), .. } | Prior::Live { set: Some(value), .. } => Some(Elsewhere::PassedOver { value, strayed }),
-        _ => None,
-    }
+    let (dir, names, set) = match prior {
+        Prior::Live { dir, names, set } if !strayed => (dir, names, set),
+        Prior::Live { set, .. } | Prior::Quiet { set, .. } => return set.map(|value| Elsewhere::PassedOver { value, strayed }),
+        Prior::Own => return None,
+    };
+    let starts = hook_launcher::starts(Path::new(&top), &dir, &names);
+    let Some(file) = starts.iter().find_map(|s| s.found.clone()) else {
+        return set.map(|value| Elsewhere::PassedOver { value, strayed });
+    };
+    let named = hook_launcher::holds_path(&file, hooks_dir).unwrap_or(false);
+    Some(Elsewhere::Started { dir, file, named, idle: starts.into_iter().filter(|s| s.found.is_none()).collect() })
 }
 
 fn plan_record(chain: hook_launcher::Chain, names: Option<Vec<String>>, bin: &str) -> Result<Plan, Fault> {

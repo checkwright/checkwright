@@ -637,8 +637,9 @@ fn a_key_another_tool_took_is_named_and_repaired() {
 #[test]
 fn a_clone_that_chose_its_hooks_is_no_finding() {
     let s = installed("hooks-chosen");
-    let chained = "next=\"$(cat \"$(dirname \"$0\")/hooks-dir\")\"\n[ -x \"$next/pre-commit\" ] || exit 0\nexec \"$next/pre-commit\" \"$@\"";
+    let chained = "next=\"$(cat \"$(dirname \"$0\")/hooks-dir\")\"\n[ -x \"$next/${0##*/}\" ] || exit 0\nexec \"$next/${0##*/}\" \"$@\"";
     let dir = managed(&s, chained);
+    by_a_child("cp -p \"$1/pre-commit\" \"$1/commit-msg\"", &[dir.as_os_str()]);
     git(&s, &["config", "core.hooksPath", &dir.display().to_string()]);
     assert!(doctor(&s).ends_with(CLEAN), "never placed: {}", doctor(&s));
     git(&s, &["config", "--unset", "core.hooksPath"]);
@@ -1227,18 +1228,19 @@ fn reached_by_a_mention(case: &str, hooks_path: &str, files: &[(&str, &str)]) {
 #[test]
 fn a_husky_hook_that_calls_ours_is_no_finding() {
     let ours = "exec \"$(git rev-parse --git-common-dir)/gate-hooks/pre-commit\"";
-    reached_by_a_mention("mention-husky", ".husky/_", &[(".husky/_/pre-commit", ". \"${0%/*}/h\""), (".husky/_/h", "sh -e \".husky/${0##*/}\""), (".husky/pre-commit", ours)]);
+    reached_by_a_mention("mention-husky", ".husky/_", &[(".husky/_/pre-commit", ". \"${0%/*}/h\""), (".husky/_/h", "sh -e \".husky/${0##*/}\""), (".husky/pre-commit", ours), (".husky/_/commit-msg", ". \"${0%/*}/h\""), (".husky/commit-msg", TO_MESSAGE)]);
 }
 
 #[test]
 fn a_hook_that_asks_git_for_our_directory_is_no_finding() {
     let ours = "exec \"$(git rev-parse --git-common-dir)/gate-hooks/pre-commit\"";
-    reached_by_a_mention("mention-common-dir", ".managed", &[(".managed/pre-commit", ours)]);
+    reached_by_a_mention("mention-common-dir", ".managed", &[(".managed/pre-commit", ours), (".managed/commit-msg", TO_MESSAGE)]);
 }
 
 #[test]
 fn a_hook_that_calls_the_binary_is_no_finding() {
-    reached_by_a_mention("mention-git-hook", ".managed", &[(".managed/pre-commit", "exec BIN --git-hook pre-commit")]);
+    let calls = [(".managed/pre-commit", "exec BIN --git-hook pre-commit"), (".managed/commit-msg", "exec BIN --git-hook commit-msg \"$1\"")];
+    reached_by_a_mention("mention-git-hook", ".managed", &calls);
 }
 
 // spec: installer/SPEC.md §doctor — a hook that starts ours out of doctor's sight: the line claims only
@@ -1316,5 +1318,151 @@ fn a_key_that_could_name_no_clone_is_the_projects_own() {
         let (code, out, err) = verb_with(&s, &bin, &["--install-hooks"], &[("GATE_SDK_HOOKS_FOREIGN_PATH", "refuse")]);
         assert_eq!(code, Some(2), "{}: {}{}", named, out, err);
         assert_eq!(key(&s), set, "the key was moved");
+    }
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — a branch whose own registry predates the install holds none, so its
+// commit lands with one line; any one sign of an install beside that registry, and a missing binary refuses
+#[test]
+fn a_registry_that_stands_alone_is_no_install_and_any_sign_of_one_refuses() {
+    let s = scratch("registry-alone");
+    std::fs::create_dir_all(s.repo.join("scripts")).expect("the gates directory");
+    std::fs::write(s.repo.join("scripts").join("gates.list"), "check-ours\n").expect("your registry");
+    git(&s, &["add", "."]);
+    git(&s, &["commit", "-qm", "ours"]);
+    git(&s, &["branch", "before"]);
+    ran(&s, &["--init"]);
+    opted_in(&s);
+    git(&s, &["branch", "installed"]);
+    let out = ran(&s, &["--uninstall"]);
+    assert!(out.contains("the branch installed still holds an install"), "{}", out);
+    git(&s, &["checkout", "-q", "before"]);
+    let (landed, said) = commit(&s);
+    assert!(landed && said.contains("pre-commit: no install in this worktree — no gate ran"), "{}", said);
+    let lock = git(&s, &["show", "installed:checkwright.lock"]);
+    for (sign, text) in [("checkwright.lock", lock.as_str()), (SEAM, "# ours\n"), ("gate-sdk/README.md", "vendored\n")] {
+        let at = s.repo.join(sign);
+        std::fs::create_dir_all(at.parent().expect("a parent")).expect("its directory");
+        std::fs::write(&at, text).expect("a sign of an install");
+        let (landed, said) = commit(&s);
+        assert!(!landed && said.contains("cannot start the gate binary"), "{}: {}", sign, said);
+        git(&s, &["add", sign]);
+        git(&s, &["commit", "-q", "--no-verify", "-m", "tracked"]);
+        std::fs::remove_file(&at).expect("the sign deleted");
+        let (landed, said) = commit(&s);
+        assert!(!landed && said.contains("cannot start the gate binary"), "{} deleted: {}", sign, said);
+        git(&s, &["reset", "-q", "--hard", "HEAD~1"]);
+    }
+}
+
+fn another_tool(s: &Scratch, hooks: &[(&str, &str)]) {
+    for (rel, body) in hooks {
+        let at = s.repo.join(rel);
+        std::fs::create_dir_all(at.parent().expect("a parent")).expect("the other tool's directory");
+        let text = format!("#!/bin/sh\n{}\n", body);
+        by_a_child("printf '%s' \"$1\" > \"$2\" && chmod 755 \"$2\"", &[OsStr::new(&text), at.as_os_str()]);
+    }
+    git(s, &["config", "core.hooksPath", ".managed"]);
+}
+
+const TO_COMMIT: &str = "exec \"$(git rev-parse --git-common-dir)/gate-hooks/pre-commit\"";
+const TO_MESSAGE: &str = "exec \"$(git rev-parse --git-common-dir)/gate-hooks/commit-msg\" \"$1\"";
+
+// spec: installer/SPEC.md §doctor — each of the two hooks is read by itself: one the other directory
+// does not hold, or holds with no call of ours, is the finding, with the call to add
+#[test]
+fn a_directory_that_starts_one_of_our_hooks_names_the_other() {
+    for (case, hooks, missing) in [
+        ("only-message", &[(".managed/commit-msg", TO_MESSAGE)][..], "pre-commit"),
+        ("only-commit", &[(".managed/pre-commit", TO_COMMIT)], "commit-msg"),
+        ("idle-commit", &[(".managed/pre-commit", "exit 0"), (".managed/commit-msg", TO_MESSAGE)], "pre-commit"),
+    ] {
+        let s = installed(case);
+        opted_in(&s);
+        another_tool(&s, hooks);
+        let said = doctor(&s);
+        let verdict = said.lines().find(|l| l.starts_with("DOCTOR:")).unwrap_or_default();
+        assert!(verdict.contains("1 hooks finding") && verdict.contains(missing), "{}: {}", case, said);
+        assert!(said.contains(&format!("--git-hook {}", missing)), "{}: {}", case, said);
+    }
+}
+
+// spec: installer/SPEC.md §doctor — a mention counts in a hook git starts or a file that hook names, and
+// not in a comment line or a file beside them
+#[test]
+fn a_mention_no_hook_reaches_is_not_read_as_a_start() {
+    for (case, hooks) in [
+        ("readme", &[(".managed/pre-commit", "exit 0"), (".managed/commit-msg", "exit 0"), (".managed/README.md", TO_COMMIT)][..]),
+        ("comment", &[(".managed/pre-commit", "  # exec .git/gate-hooks/pre-commit"), (".managed/commit-msg", "# exec .git/gate-hooks/commit-msg")]),
+        ("comment-named", &[(".managed/pre-commit", ". .managed/run.sh"), (".managed/commit-msg", "exit 0"), (".managed/run.sh", "# .git/gate-hooks/pre-commit")]),
+    ] {
+        let s = installed(&format!("unreached-{}", case));
+        opted_in(&s);
+        another_tool(&s, hooks);
+        let said = doctor(&s);
+        assert!(said.contains("git starts the hooks of .managed, so no gate runs unless they start ours"), "{}: {}", case, said);
+        assert!(said.contains("DOCTOR: toolchain clean, 1 hooks finding"), "{}: {}", case, said);
+    }
+}
+
+// spec: installer/SPEC.md §doctor — a file the hook names is read where the hook spells it from the
+// project's top, from its own directory, or through a shell expansion
+#[test]
+fn a_file_the_hook_names_is_read_for_the_call() {
+    let ours = "exec \"$(git rev-parse --git-common-dir)/gate-hooks/${0##*/}\" \"$@\"";
+    for (case, call, at) in [
+        ("top", "sh tools/gates.sh", "tools/gates.sh"),
+        ("toplevel", ". \"$(git rev-parse --show-toplevel)/tools/gates.sh\"", "tools/gates.sh"),
+        ("beside", ". \"$(dirname \"$0\")/gates.sh\"", ".managed/gates.sh"),
+    ] {
+        let s = installed(&format!("named-{}", case));
+        opted_in(&s);
+        another_tool(&s, &[(".managed/pre-commit", call), (".managed/commit-msg", call), (at, ours)]);
+        let said = doctor(&s);
+        assert!(said.ends_with(CLEAN) && said.contains("mentions the gate hooks"), "{}: {}", case, said);
+    }
+}
+
+// spec: installer/SPEC.md §doctor — under an empty key git runs no hook, which is the finding, and the
+// command it names repairs it
+#[test]
+fn an_empty_hooks_path_is_a_finding() {
+    let s = installed("hooks-empty");
+    opted_in(&s);
+    git(&s, &["config", "core.hooksPath", ""]);
+    let said = doctor(&s);
+    assert!(said.contains("DOCTOR: toolchain clean, 1 hooks finding — core.hooksPath is set to the empty string, so git runs no hook\n"), "{}", said);
+    assert!(said.contains("git config --unset core.hooksPath") && said.contains("--install-hooks"), "{}", said);
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — where another value of the key stays in force, the receipt's
+// two lines, followed, leave doctor with no finding; where none does, the one line is enough
+#[test]
+fn the_disable_lines_followed_leave_no_finding() {
+    for (case, local, global) in [("earlier", ".husky", ""), ("global", "", "/srv/hooks"), ("none", "", "")] {
+        let s = installed(&format!("disable-{}", case));
+        if !local.is_empty() {
+            git(&s, &["config", "core.hooksPath", local]);
+        }
+        let config = s.dir.join("home").join("global.gitconfig");
+        let text = if global.is_empty() { String::new() } else { format!("[core]\n\thooksPath = {}\n", global) };
+        std::fs::write(&config, text).expect("a global config");
+        let env = [("GIT_CONFIG_GLOBAL", config.to_str().expect("a path in text"))];
+        let bin = s.repo.join("scripts").join(s.bin.file_name().expect("a name"));
+        for run in ["the first run", "a second run"] {
+            let (code, out, err) = verb_with(&s, &bin, &["--install-hooks"], &env);
+            assert_eq!(code, Some(0), "{}: {}{}", case, out, err);
+            let then = out.lines().find_map(|l| l.trim().strip_prefix("then:  delete the hooks directory "));
+            assert_eq!(then.is_some(), case != "none", "{}, {}: {}", case, run, out);
+            if run == "a second run" {
+                let undo = out.lines().find_map(|l| l.strip_prefix("Disable with:  ")).expect("the off switch");
+                by_a_child("cd \"$1\" && eval \"$2\"", &[s.repo.as_os_str(), OsStr::new(undo)]);
+                if let Some(dir) = then {
+                    std::fs::remove_dir_all(dir).expect("the hooks directory");
+                }
+            }
+        }
+        let (_, out, _) = verb_with(&s, &s.bin, &["--doctor"], &env);
+        assert!(out.ends_with(CLEAN), "{}: {}", case, out);
     }
 }

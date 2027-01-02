@@ -382,28 +382,34 @@ fn path_ends(after: &str) -> bool {
 
 const POINTER_READ: u64 = 1 << 20;
 
-// spec: gate-sdk/SPEC.md §install-hooks — the first file directly in `dir`, a symlink followed, that
-// holds the hooks directory's absolute path in its first 1 MiB; a file that cannot be read is the
-// error naming it, since it may be the one
-pub fn names_hooks(dir: &Path, hooks_dir: &Path) -> Result<Option<String>, String> {
+fn head(file: &Path) -> std::io::Result<Vec<u8>> {
     use std::io::Read;
-    if !dir.is_dir() {
-        return Ok(None);
-    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(file).and_then(|f| f.take(POINTER_READ).read_to_end(&mut bytes))?;
+    Ok(bytes)
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — whether a file holds the hooks directory's absolute path in
+// its first 1 MiB
+pub fn holds_path(file: &Path, hooks_dir: &Path) -> std::io::Result<bool> {
     let windows = cfg!(windows);
     let shown = hooks_dir.display().to_string();
     let mut spelled = spellings(&walk::physical_against(".", &shown), windows);
     spelled.extend(spellings(&shown, windows));
+    Ok(holds_spelling(&String::from_utf8_lossy(&head(file)?), &spelled, windows))
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the first file directly in `dir`, a symlink followed, that
+// holds that path; a file that cannot be read is the error naming it, since it may be the one
+pub fn names_hooks(dir: &Path, hooks_dir: &Path) -> Result<Option<String>, String> {
+    if !dir.is_dir() {
+        return Ok(None);
+    }
     for (name, _) in walk::list_dir(dir)? {
         let file = dir.join(&name);
-        if !file.is_file() {
-            continue;
-        }
-        let mut bytes = Vec::new();
-        std::fs::File::open(&file)
-            .and_then(|f| f.take(POINTER_READ).read_to_end(&mut bytes))
-            .map_err(|e| format!("cannot read {}, which may name {}: {}", file.display(), shown, e))?;
-        if holds_spelling(&String::from_utf8_lossy(&bytes), &spelled, windows) {
+        let named = file.is_file() && holds_path(&file, hooks_dir)
+            .map_err(|e| format!("cannot read {}, which may name {}: {}", file.display(), hooks_dir.display(), e))?;
+        if named {
             return Ok(Some(name));
         }
     }
@@ -425,20 +431,67 @@ pub fn starts_ours(dir: &Path, live: &[String], hooks_dir: &Path) -> Result<Opti
     names_hooks(dir, hooks_dir)
 }
 
-// spec: installer/SPEC.md §doctor — the first file directly in `dir`, or in husky's own directory above
-// its `_`, whose first 1 MiB mentions the hooks directory's name or the `--git-hook` arm, as plain text
-pub fn mentions_ours(dir: &Path) -> Option<PathBuf> {
-    use std::io::Read;
+// spec: installer/SPEC.md §doctor — one served hook of another directory: whether git starts one there,
+// the file a call of ours was read in, and the file one would be added to
+pub struct Start {
+    pub hook: &'static str,
+    pub live: bool,
+    pub found: Option<PathBuf>,
+    pub at: PathBuf,
+}
+
+// spec: installer/SPEC.md §doctor — one plain reading of each: the hook git starts, husky's file of that
+// name above a `_`, and the files either names, which are not followed further
+pub fn starts(top: &Path, dir: &Path, live: &[String]) -> Vec<Start> {
     let above = dir.parent().filter(|_| dir.file_name().is_some_and(|n| n == "_"));
-    [Some(dir), above].into_iter().flatten().find_map(|d| {
-        let names = walk::list_dir(d).unwrap_or_default();
-        names.iter().map(|(name, _)| d.join(name)).filter(|f| f.is_file()).find(|f| {
-            let mut bytes = Vec::new();
-            let read = std::fs::File::open(f).and_then(|f| f.take(POINTER_READ).read_to_end(&mut bytes));
-            let text = String::from_utf8_lossy(&bytes);
-            read.is_ok() && (text.contains(DIR) || text.contains("--git-hook"))
+    let start = |hook: &&'static str| {
+        let name = live.iter().find(|n| stem(n) == *hook);
+        let husky = above.map(|d| d.join(hook));
+        let files = name.map(|n| dir.join(n)).into_iter().chain(name.and(husky.clone()));
+        let found = files.filter_map(|f| code_lines(&f).map(|lines| (f, lines))).find_map(|(f, lines)| {
+            if calls_ours(&lines) {
+                return Some(f);
+            }
+            named_files(&lines, hook, top, [Some(dir), above]).find(|n| code_lines(n).is_some_and(|l| calls_ours(&l)))
+        });
+        let at = husky.unwrap_or_else(|| dir.join(name.map_or(*hook, |n| n.as_str())));
+        Start { hook, live: name.is_some(), found, at }
+    };
+    SERVED.iter().map(start).collect()
+}
+
+// spec: installer/SPEC.md §doctor — a text file's lines less the comment lines, over its first 1 MiB; a
+// file that is no text or cannot be read has none to judge
+fn code_lines(file: &Path) -> Option<String> {
+    let bytes = head(file).ok().filter(|b| !b.contains(&0))?;
+    let text = String::from_utf8_lossy(&bytes);
+    Some(text.lines().filter(|l| !["#", "//"].iter().any(|c| l.trim_start().starts_with(c))).collect::<Vec<_>>().join("\n"))
+}
+
+fn calls_ours(lines: &str) -> bool {
+    lines.contains(DIR) || lines.contains("--git-hook")
+}
+
+// spec: installer/SPEC.md §doctor — the files a hook's words name: from the project's top, whole or past
+// a leading expansion, or by their last part beside the hook; another served hook's file is that hook's
+fn named_files<'a>(
+    lines: &'a str,
+    hook: &'a str,
+    top: &'a Path,
+    beside: [Option<&'a Path>; 2],
+) -> impl Iterator<Item = PathBuf> + 'a {
+    let words = lines.split(|c: char| delimits(c) || "()".contains(c)).filter(|w| !w.is_empty());
+    words
+        .flat_map(move |w| {
+            let past = w.split_once('/').map(|(_, rest)| rest);
+            let last = w.rsplit('/').next().unwrap_or(w);
+            let here = beside.into_iter().flatten().map(move |d| d.join(last));
+            [Some(w), past].into_iter().flatten().map(|p| top.join(p)).chain(here)
         })
-    })
+        .filter(move |f| {
+            let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            served(&name).map_or(true, |h| h == hook) && f.is_file()
+        })
 }
 
 // spec: installer/SPEC.md §doctor — the served hooks placed with no executable bit, which git passes
@@ -664,19 +717,26 @@ pub fn forward_run(hook: &str, started_as: &str, args: &[String]) -> i32 {
     }
 }
 
+// spec: gate-sdk/SPEC.md §git-hook — whether `HEAD` tracks a path; a git that cannot answer reads as it does
+fn tracked(root: &Path, path: &str) -> bool {
+    let root = root.display().to_string();
+    let rev = format!("HEAD:{}", path);
+    proc::run(&programs::GIT, &["-C", &root, "cat-file", "-e", &rev]).map_or(true, |c| c.code() == Some(0))
+}
+
 // spec: gate-sdk/SPEC.md §git-hook — a worktree holds no install when its registry is absent from
 // the work tree and `HEAD` does not track it, an unborn `HEAD` included; a rooted registry path
 // takes no verdict
 fn holds_no_install(root: &Path, list: &str) -> bool {
-    if walk::path_root(list).is_some() || root.join(list).exists() {
-        return false;
-    }
-    let root = root.display().to_string();
-    let rev = format!("HEAD:{}", list);
-    match proc::run(&programs::GIT, &["-C", &root, "cat-file", "-e", &rev]) {
-        Ok(c) => c.code() != Some(0),
-        Err(_) => false,
-    }
+    walk::path_root(list).is_none() && !root.join(list).exists() && !tracked(root, list)
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — a registry with no sign of an install beside it, in the work tree
+// or at `HEAD`, and no knob layer naming a binary: a branch whose own registry predates the install
+fn stands_alone(root: &Path, gates_dir: &str) -> bool {
+    let knob_file = format!("{}/{}-config.knobs", gates_dir, gate_sdk::KIT.stem());
+    let signs = [crate::installer::lock::FILE, &knob_file, "gate-sdk"];
+    matches!(knob_read(BIN_KNOB), Ok(None)) && !signs.iter().any(|s| root.join(s).exists() || tracked(root, s))
 }
 
 // spec: gate-sdk/SPEC.md §git-hook — a worktree whose uninstall kept the hooks for another install: the
@@ -736,7 +796,8 @@ pub fn launch(hook: &str, started_as: &str, args: &[String]) -> i32 {
     let lacks = if holds_no_install(here, &list) {
         Some(format!("no registry at {}", list))
     } else {
-        uninstalled(here, &bin).then(|| "no install".to_string())
+        let alone = || !here.join(&bin).exists() && stands_alone(here, &knobs::gates_dir());
+        (uninstalled(here, &bin) || alone()).then(|| "no install".to_string())
     };
     if let Some(lacks) = lacks {
         return match no_install_verdict(knob_layered(NO_INSTALL_KNOB), || key_read(here)) {

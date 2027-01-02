@@ -2,9 +2,11 @@
 // CI step can gate on the verdict without parsing a report. The roster is the crate's own
 // (context-kit/SPEC.md §bin/env-probe), because at init time nothing is vendored in the tree yet.
 use super::lock;
+use crate::emit::hook_launcher::{self, Start};
 use crate::toolfloor::{self, Owing, Selection, Verdict as Floor};
 use crate::{proc, programs, sha256};
 use std::fmt::Write as _;
+use std::path::PathBuf;
 
 pub(super) const USAGE: &[&str] = &[
     "usage: checkwright doctor",
@@ -372,21 +374,28 @@ fn latest_line(r: &crate::emit::update_notice::Reading) -> String {
 
 // spec: installer/SPEC.md §doctor — the hook state on one line, none of it a failure
 pub(super) fn hooks_line(hooks: &Hooks) -> String {
-    let (lead, state) = match hooks {
+    let (lead, state, idle) = match hooks {
         Hooks::Out => return "not opted in".to_string(),
+        Hooks::Empty => return EMPTY.to_string(),
         Hooks::PassedOver { value, .. } => return format!("placed; {}", passed_over(value)),
-        Hooks::Mentioned { file } => return format!("{} mentions the gate hooks, so its directory is read as starting them", file.display()),
-        Hooks::Keyed { state } => ("opted in".to_string(), state),
-        Hooks::Named { dir, file, state } => (format!("{} names the hooks directory in {}", dir.display(), file), state),
+        Hooks::Mentioned { dir, file, idle } => {
+            return format!("{} mentions the gate hooks, so its directory is read as starting them{}", file.display(), unstarted(dir, idle));
+        }
+        Hooks::Keyed { state } => ("opted in".to_string(), state, String::new()),
+        Hooks::Named { dir, file, state, idle } => {
+            (format!("{} names the hooks directory in {}", dir.display(), file), state, unstarted(dir, idle))
+        }
     };
     if !state.missing.is_empty() {
-        format!("{}, {} missing — run --install-hooks", lead, state.missing.join(" and "))
+        format!("{}, {} missing — run --install-hooks{}", lead, state.missing.join(" and "), idle)
     } else if !state.inert.is_empty() {
-        format!("{}, {}", lead, inert(&state.inert))
+        format!("{}, {}{}", lead, inert(&state.inert), idle)
     } else {
-        format!("{}, both hooks present", lead)
+        format!("{}, both hooks present{}", lead, idle)
     }
 }
+
+const EMPTY: &str = "core.hooksPath is set to the empty string, so git runs no hook";
 
 fn passed_over(value: &str) -> String {
     format!("git starts the hooks of {}, so no gate runs unless they start ours", value)
@@ -397,6 +406,24 @@ fn inert(files: &[String]) -> String {
     format!("{} {} not executable, so git passes over {}", files.join(" and "), verb, them)
 }
 
+// spec: installer/SPEC.md §doctor — each hook no call was found for: none to
+// start, or one whose start `doctor` cannot tell
+fn unstarted(dir: &std::path::Path, idle: &[Start]) -> String {
+    let one = |s: &Start| {
+        let (dir, hook) = (dir.display(), s.hook);
+        if s.live {
+            format!("; no call of ours was found in the {} of {}, so doctor cannot tell whether its gates run", hook, dir)
+        } else {
+            format!("; {} holds no live {}, so no {} gate runs", dir, hook, hook)
+        }
+    };
+    idle.iter().map(one).collect()
+}
+
+fn call(bin: &str, hook: &str) -> String {
+    format!("'{} --git-hook {}{}'", bin, hook, if hook == "commit-msg" { " \"$1\"" } else { "" })
+}
+
 #[derive(Default)]
 pub(super) struct Placed {
     missing: Vec<String>,
@@ -404,59 +431,82 @@ pub(super) struct Placed {
 }
 
 // spec: installer/SPEC.md §doctor — how this clone reaches the placed hooks: not at all, by its own
-// key, by a file of the directory git starts hooks from that names or mentions them; or they are
-// placed and the key passes them over
+// key, by a hook of the directory git starts hooks from that names or mentions them; or they are
+// placed and the key passes them over, or the key is empty and git runs no hook
 pub(super) enum Hooks {
     Out,
+    Empty,
     PassedOver { value: String, strayed: bool },
-    Mentioned { file: std::path::PathBuf },
+    Mentioned { dir: PathBuf, file: PathBuf, idle: Vec<Start> },
     Keyed { state: Placed },
-    Named { dir: std::path::PathBuf, file: String, state: Placed },
+    Named { dir: PathBuf, file: String, state: Placed, idle: Vec<Start> },
 }
 
 impl Hooks {
+    // spec: installer/SPEC.md §doctor — whether the battery's own hook is started
     pub(super) fn opted_in(&self) -> bool {
-        matches!(self, Hooks::Keyed { .. } | Hooks::Named { .. } | Hooks::Mentioned { .. })
+        match self {
+            Hooks::Keyed { .. } => true,
+            Hooks::Named { idle, .. } | Hooks::Mentioned { idle, .. } => idle.iter().all(|s| s.hook != "pre-commit"),
+            _ => false,
+        }
     }
 
     // spec: installer/SPEC.md §doctor — the finding and its remedy, `bin` the gate binary to run: a
     // call from the other directory's hooks comes ahead of taking the key from it
     fn finding(&self, bin: &str) -> Option<(String, String)> {
-        match self {
-            Hooks::PassedOver { value, strayed: true } => Some((passed_over(value), format!("run {} --install-hooks", bin))),
-            Hooks::PassedOver { value, strayed: false } => Some((
-                passed_over(value),
-                format!(
-                    "where they do not, call '{} --git-hook pre-commit' from its pre-commit and '{} --git-hook commit-msg \"$1\"' from its commit-msg, or run {} --install-hooks --force",
-                    bin, bin, bin
-                ),
-            )),
-            Hooks::Keyed { state } | Hooks::Named { state, .. } if !state.inert.is_empty() => {
-                Some((inert(&state.inert), format!("run chmod +x {} && {} --install-hooks", bin, bin)))
+        let (state, dir, idle) = match self {
+            Hooks::Out => return None,
+            Hooks::Empty => {
+                let unset = "run git config --unset core.hooksPath at the scope that set it, which git config --show-origin --get core.hooksPath names";
+                return Some((EMPTY.to_string(), format!("{}, then {} --install-hooks", unset, bin)));
             }
-            _ => None,
+            Hooks::PassedOver { value, strayed: true } => return Some((passed_over(value), format!("run {} --install-hooks", bin))),
+            Hooks::PassedOver { value, strayed: false } => {
+                let [commit, message] = ["pre-commit", "commit-msg"].map(|h| format!("{} from its {}", call(bin, h), h));
+                let remedy = format!("where they do not, call {} and {}, or run {} --install-hooks --force", commit, message, bin);
+                return Some((passed_over(value), remedy));
+            }
+            Hooks::Keyed { state } => (Some(state), None, &[][..]),
+            Hooks::Named { dir, state, idle, .. } => (Some(state), Some(dir), &idle[..]),
+            Hooks::Mentioned { dir, idle, .. } => (None, Some(dir), &idle[..]),
+        };
+        let mut found = Vec::new();
+        if let Some(state) = state.filter(|s| !s.missing.is_empty()) {
+            found.push((format!("{} missing from the hooks directory", state.missing.join(" and ")), format!("run {} --install-hooks", bin)));
+        } else if let Some(state) = state.filter(|s| !s.inert.is_empty()) {
+            found.push((inert(&state.inert), format!("run chmod +x {} && {} --install-hooks", bin, bin)));
         }
+        if let Some(dir) = dir.filter(|_| !idle.is_empty()) {
+            let calls: Vec<String> = idle.iter().map(|s| format!("{} from {}", call(bin, s.hook), s.at.display())).collect();
+            let said = unstarted(dir, idle).trim_start_matches("; ").to_string();
+            found.push((said, format!("call {}, or run {} --install-hooks --force", calls.join(" and "), bin)));
+        }
+        let (findings, remedies): (Vec<String>, Vec<String>) = found.into_iter().unzip();
+        (!findings.is_empty()).then(|| (findings.join("; "), remedies.join("; ")))
     }
 }
 
 // spec: installer/SPEC.md §doctor — the hooks reading, or the cause the read refused on, which stays a
 // finding
 pub(super) fn hooks_reading(root: &std::path::Path) -> Result<Hooks, String> {
-    use crate::emit::{hook_launcher, install_hooks, install_hooks::Elsewhere};
+    use crate::emit::{install_hooks, install_hooks::Elsewhere};
     let root = root.to_string_lossy();
-    let Some(dir) = hook_launcher::hooks_dir(&root)? else { return Ok(Hooks::Out) };
-    let state = Placed { missing: hook_launcher::missing(&dir), inert: hook_launcher::inert(&dir) };
-    if hook_launcher::opted_in(&root, &dir)? {
+    let Some(ours) = hook_launcher::hooks_dir(&root)? else { return Ok(Hooks::Out) };
+    let state = Placed { missing: hook_launcher::missing(&ours), inert: hook_launcher::inert(&ours) };
+    if hook_launcher::opted_in(&root, &ours)? {
         return Ok(Hooks::Keyed { state });
     }
-    if let Some((dir, file)) = hook_launcher::pointer(&root, &dir)? {
-        return Ok(Hooks::Named { dir, file, state });
-    }
-    let elsewhere = if hook_launcher::holds_served(&dir) { install_hooks::elsewhere(&root, &dir) } else { None };
-    Ok(match elsewhere {
-        Some(Elsewhere::Mentioned(file)) => Hooks::Mentioned { file },
-        Some(Elsewhere::PassedOver { value, strayed }) => Hooks::PassedOver { value, strayed },
-        None => Hooks::Out,
+    let placed = hook_launcher::holds_served(&ours);
+    Ok(match install_hooks::elsewhere(&root, &ours) {
+        Some(Elsewhere::Empty) => Hooks::Empty,
+        Some(Elsewhere::Started { dir, file, named: true, idle }) => {
+            let file = file.strip_prefix(&dir).unwrap_or(&file).display().to_string();
+            Hooks::Named { dir, file, state, idle }
+        }
+        Some(Elsewhere::Started { dir, file, idle, .. }) if placed => Hooks::Mentioned { dir, file, idle },
+        Some(Elsewhere::PassedOver { value, strayed }) if placed => Hooks::PassedOver { value, strayed },
+        _ => Hooks::Out,
     })
 }
 
@@ -886,7 +936,7 @@ mod tests {
     #[test]
     fn the_hook_line_names_each_state_and_the_remedy_for_a_missing_hook() {
         let placed = |missing: Vec<String>| Placed { missing, inert: Vec::new() };
-        let named = |missing| Hooks::Named { dir: "/r/managed".into(), file: "downstream.txt".into(), state: placed(missing) };
+        let named = |missing| Hooks::Named { dir: "/r/managed".into(), file: "downstream.txt".into(), state: placed(missing), idle: Vec::new() };
         assert_eq!(hooks_line(&Hooks::Out), "not opted in");
         assert_eq!(hooks_line(&Hooks::Keyed { state: Placed::default() }), "opted in, both hooks present");
         assert_eq!(
@@ -925,12 +975,13 @@ mod tests {
         let quiet = hooks_reading(&d).map(|h| h.opted_in());
         let plant = |name: &str| {
             let hook = d.join("managed").join(name);
-            std::fs::write(&hook, "#!/bin/sh\n").expect("hook");
+            std::fs::write(&hook, "#!/bin/sh\n. \"${0%/*}/downstream.txt\"\n").expect("hook");
             crate::install::make_executable(&hook).expect("executable");
         };
         plant("post-checkout");
         let unserved = hooks_reading(&d).map(|h| h.opted_in());
         plant("pre-commit");
+        plant("commit-msg");
         let keyed = hooks_finding(&hooks_reading(&d));
         let linked = walk::child(&d, "linked");
         walk::link_worktree(&d, "linked", &linked, "ref: refs/heads/linked", walk::Slashes::Native, false).expect("a linked worktree");
@@ -941,10 +992,12 @@ mod tests {
         git(&["config", "--unset", "core.hooksPath"]);
         let default = std::path::PathBuf::from(format!("{}/.git/hooks", top));
         std::fs::create_dir_all(&default).expect("hooks");
-        for name in ["downstream.txt", "pre-commit"] {
+        for name in ["downstream.txt", "pre-commit", "commit-msg"] {
             std::fs::copy(d.join("managed").join(name), default.join(name)).expect("copied");
         }
-        crate::install::make_executable(&default.join("pre-commit")).expect("executable");
+        for name in ["pre-commit", "commit-msg"] {
+            crate::install::make_executable(&default.join(name)).expect("executable");
+        }
         let unset = hooks_finding(&hooks_reading(&d));
         let _ = std::fs::remove_dir_all(&d);
         assert_eq!((quiet, unserved), (Ok(false), Ok(false)));

@@ -22,47 +22,6 @@
 
 ## Technical Debt
 
-### installer-rerun-faults
-
-A second run of the installer fails or misleads. Each fault was run at scope, 2027-01-02, against a package built from this tree. The first is the urgent one, and is fixed first:
-
-- **A private knob file is committed.** `init` commits an ignored, untracked knob file whose only lines set knobs the installer also sets: `GATE_SDK_UPDATE_UPSTREAM`, `GATE_SDK_SPEC_BASE_URL` or `GATE_SDK_KIT_DIRS` (`seam_holds_others`, native/src/install.rs). A package that does not declare the knob publishes the private value. A waiting release note says such a file stays out of the commit.
-- `init` is refused after an `uninstall` that kept an edited knob file, because that file still names kit directories that are gone.
-- `--without-gate <gate>` on a hand-edited registry exits 0, commits and records the choice, and the gate still runs.
-- The served shell installer calls a good package unattested where `gh` holds a token and cannot verify, as when it is offline.
-- A second `init` at the same version, after the coupling graph was regenerated, makes a commit that changes one line of the lock.
-- A lock that is not JSON, such as one holding merge-conflict markers, is reported as another release's, with the advice to upgrade.
-- After an `uninstall` that keeps the hooks for another branch, a tree whose own registry predates the install refuses every commit with "cannot start the gate binary".
-- `doctor` reads clean where the other directory starts only our `commit-msg`, and reads "not opted in" and clean for an empty `core.hooksPath`, where git runs no hook.
-- With a global or an earlier `core.hooksPath`, running the printed `Disable with:` command produces the `doctor` hooks finding.
-- A directory at a vendored path makes `init` exit 3 after earlier files are written, up to a thousand of them.
-- `doctor` takes any mention of `gate-hooks` in the hooks directory as a start of ours, so a README or a commented-out line reads clean while no gate runs.
-- The writer of the knob file turns CRLF line ends into LF (`seam_text_with` and its neighbour, native/src/install.rs).
-
-**Deliverable:** debt, one unit, the private file first:
-
-- **The private file.** An ignored, untracked file with any line of its owner's in it before the run stays out of the index, whatever knob the line sets. It stays out on the next run too: the committed lock names it and git does not track it. An install that stopped half-way, and a personal install made a committed one, still stage their own file. `uninstall` keeps its own reading of the same function.
-- `init` checks its tool floor against the kit directories it is about to write, not the ones the kept file names.
-- The kept-registry report names a dropped gate the kept file still registers, with the file and the line to delete.
-- The shell installers still refuse, and say that `gh` could not verify the file, its own message above. The hosted witness expects the same words.
-- A run whose only change is the recorded hash of a generated file writes nothing and makes no commit.
-- A lock that is not JSON is called that, in the one reader every verb uses, with its restore from git as the remedy.
-- The hook launcher reads a worktree as holding no install where its registry stands alone: no lock, no knob file and no gate-sdk directory. Any one of them present, a missing binary still refuses the commit.
-- `doctor` names the missing one of two hooks, and names an empty `core.hooksPath` as a finding. It counts a mention only in a hook git starts or a file that hook names, husky's own directory included, and skips comment lines.
-- The `Disable with:` block gains a `then:` line naming the hooks directory to delete, where another `core.hooksPath` stays in force.
-- `init` refuses a directory at a path it writes, before its first write, where it already refuses an untracked file.
-- The knob file keeps the line ends it has.
-
-**Files it owns:** native/src/install.rs, native/src/installer/, native/src/emit/installer_smoke/, native/src/emit/hook_launcher.rs, native/src/emit/install_hooks.rs, docs/install.sh, docs/install.ps1 and the attestation witness in .github/workflows/platform-legs.yml. Its text is installer/SPEC.md and, in gate-sdk/SPEC.md, §git-hook and §install-hooks.
-
-**Red first:** one test per fault above, beside the code it reads. The private file has five: each of the three knobs alone, a second run, and the half-way install that must still stage. The launcher has its counter-case, a vendored tree with a missing binary, which must still refuse.
-
-**Must not grow:** no flag, no knob, no verb and no lock field. The shell installers stay fail-closed at the same exit.
-
-**Expected size:** about 700 lines changed, more than half of them tests, in two batches: install.rs with the installer verbs, then the hooks and `doctor`. One build session, inferred; the half session filed at first was for fewer faults.
-
-**Cost while deferred:** a private address can be published, and each other fault sends a user to a remedy that cannot work or reports a choice that did not take. Filed 2027-01-01 at scope. Owner lookup: `uninstall`, `without-gate`, `attestation`, `lock` in this file and the disposed-findings record, none on these; owners installer/SPEC.md §init, §doctor and §uninstall.
-
 ## Deferred
 
 ### spare-budget-advice
@@ -1251,4 +1210,5 @@ A project directory with no repository of its own, inside an enclosing repositor
 
 - guard-git-option-reading
 - line-and-slash-inputs
+- installer-rerun-faults
 
