@@ -13,3 +13,10 @@
 - rev: 46f7c8710bada8708ee44efeb0426e490306b65f
 - finding: Run 2027-01-02 on shallow clones of 16 public repositories, each installed from a package of this tree. Seeded pattern list: home path in 10 trees, the two claude hosts in 0, the session-id trailer in 1, and all patterns together red on 13 of the first 15. Over 1000 commit messages each of 6 histories: claude hosts 0, home path 6, session-id trailer 3, account 2. ShellCheck at warning reds 7 of 11 trees with shell. Scripts without the executable bit in 7 of 11, a shebang on at least one in 4. check-pipe-membership exits 3 on 1. The prose profile passes all 40 checks on 9 of 16; check-md-refs reds the other 6 and a real unclosed fence 1.
 - inferred: That the sample stands for a new user's project; it is well-kept open source, sixteen trees.
+
+## 2027-01-02 spec — Which shipped gates read vendored files through a listing filter, and does leaving those files out blind a gate whose subject they are?
+- corpus: native/src/walk.rs native/src/gates native/src/emit/mod.rs
+- oracle: git grep -n 'path_pruned\|pruned_under\|tracked_shell_tree\|tracked_suites' -- native/src
+- rev: c8e25fbbaaaf90944c7483082c612b0606500f7f
+- finding: No gate goes blind. 167 shipped gates run on a full install with and without the recorded kit files and the binary pruned by path: no exit code differed, output differed in check-leftover-files, check-path-dialect, check-pipe-membership and check-tree-terms, and six planted faults in vendored files red alike. check-shellcheck and check-psscriptanalyzer glob their targets and are not reached; check-marked-block-fresh, check-member-command and check-door-binding refuse a configured path that the filter empties.
+- inferred: the gates with no corpus configured on the test install were read and not run

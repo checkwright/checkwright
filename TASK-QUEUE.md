@@ -20,6 +20,45 @@
 
 ## New Features
 
+### vendored-files-not-judged
+
+[spec: gate-sdk/SPEC-vendored-files-not-judged.md]
+
+Content checks read the files the kit installed as if the project had written them. Measured at scope, 2027-01-02, on a starter install over fourteen files: `check-tree-terms` takes 6 to 8 seconds, and 0.07 once the placed gate binary is untracked, so its time is that one 21 MB file read under every pattern. `check-shellcheck` takes 13 seconds, nearly all over the kit's own test scripts. An edit to a vendored script reds `check-pipe-membership`.
+
+**Deliverable:** feature, design owed at spec: in a tree holding an install manifest, a check that judges content leaves out the vendored files. Bounds the spec keeps:
+
+- **Vendored means a recorded path under a recorded kit root, or the placed binary.** The manifest also records the files `init` seeds and the project then owns: the agent file, the queue, the pattern list, the knob files. Those stay judged. Leaving out every recorded path would stop judging the agent file.
+- **Only the judged set narrows.** A link target, a registry lookup, a hook and the coupling graph still resolve against vendored files.
+- **No manifest, no change.** This repo carries none, so its kits stay judged here with no second predicate.
+- A check whose set becomes empty prints its not-applicable line. `check-shellcheck` exits 2 on an empty set today.
+- `diff` and `doctor` still report an edit to a vendored file.
+
+**Done when:** a fixture with a manifest and bad vendored files is clean; the same bad text in the seeded agent file is red; `diff` reports the edited vendored file; `--measure-commit` with the four gate-sdk content checks registered is under 2 seconds on that install, from 16.8.
+
+**Cost while deferred:** seconds on each commit for whoever registers these checks, and findings nobody in that project can fix. One build session, inferred. Filed 2027-01-02 at scope (lead decision). Reshapes [tree-terms-prune-retire](#tree-terms-prune-retire), whose knob loses its main use. Owner lookup: `vendored`, `tree-terms` in this file, that entry alone; owner gate-sdk/SPEC.md §Gate self-lint contract.
+
+### first-commit-not-blocked
+
+[spec: installer/SPEC-first-commit-not-blocked.md]
+
+The first refusal a new user meets on a starter install is about the kit's own page: deleting one line of gates.list is refused, since `init` seeds the coupling-graph page and `check-graph` holds it current. Their own faults pass, and nothing says which checks would catch them. Adding those checks then blocks the next commit, since the seeded pattern list reds ordinary text. At scope, 2027-01-02, over 16 public repositories nobody had prepared, its home-path pattern is in 10 trees as documentation and fixtures, its account pattern hits prose, and its session-id pattern is in one.
+
+**Ruled (lead decision, 2027-01-02):** none of the four content checks joins starter, and gate-sdk/SPEC.md §The install disposition stands. ShellCheck reds 7 of the 11 trees holding shell and the executable bit 7 of 11, mostly over files that are not wrong.
+
+**Deliverable:** feature, design owed at spec:
+
+- `check-graph` leaves starter, and no graph page is seeded unless the selection registers it. Profiles list kits only, so the move to `on-surface` takes it out of every profile.
+- `init` prints one line holding the exact flags that add `check-commit-msg`, `check-tree-terms` and `check-shellcheck`, with the last one's need for ShellCheck stated. `check-exec-bit` is left out, since its default globs would not read the user's own scripts.
+- The seeded pattern list keeps the two session-link patterns live, which hit no tree and none of 6,000 commit messages. The home path, the account and the session id are seeded as comments to switch on.
+- No old install is treated differently (lead decision, 2027-01-02). A re-run over an unedited registry takes the new default and says so: one line for each check that left, and that the graph page can be deleted. A pattern list already there is never weakened by a re-run or an upgrade.
+
+**Done when:** after following the printed line, a planted fault each added check covers is red. An untouched project's first battery and first commit pass, with starter alone and with the two pattern checks over the seeded list; the sample carries an example home path and a script meant to be sourced. A re-run over an unedited earlier install names each check that left and the page that can be deleted, and leaves its live patterns as they were.
+
+**Depends on** vendored-files-not-judged, without which `check-tree-terms` costs seconds on every commit.
+
+**Cost while deferred:** a new user's first refusal is about the kit, and the checks that would help stay unnamed. One build session, inferred. Filed 2027-01-02 at scope as starter-judges-your-project, renamed with its ruling. Owner lookup: `starter`, `CHECK-GRAPH`, `msg-patterns` in this file, none; owners installer/SPEC.md §Profiles and gate-sdk/SPEC.md §check-commit-msg.
+
 ## Technical Debt
 
 ### guard-rare-work-to-lose
@@ -369,52 +408,6 @@ The untrusted-read rule misses two forms on Windows and says nothing. A prefix h
 **Deliverable:** debt: run both on Windows first. Then keep a share through the fold, and judge a hit there without opening the share. Fold a root as a word is folded, or have the config validator refuse one that names no drive.
 
 **Cost while deferred:** a project that arms the rule on Windows can have a bundle read on a share, or under a root it believes is guarded. The rule is off by default, and its section says a root is written natively. A quarter of a build session, inferred. Filed 2027-01-01 at unread-forms-pass' close from three inbox bullets, not fixed at the drain: both fixes move a verdict from pass to refuse. Read from source, not run on Windows. Owner lookup: `untrusted`, `download` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
-
-### vendored-files-not-judged
-
-[cost: event/low] [surface: gate-sdk]
-
-Content checks read the files the kit installed as if the project had written them. Measured at scope, 2027-01-02, on a starter install over fourteen files: `check-tree-terms` takes 6 to 8 seconds, and 0.07 once the placed gate binary is untracked, so its time is that one 21 MB file read under every pattern. `check-shellcheck` takes 13 seconds, nearly all over the kit's own test scripts. An edit to a vendored script reds `check-pipe-membership`.
-
-**Deliverable:** feature, design owed at spec: in a tree holding an install manifest, a check that judges content leaves out the vendored files. Bounds the spec keeps:
-
-- **Vendored means a recorded path under a recorded kit root, or the placed binary.** The manifest also records the files `init` seeds and the project then owns: the agent file, the queue, the pattern list, the knob files. Those stay judged. Leaving out every recorded path would stop judging the agent file.
-- **Only the judged set narrows.** A link target, a registry lookup, a hook and the coupling graph still resolve against vendored files.
-- **No manifest, no change.** This repo carries none, so its kits stay judged here with no second predicate.
-- A check whose set becomes empty prints its not-applicable line. `check-shellcheck` exits 2 on an empty set today.
-- `diff` and `doctor` still report an edit to a vendored file.
-
-**Done when:** a fixture with a manifest and bad vendored files is clean; the same bad text in the seeded agent file is red; `diff` reports the edited vendored file; `--measure-commit` with the four gate-sdk content checks registered is under 2 seconds on that install, from 16.8.
-
-**Cost while deferred:** seconds on each commit for whoever registers these checks, and findings nobody in that project can fix. One build session, inferred. Filed 2027-01-02 at scope (lead decision). Reshapes [tree-terms-prune-retire](#tree-terms-prune-retire), whose knob loses its main use. Owner lookup: `vendored`, `tree-terms` in this file, that entry alone; owner gate-sdk/SPEC.md §Gate self-lint contract.
-
-### first-commit-not-blocked
-
-[cost: event/low] [surface: installer]
-
-The first refusal a new user meets on a starter install is about the kit's own page: deleting one line of gates.list is refused, since `init` seeds the coupling-graph page and `check-graph` holds it current. Their own faults pass, and nothing says which checks would catch them. Adding those checks then blocks the next commit, since the seeded pattern list reds ordinary text. At scope, 2027-01-02, over 16 public repositories nobody had prepared, its home-path pattern is in 10 trees as documentation and fixtures, its account pattern hits prose, and its session-id pattern is in one.
-
-**Ruled (lead decision, 2027-01-02):** none of the four content checks joins starter, and gate-sdk/SPEC.md §The install disposition stands. ShellCheck reds 7 of the 11 trees holding shell and the executable bit 7 of 11, mostly over files that are not wrong.
-
-**Deliverable:** feature, design owed at spec:
-
-- `check-graph` leaves starter, and no graph page is seeded unless the selection registers it. Profiles list kits only, so the move to `on-surface` takes it out of every profile.
-- `init` prints one line holding the exact flags that add `check-commit-msg`, `check-tree-terms`, `check-exec-bit` and `check-shellcheck`.
-- The seeded pattern list keeps the two session-link patterns live, which hit no tree and none of 6,000 commit messages. The home path, the account and the session id are seeded as comments to switch on.
-- An existing install keeps what it has.
-
-**Open for spec, each probed at scope:**
-
-- Today an upgrade of an unedited install would not keep it. With both changes in the package, a re-run took the registry from 12 checks to 11 and the live patterns from 5 to 4, left the page with no check over it, and said nothing.
-- `check-exec-bit` reads `bin/`, `checks/` and `kpis/` scripts and the gates directory's `check-*` files, so a user's scripts/deploy.sh without the bit passes. The line says so, or the selection widens the globs.
-- `check-install-disposition` bars a literal check name in the installer's recipe module, so the line is derived or lives elsewhere.
-- `check-shellcheck` exits 3 where the program is absent, so the line names that need.
-
-**Done when:** after following the printed line, a planted fault each added check covers is red. An untouched project's first battery and first commit pass, with starter alone and with the two pattern checks over the seeded list; the sample carries an example home path and a script meant to be sourced. A re-run over an unedited earlier install leaves its checks, live patterns and page as they were.
-
-**Depends on** vendored-files-not-judged, without which `check-tree-terms` costs seconds on every commit.
-
-**Cost while deferred:** a new user's first refusal is about the kit, and the checks that would help stay unnamed. One build session, inferred. Filed 2027-01-02 at scope as starter-judges-your-project, renamed with its ruling. Owner lookup: `starter`, `CHECK-GRAPH`, `msg-patterns` in this file, none; owners installer/SPEC.md §Profiles and gate-sdk/SPEC.md §check-commit-msg.
 
 ### capture-arm-first-write
 
