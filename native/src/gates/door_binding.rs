@@ -261,7 +261,7 @@ fn tracked_under(root: &str, entry: &str) -> Result<Vec<String>, String> {
 // (shown, path), listed in the repository that holds it, a directory yielding its tracked members
 // under A's own prune, and anything else the misconfiguration answer rather than a clean
 fn configured(root: &str) -> Result<Vec<(String, String)>, Fault> {
-    let prune = walk::prune_dirs().map_err(Fault::refused)?.with_names(&["gate-tests", "smoke"]);
+    let prune = walk::prune_dirs().map_err(Fault::refused)?.without_vendored().with_names(&["gate-tests", "smoke"]);
     let base = root.trim_end_matches('/');
     let mut out: Vec<(String, String)> = Vec::new();
     for entry in walk::knob_array(ROOTS).map_err(Fault::refused)?.iter().filter(|e| !e.is_empty()) {

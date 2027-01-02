@@ -148,7 +148,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     }
     let build = walk::knob_array(BUILD).map_err(Fault::refused)?;
     let secs = walk::knob_secs(TIMEOUT)?;
-    let prune = walk::prune_dirs().map_err(Fault::refused)?;
+    let prune = walk::prune_dirs().map_err(Fault::refused)?.without_vendored();
     let tracked = crate::listing::tracked_files(None, &[]).map_err(|e| Fault::tool(e.text()))?;
     unmatched(&tracked, &globs, &prune)?;
     let found = members(&tracked, &globs, &prune);

@@ -187,7 +187,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         return Ok(0);
     }
     let secs = bound(&walk::knob_scalar(TIMEOUT).map_err(Fault::refused)?)?;
-    let prune = walk::prune_dirs().map_err(Fault::refused)?;
+    let prune = walk::prune_dirs().map_err(Fault::refused)?.without_vendored();
     let tracked = crate::listing::tracked_files(None, &[]).map_err(|e| Fault::tool(e.text()))?;
     let (blocks, red) = check(&rows, &tracked, &prune, secs, &read, &mut |b| spawn(b, secs), &mut |l| println!("{}", l))?;
     if red > 0 {

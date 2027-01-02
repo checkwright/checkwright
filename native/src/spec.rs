@@ -316,7 +316,7 @@ pub fn comment_surface(root: &str, with_templates: bool, selector: &str) -> Resu
         // spec: canon-kit/SPEC.md §check-comment-tier — the prune set bounds the `**` descent and
         // then the result, the second for a glob that names a pruned directory outright, read
         // under the scan root alone, joined to it for the path half
-        let prune = walk::prune_dirs()?;
+        let prune = walk::prune_dirs()?.without_vendored();
         walk::glob_files_pruned(rootp, &globs, &prune)?
             .into_iter()
             .filter(|f| {

@@ -92,6 +92,22 @@ pub fn run(args: &[String]) -> i32 {
         return exit::REFUSED;
     }
 
+    // spec: gate-sdk/SPEC.md §check-shellcheck — the vendored scripts leave a derived set alone; a
+    // positional directory names what to read
+    if args.is_empty() {
+        match walk::prune_dirs() {
+            Ok(prune) => targets.retain(|t| !prune.vendored(t)),
+            Err(e) => {
+                eprintln!("{}: {}", NAME, e);
+                return exit::REFUSED;
+            }
+        }
+        if targets.is_empty() {
+            println!("SHELLCHECK: clean (not applicable: every script here is vendored)");
+            return 0;
+        }
+    }
+
     let mut argv: Vec<&str> = vec!["-S", "warning"];
     argv.extend(targets.iter().map(String::as_str));
     let completed = match proc::run_merged(&programs::SHELLCHECK, &argv) {

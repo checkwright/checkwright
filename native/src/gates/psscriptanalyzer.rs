@@ -105,12 +105,24 @@ pub fn run(args: &[String]) -> i32 {
             ])
         }
     };
-    let (dirs, files) = match targets(args) {
+    let (dirs, mut files) = match targets(args) {
         Ok(t) => t,
         Err(e) => return refuse(e.status(), &[format!("{}: {}", NAME, e)]),
     };
     if files.is_empty() {
         return refuse(exit::REFUSED, &[format!("{}: no *.ps1 found under: {} — nothing to lint.", NAME, dirs.join(" "))]);
+    }
+    // spec: gate-sdk/SPEC.md §check-psscriptanalyzer — the vendored scripts leave a derived set alone,
+    // as §check-shellcheck reads one
+    if args.is_empty() {
+        match walk::prune_dirs() {
+            Ok(prune) => files.retain(|t| !prune.vendored(t)),
+            Err(e) => return refuse(exit::REFUSED, &[format!("{}: {}", NAME, e)]),
+        }
+        if files.is_empty() {
+            println!("PSSCRIPTANALYZER: clean (not applicable: every script here is vendored)");
+            return 0;
+        }
     }
     let exclude = match walk::knob_words(EXCLUDE_KNOB) {
         Ok(e) => e,

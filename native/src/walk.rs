@@ -2,6 +2,7 @@
 // one prune set both substrates read
 use crate::programs;
 use std::borrow::Cow;
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -33,28 +34,49 @@ pub fn prune_dirs() -> Result<Prune, String> {
 }
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the same composition over a caller's knob reader, for a walk
-// reading another tree's knobs; the root is held only for the path half, so an empty path knob leaves
-// it unobserved
+// reading another tree's knobs; the root is held for the path half and the vendored set alone, so a
+// tree with neither leaves it unobserved
 pub fn prune_from(read: impl Fn(&str) -> Result<String, String>, top: &str) -> Result<Prune, String> {
     let mut names = words_with(PRUNE_DIRS_KNOB, &read)?;
     names.extend(words_with(PRUNE_EXTRA_DIRS_KNOB, &read)?);
-    Prune::rooted(top, names, &words_with(PRUNE_PATHS_KNOB, &read)?)
+    let prune = Prune::rooted(top, names, &words_with(PRUNE_PATHS_KNOB, &read)?)?;
+    Ok(Prune { vendored: vendored_in(top), ..prune })
+}
+
+// spec: gate-sdk/SPEC.md §lib/gate.sh — what `init` placed in the tree at `root`: each recorded path
+// under a recorded kit, and the gate binary by its file name; a lock this build cannot read vendors
+// nothing
+fn vendored_in(root: &str) -> HashSet<String> {
+    use crate::installer::lock;
+    let Some(m) = lock::Manifest::read(&lock::path(Path::new(root))).filter(lock::Manifest::schema_ok) else {
+        return HashSet::new();
+    };
+    let kits = m.field("kits");
+    let placed = |p: &str| {
+        let kit = p.split_once('/').map(|(dir, _)| dir);
+        let base = p.rsplit('/').next().unwrap_or(p);
+        kits.split_whitespace().any(|k| Some(k) == kit)
+            || base.strip_suffix(".exe").unwrap_or(base) == crate::provenance::TOOL_NAME
+    };
+    m.files().into_iter().map(|(p, _)| p).filter(|p| placed(p)).collect()
 }
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the crate's prune: names matched as basenames, paths
-// resolved against the directory they are read from; private, so no reader takes one half alone
+// resolved against the directory they are read from, and the vendored set, which a listing filter
+// asks and a descent never does; private, so no reader takes one part alone
 #[derive(Clone, Debug, Default)]
 pub struct Prune {
     names: Vec<String>,
     root: String,
     paths: Vec<String>,
+    vendored: HashSet<String>,
 }
 
 impl Prune {
     // spec: gate-sdk/SPEC.md §lib/gate.sh — a name set with no path half, for a walk reading no
     // gate-sdk prune knob
     pub fn names(names: Vec<String>) -> Prune {
-        Prune { names, root: String::new(), paths: Vec::new() }
+        Prune { names, ..Prune::default() }
     }
 
     // spec: gate-sdk/SPEC.md §Layout and configuration — each path value validated as the knob
@@ -64,7 +86,13 @@ impl Prune {
         for w in paths {
             held.push(abs_against(root, &crate::knobs::gate_sdk::prune_path(PRUNE_PATHS_KNOB, w)?));
         }
-        Ok(Prune { names, root: root.to_string(), paths: held })
+        Ok(Prune { names, root: root.to_string(), paths: held, ..Prune::default() })
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/gate.sh — the prune for a reader matching a path the project wrote,
+    // which may name a vendored file
+    pub fn without_vendored(self) -> Prune {
+        Prune { vendored: HashSet::new(), ..self }
     }
 
     // spec: gate-sdk/SPEC.md §check-reads-couples — the half the shell adapters read
@@ -87,19 +115,29 @@ impl Prune {
         self.names.iter().any(|d| d == n)
     }
 
-    // spec: gate-sdk/SPEC.md §lib/gate.sh — the path half for a path read from the prune's root
+    // spec: gate-sdk/SPEC.md §lib/gate.sh — whether `init` placed the file `p` names from the prune's
+    // root, asked alone by a gate whose globbed targets reach no listing filter
+    pub fn vendored(&self, p: &str) -> bool {
+        !self.vendored.is_empty()
+            && rel_under(&self.root, &abs_against(&self.root, p))
+                .is_some_and(|r| self.vendored.contains(r.trim_start_matches(SEPS)))
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/gate.sh — the path parts for a path read from the prune's root
     fn path(&self, p: &str) -> bool {
-        !self.paths.is_empty() && {
-            let at = abs_against(&self.root, p);
-            self.paths.iter().any(|d| at_or_under(d, &at))
-        }
+        self.vendored(p)
+            || (!self.paths.is_empty() && {
+                let at = abs_against(&self.root, p);
+                self.paths.iter().any(|d| at_or_under(d, &at))
+            })
     }
 
     // spec: canon-kit/SPEC.md §The shared spec adapters — a path read under another scan root joins
     // that root first
     pub fn pruned_under(&self, root: &str, p: &str) -> bool {
         path_pruned_names(p, &self.names)
-            || (!self.paths.is_empty() && self.path(&abs_against(&abs_against(&self.root, root), p)))
+            || (!(self.paths.is_empty() && self.vendored.is_empty())
+                && self.path(&abs_against(&abs_against(&self.root, root), p)))
     }
 }
 
@@ -180,8 +218,8 @@ pub fn tracked_shell_tree() -> Result<Vec<String>, String> {
 }
 
 // spec: gate-sdk/SPEC.md §check-pipe-membership — the tracked unit-test suites: a `*.test.sh` whose
-// parent directory is a kit's `gate-tests` or the resolved `GATE_SDK_TESTS_DIR`, and whose path
-// above it is unpruned, on the same degrade
+// parent directory is a kit's `gate-tests` or the resolved `GATE_SDK_TESTS_DIR`, whose path
+// above it is unpruned and which is not vendored, on the same degrade
 pub fn tracked_suites() -> Result<Vec<String>, String> {
     let prune = prune_dirs()?;
     let tests_dir = knob_scalar("GATE_SDK_TESTS_DIR")?;
@@ -198,7 +236,7 @@ fn is_suite(p: &str, prune: &Prune, tests_dir: &str) -> bool {
         return false;
     };
     let (above, name) = dir.rsplit_once('/').unwrap_or(("", dir));
-    (name == "gate-tests" || dir == tests_dir) && (above.is_empty() || !path_pruned(&format!("{}/", above), prune))
+    (name == "gate-tests" || dir == tests_dir) && !prune.vendored(p) && (above.is_empty() || !path_pruned(&format!("{}/", above), prune))
 }
 
 // spec: gate-sdk/SPEC.md §Fail-closed contract — a listing git could not produce degrades to none; a name that is not UTF-8 refuses
@@ -4168,6 +4206,65 @@ mod tests {
         assert_eq!(inside, vec!["vendor/kit/b.md"]);
         assert_eq!(literal, vec!["vendor/kit/b.md"]);
         assert_eq!(more, vec!["vendor/kitchen/d.md"]);
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/gate.sh — the vendored set is the lock's files under a recorded kit
+    // and the gate binary under either spelling; a lock with any fault vendors nothing
+    #[test]
+    fn the_vendored_set_is_what_the_lock_records_under_a_kit_and_the_binary() {
+        let _knobs = crate::knobenv::lock();
+        let base = crate::scratch::temp(format!("walk-vendored-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).expect("scratch");
+        let top = base.display().to_string();
+        let lock = crate::installer::lock::path(&base);
+        let compose = || prune_from(|_| Ok(String::new()), &top).expect("composes");
+        let mut emit = crate::installer::lock::Emit::new().ident("kits", "alpha beta");
+        for p in ["alpha/a.sh", "beta/gate-tests/b.test.sh", "out/checkwright-gates", "out/checkwright-gates.exe", "AGENTS.md", "scripts/gates.list", "alphabet/c.sh", "alpha"] {
+            emit = emit.file(p, "0");
+        }
+        let good = emit.render();
+        fs::write(&lock, &good).expect("write");
+        let prune = compose();
+        let mut faults = Vec::new();
+        for text in [good.replace("lock v1", "lock v0"), good.replace("\"schema\"", "\"scheme\""), good[1..].to_string(), String::new()] {
+            fs::write(&lock, text).expect("write");
+            faults.push(compose());
+        }
+        fs::remove_file(&lock).expect("remove");
+        faults.push(compose());
+        let _ = fs::remove_dir_all(&base);
+        let abs = format!("{}/alpha/a.sh", top);
+        for p in ["alpha/a.sh", "./alpha/a.sh", abs.as_str(), "beta/gate-tests/b.test.sh", "out/checkwright-gates", "out/checkwright-gates.exe"] {
+            assert!(prune.vendored(p) && path_pruned(p, &prune), "{}", p);
+            assert!(!path_pruned(p, &prune.clone().without_vendored()) && !path_pruned(p, &prune.names_only()), "{}", p);
+            assert!(faults.iter().all(|f| !path_pruned(p, f)), "{}", p);
+        }
+        for p in ["AGENTS.md", "scripts/gates.list", "alphabet/c.sh", "alpha", "alpha/mine.sh", "src/alpha/a.sh"] {
+            assert!(!prune.vendored(p) && !path_pruned(p, &prune), "{}", p);
+        }
+        assert!(prune.pruned_under("alpha", "a.sh") && !prune.pruned_under("src", "alpha/a.sh"));
+        assert!(!is_suite("beta/gate-tests/b.test.sh", &prune, "scripts/gate-tests"));
+        assert!(is_suite("beta/gate-tests/mine.test.sh", &prune, "scripts/gate-tests"));
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/gate.sh — a descent never asks for the vendored set
+    #[test]
+    fn a_descent_enters_a_directory_whose_every_file_is_vendored() {
+        let _knobs = crate::knobenv::lock();
+        let base = crate::scratch::temp(format!("walk-vendored-descent-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("alpha")).expect("scratch");
+        fs::write(base.join("alpha/a.md"), "x").expect("write");
+        let text = crate::installer::lock::Emit::new().ident("kits", "alpha").file("alpha/a.md", "0").render();
+        fs::write(crate::installer::lock::path(&base), text).expect("write");
+        let prune = prune_from(|_| Ok(String::new()), &base.display().to_string()).expect("composes");
+        let (walked, starred) =
+            (find_matching(&base, &prune, &["*.md".to_string()]), glob_files_pruned(&base, &["**/*.md".to_string()], &prune));
+        let _ = fs::remove_dir_all(&base);
+        assert!(prune.vendored("alpha/a.md"));
+        assert_eq!(walked.expect("walks").len(), 1);
+        assert_eq!(starred.expect("globs").len(), 1);
     }
 
     // spec: gate-sdk/SPEC.md §check-pipe-membership — a suite is a direct child of an unpruned tests

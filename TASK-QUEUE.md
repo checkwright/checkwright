@@ -20,24 +20,6 @@
 
 ## New Features
 
-### vendored-files-not-judged
-
-[spec: gate-sdk/SPEC-vendored-files-not-judged.md]
-
-Content checks read the files the kit installed as if the project had written them. Measured at scope, 2027-01-02, on a starter install over fourteen files: `check-tree-terms` takes 6 to 8 seconds, and 0.07 once the placed gate binary is untracked, so its time is that one 21 MB file read under every pattern. `check-shellcheck` takes 13 seconds, nearly all over the kit's own test scripts. An edit to a vendored script reds `check-pipe-membership`.
-
-**Deliverable:** feature, design owed at spec: in a tree holding an install manifest, a check that judges content leaves out the vendored files. Bounds the spec keeps:
-
-- **Vendored means a recorded path under a recorded kit root, or the placed binary.** The manifest also records the files `init` seeds and the project then owns: the agent file, the queue, the pattern list, the knob files. Those stay judged. Leaving out every recorded path would stop judging the agent file.
-- **Only the judged set narrows.** A link target, a registry lookup, a hook and the coupling graph still resolve against vendored files.
-- **No manifest, no change.** This repo carries none, so its kits stay judged here with no second predicate.
-- A check whose set becomes empty prints its not-applicable line. `check-shellcheck` exits 2 on an empty set today.
-- `diff` and `doctor` still report an edit to a vendored file.
-
-**Done when:** a fixture with a manifest and bad vendored files is clean; the same bad text in the seeded agent file is red; `diff` reports the edited vendored file; `--measure-commit` with the four gate-sdk content checks registered is under 2 seconds on that install, from 16.8.
-
-**Cost while deferred:** seconds on each commit for whoever registers these checks, and findings nobody in that project can fix. One build session, inferred. Filed 2027-01-02 at scope (lead decision). Reshapes [tree-terms-prune-retire](#tree-terms-prune-retire), whose knob loses its main use. Owner lookup: `vendored`, `tree-terms` in this file, that entry alone; owner gate-sdk/SPEC.md §Gate self-lint contract.
-
 ### first-commit-not-blocked
 
 [spec: installer/SPEC-first-commit-not-blocked.md]
@@ -1302,3 +1284,4 @@ A project directory with no repository of its own, inside an enclosing repositor
 ## Done
 
 - starter-judges-your-project
+- vendored-files-not-judged
