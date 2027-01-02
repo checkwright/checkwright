@@ -18,7 +18,7 @@ const BASELINE: &str = "EVIDENCE_KIT_BASELINE_FILE";
 // in this tree is named here, never passed silently
 const SKIP: &[&str] = &[
     // spec: canon-kit/SPEC.md §check-supersession — this tree's record arms it, and an armed record
-    // refuses an absent task source; on the tree init makes it is disarmed and passes
+    // refuses an absent task source; on the tree init makes it is inert and passes
     "check-supersession",
 ];
 

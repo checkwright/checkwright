@@ -4,7 +4,7 @@
 # EVIDENCE_KIT_CONTROLS[] = <name>
 # EVIDENCE_KIT_CONTROL_<name> = <suite> <scenario> <VAR>=<value>
 
-# spec: evidence-kit/SPEC.md §check-test-control — the since commit where the state file carries no iteration start; default empty (the new-test assertion disarmed)
+# spec: evidence-kit/SPEC.md §check-test-control — the since commit where the state file carries no iteration start; default empty (the new-test assertion inert)
 # EVIDENCE_KIT_CONTROL_SINCE = <revision>
 
 # spec: evidence-kit/SPEC.md §Test controls — the mutation command, one argv element per line, handed the since commit and printing one `<path>:<line>: <text>` survivor per line; default empty (no mutation run)

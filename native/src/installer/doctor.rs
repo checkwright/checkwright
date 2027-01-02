@@ -144,36 +144,36 @@ fn omitted_block(out: &mut String, list_text: &str) {
     }
 }
 
-// spec: installer/SPEC.md §doctor — one member's disarmed reading, the knob it waits on or the files
+// spec: installer/SPEC.md §doctor — one member's inert reading, the knob it waits on or the files
 // it waits on, shared with gate-sdk/SPEC.md §The feature roster's `not-configured`; `None` arms it,
 // and so does whatever refuses to resolve or read, since the battery reports that at its own run
-pub(crate) enum Disarmed {
+pub(crate) enum WaitsOn {
     Knob(String),
     Content(Vec<String>),
 }
 
-pub(crate) fn disarmed(
+pub(crate) fn waits_on(
     root: &std::path::Path,
     text: &str,
     resolve: &impl Fn(&str) -> Result<String, String>,
-) -> Option<Disarmed> {
+) -> Option<WaitsOn> {
     let arming = crate::registry::armed_by(text);
     let [value] = arming.as_slice() else {
         return None;
     };
     match crate::registry::arming_form(value) {
         crate::registry::Arming::Knob(knob) => {
-            resolve(knob).is_ok_and(|v| v.is_empty()).then(|| Disarmed::Knob(knob.to_string()))
+            resolve(knob).is_ok_and(|v| v.is_empty()).then(|| WaitsOn::Knob(knob.to_string()))
         }
         crate::registry::Arming::Content(knobs) if !knobs.is_empty() => (content_empty(root, &knobs, resolve)
             == Some(true))
-        .then(|| Disarmed::Content(knobs.iter().map(|k| k.to_string()).collect())),
+        .then(|| WaitsOn::Content(knobs.iter().map(|k| k.to_string()).collect())),
         crate::registry::Arming::Content(_) => None,
     }
 }
 
-// spec: installer/SPEC.md §doctor — the disarmed line, bare or content form
-fn disarmed_block(
+// spec: installer/SPEC.md §doctor — the inert line, bare or content form
+fn inert_block(
     out: &mut String,
     root: &std::path::Path,
     list_text: &str,
@@ -181,7 +181,7 @@ fn disarmed_block(
     resolve: impl Fn(&str) -> Result<String, String>,
 ) {
     let members = crate::registry::members(list_text);
-    let mut disarmed_n = 0usize;
+    let mut inert_n = 0usize;
     for member in &members {
         let member = member.trim();
         let Some(src) = crate::registry::resolve(member, decl_dirs) else {
@@ -190,23 +190,23 @@ fn disarmed_block(
         let Ok(text) = std::fs::read_to_string(&src) else {
             continue;
         };
-        let line = match disarmed(root, &text, &resolve) {
-            Some(Disarmed::Knob(knob)) => format!("{} asserts nothing until {} is set", member, knob),
-            Some(Disarmed::Content(knobs)) => {
+        let line = match waits_on(root, &text, &resolve) {
+            Some(WaitsOn::Knob(knob)) => format!("{} asserts nothing until {} is set", member, knob),
+            Some(WaitsOn::Content(knobs)) => {
                 format!("{} asserts nothing until a file {} names carries a live line", member, knobs.join(" or "))
             }
             None => continue,
         };
-        disarmed_n += 1;
-        let _ = writeln!(out, "  {:<12} {}", "disarmed", line);
+        inert_n += 1;
+        let _ = writeln!(out, "  {:<12} {}", "inert", line);
     }
-    // spec: installer/SPEC.md §doctor — the count line, under the disarmed lines and only after one
-    if disarmed_n > 0 {
+    // spec: installer/SPEC.md §doctor — the count line, under the inert lines and only after one
+    if inert_n > 0 {
         let _ = writeln!(
             out,
-            "  {:<12} {} of {} registered members assert nothing yet",
-            "disarmed",
-            disarmed_n,
+            "  {:<12} {} of {} registered checks wait for a setting; --run also counts those with no file to read",
+            "inert",
+            inert_n,
             members.len()
         );
     }
@@ -236,11 +236,11 @@ fn content_empty(
     (present > 0).then_some(true)
 }
 
-pub(super) fn tree_disarmed_block(out: &mut String, root: &std::path::Path, list_text: &str) {
+pub(super) fn tree_inert_block(out: &mut String, root: &std::path::Path, list_text: &str) {
     let Some((gates, dirs)) = tree_decl_dirs(root) else {
         return;
     };
-    disarmed_block(out, root, list_text, &dirs, |k| crate::knobs::wire_in(root, &gates, k));
+    inert_block(out, root, list_text, &dirs, |k| crate::knobs::wire_in(root, &gates, k));
 }
 
 // spec: installer/SPEC.md §doctor — the tree's own resolution, anchored at its root as the battery
@@ -677,7 +677,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
             if let Some((list, _)) = &registry {
                 if let Ok(text) = std::fs::read_to_string(root.join(list)) {
                     omitted_block(&mut out, &text);
-                    tree_disarmed_block(&mut out, &root, &text);
+                    tree_inert_block(&mut out, &root, &text);
                 }
             }
             // spec: installer/SPEC.md §doctor — each set path that names nothing, none of it a failure
@@ -846,7 +846,7 @@ mod tests {
         assert!(empty.contains("battery      no gate survives here"));
     }
 
-    // spec: installer/SPEC.md §doctor — the disarmed line renders for a declaring member whose knob
+    // spec: installer/SPEC.md §doctor — the inert line renders for a declaring member whose knob
     // resolves empty, and for nothing else; the block writes the report alone, so no case moves the
     // verdict
     #[test]
@@ -860,22 +860,22 @@ mod tests {
         let list = "# probe-kit\ncheck-alpha\ncheck-beta\ncheck-absent\n";
 
         let mut unset = String::new();
-        disarmed_block(&mut unset, &d, list, &dirs, |_| Ok(String::new()));
+        inert_block(&mut unset, &d, list, &dirs, |_| Ok(String::new()));
         let mut set = String::new();
-        disarmed_block(&mut set, &d, list, &dirs, |_| Ok("install.sh".to_string()));
+        inert_block(&mut set, &d, list, &dirs, |_| Ok("install.sh".to_string()));
         let mut refused = String::new();
-        disarmed_block(&mut refused, &d, list, &dirs, |_| Err("malformed".to_string()));
+        inert_block(&mut refused, &d, list, &dirs, |_| Err("malformed".to_string()));
         let _ = std::fs::remove_dir_all(&d);
 
         assert_eq!(
             unset,
-            "  disarmed     check-alpha asserts nothing until PROBE_KNOB is set\n  disarmed     1 of 3 registered members assert nothing yet\n"
+            "  inert        check-alpha asserts nothing until PROBE_KNOB is set\n  inert        1 of 3 registered checks wait for a setting; --run also counts those with no file to read\n"
         );
         assert_eq!(set, "", "an armed member was named");
         assert_eq!(refused, "", "a knob that refuses is the battery's to report");
     }
 
-    // spec: installer/SPEC.md §doctor — the content form renders disarmed when a named file is
+    // spec: installer/SPEC.md §doctor — the content form renders inert when a named file is
     // present and none carries a live line, stays silent when the local file alone carries one,
     // and stays silent when the required file is absent, which is the battery's non-zero exit
     #[test]
@@ -898,7 +898,7 @@ mod tests {
         };
         let render = || {
             let mut out = String::new();
-            disarmed_block(&mut out, &d, list, &dirs, resolve);
+            inert_block(&mut out, &d, list, &dirs, resolve);
             out
         };
 
@@ -913,7 +913,7 @@ mod tests {
 
         assert_eq!(
             comments_only,
-            "  disarmed     check-alpha asserts nothing until a file PROBE_REQ or PROBE_LOCAL names carries a live line\n  disarmed     1 of 1 registered members assert nothing yet\n"
+            "  inert        check-alpha asserts nothing until a file PROBE_REQ or PROBE_LOCAL names carries a live line\n  inert        1 of 1 registered checks wait for a setting; --run also counts those with no file to read\n"
         );
         assert_eq!(local_live, "", "the local file's live line arms the member");
         assert_eq!(required_absent, "", "an absent required file is the battery's to report");

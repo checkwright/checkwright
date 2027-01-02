@@ -280,7 +280,7 @@ fn gate_rows(t: &Tree) -> Vec<Row> {
                 "unarmed"
             } else if text.is_none() {
                 "unresolved"
-            } else if crate::installer::doctor::disarmed(t.root, text.as_deref().unwrap_or(""), &t.resolve).is_some() {
+            } else if crate::installer::doctor::waits_on(t.root, text.as_deref().unwrap_or(""), &t.resolve).is_some() {
                 "not-configured"
             } else {
                 "armed"

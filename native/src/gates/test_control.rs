@@ -112,7 +112,7 @@ fn control_since(dir: &str) -> Result<Option<(String, &'static str)>, Fault> {
 }
 
 // spec: evidence-kit/SPEC.md §check-test-control — (B): the since baseline from the positional, else
-// the baseline at the iteration start, else at EVIDENCE_KIT_CONTROL_SINCE, else disarmed
+// the baseline at the iteration start, else at EVIDENCE_KIT_CONTROL_SINCE, else inert
 fn new_tests(
     args: &[String],
     baseline: &str,
@@ -178,7 +178,7 @@ fn close_witness(
     let stext = read_or_empty(state);
     let stage = evidence::state_stage(&stext).unwrap_or_default();
     if iter.is_empty() || !Path::new(state).is_file() || stage.is_empty() {
-        return "no lifecycle state — close-entry witness disarmed".to_string();
+        return "no lifecycle state — close-entry witness inert".to_string();
     }
     if stage != "close" {
         return format!("close-entry witness not due at stage '{}'", stage);

@@ -775,7 +775,7 @@ fn placed_artifact(state: &mut Run, profile: &str, c: &str, lock: &Lock) -> Step
     Ok(())
 }
 
-// spec: installer/SPEC.md §doctor — clean, the installed profile named, every disarmed member one
+// spec: installer/SPEC.md §doctor — clean, the installed profile named, every inert member one
 // this install registered, and whether bash is owed read off the selection's own report
 fn doctor(state: &mut Run, profile: &str, c: &str) -> Step {
     let m = state.verb(c, &["doctor"])?;
@@ -786,24 +786,24 @@ fn doctor(state: &mut Run, profile: &str, c: &str) -> Step {
     if !said.iter().any(|l| *l == format!("  profile      {}", profile)) {
         return Err(fail(format!("{}: doctor did not report the installed profile", profile)));
     }
-    let disarmed: Vec<String> = said
+    let inert: Vec<String> = said
         .iter()
         .filter_map(|l| {
-            let rest = l.strip_prefix("  disarmed     ")?;
+            let rest = l.strip_prefix("  inert        ")?;
             let (member, tail) = rest.split_once(' ')?;
             tail.starts_with("asserts nothing until ").then(|| member.to_string())
         })
         .collect();
-    if disarmed.is_empty() {
+    if inert.is_empty() {
         return Err(failed(&m, format!(
-            "{}: doctor names no disarmed member on a fresh install — every arming knob is still empty, so a declaring member it registered went unreported",
+            "{}: doctor names no inert member on a fresh install — every arming knob is still empty, so a declaring member it registered went unreported",
             profile
         )));
     }
     let registered = state.registry.get(profile).cloned().unwrap_or_default();
-    if let Some(member) = disarmed.iter().find(|d| !registered.contains(d)) {
+    if let Some(member) = inert.iter().find(|d| !registered.contains(d)) {
         return Err(fail(format!(
-            "{}: doctor named {} disarmed, but this install did not register it",
+            "{}: doctor named {} inert, but this install did not register it",
             profile, member
         )));
     }
@@ -816,8 +816,8 @@ fn doctor(state: &mut Run, profile: &str, c: &str) -> Step {
         )));
     }
     say(&format!(
-        "doctor: clean, reports the installed profile, {} disarmed member(s) and v{} available",
-        disarmed.len(),
+        "doctor: clean, reports the installed profile, {} inert member(s) and v{} available",
+        inert.len(),
         state.latest
     ));
     unshared_upstream(state, profile, c)?;

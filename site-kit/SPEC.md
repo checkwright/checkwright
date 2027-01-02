@@ -17,8 +17,8 @@ The kit is vendored beside gate-sdk (conventionally at `site-kit/`). Its gates r
 - `check-docs-cname-parity` — where a docs site with a gated host exists; a consumer without one omits it.
 - `check-docs-render-fidelity` and `check-docs-collapsible` — where a docs site built by the Pages parser exists.
 - `check-docs-liquid-parse` — where a docs site is built by Jekyll; a consumer whose host runs no Liquid omits it.
-- `check-docs-highlight-coverage` — anywhere. It is disarmed until `SITE_KIT_HIGHLIGHT_TOKENS` names a snapshot, and a site whose layout restyles code highlighting arms it.
-- `check-docs-since` — anywhere. It is disarmed until `SITE_KIT_SINCE_PAGES` names pages, and a site whose pages must say which release carries what they describe arms it.
+- `check-docs-highlight-coverage` — anywhere. It is inert until `SITE_KIT_HIGHLIGHT_TOKENS` names a snapshot, and a site whose layout restyles code highlighting arms it.
+- `check-docs-since` — anywhere. It is inert until `SITE_KIT_SINCE_PAGES` names pages, and a site whose pages must say which release carries what they describe arms it.
 
 Config is a **knob file**: write a `site-config.knobs` in the gates dir, or point `SITE_KIT_KNOB_FILE` elsewhere, setting any knob §Knob defaults lists. Defaults fill what the file leaves unset. gate-sdk/SPEC.md §The knob file owns the grammar, the `.local` overlay, the environment-over-file precedence for a scalar, and the refusals: a set `SITE_KIT_KNOB_FILE` that does not exist, a left-behind `site-config.sh`, and a non-empty file named by the retired `SITE_KIT_CONFIG_FILE`. A knob holding paths out of a gate is exemption-class, judged under `GATE_SDK_EXEMPTION_WIDTH` and bindable with `task:<slug>` or `permanent:<reason>` (gate-sdk/SPEC.md §The exemption-width policy).
 

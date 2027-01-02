@@ -258,7 +258,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // here, at the declared early-out, rather than letting an empty stage slip past two live
     // assertions
     if iter.is_empty() || !Path::new(&state).is_file() || stage.is_empty() {
-        println!("EVIDENCE-MANIFEST: clean (grammar holds in {}; no lifecycle state — close-entry/stamp-coupling disarmed)", manifest);
+        println!("EVIDENCE-MANIFEST: clean (grammar holds in {}; no lifecycle state — close-entry/stamp-coupling inert)", manifest);
         return Ok(0);
     }
 

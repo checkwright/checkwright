@@ -22,20 +22,6 @@
 
 ## Technical Debt
 
-### inert-and-disarmed-counts
-
-Two reports count checks that assert nothing, under two words and with two figures: on one starter install `--run` says `inert: 6` and `doctor` says `disarmed 3 of 12`, on a full one 31 and 21. `doctor` counts an unset setting and never an empty set of files, and a reader of both is told neither. `--list` prints every check the binary carries, 198 lines, where a reader expects the registered ones.
-
-**Deliverable:** debt, one unit (shape ruled, lead decision, 2027-01-02):
-
-- One word, `inert`, in both reports, the settings templates and the docs.
-- `doctor` keeps naming the setting each such check waits for. Its count line says what it counts, the checks waiting for a setting, and that `--run` also counts those with no file to read. The figures stay two: an equal one needs `doctor` to run the battery, which installer/SPEC.md §doctor refuses.
-- `--list` keeps its output. Its two columns are the roster the release job and the census tests read, and it answers outside any project. Its help line says it lists what the binary carries and names where the registered ones are.
-
-**Done when:** no user-facing output says `disarmed`, and on a starter install `doctor`'s line accounts for the gap to `--run`'s figure.
-
-**Cost while deferred:** a user cannot tell how many of the installed checks do anything. A quarter of a build session, inferred. Filed 2027-01-01 at scope, widened by `--list` at scope 2027-01-02 (lead decision). Owner lookup: `disarmed`, `inert`, `--list` in this file, none other; owners gate-sdk/SPEC.md §Output contract and installer/SPEC.md §doctor.
-
 ## Deferred
 
 ### spare-budget-advice
@@ -1216,3 +1202,4 @@ A project directory with no repository of its own, inside an enclosing repositor
 - first-commit-not-blocked
 - no-reason-for-unregistered
 - init-derived-parity-declare
+- inert-and-disarmed-counts

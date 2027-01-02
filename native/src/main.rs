@@ -264,7 +264,7 @@ fn harness_roster() -> String {
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — each pointer names an arm the roster also lists
 const POINTERS: &[(&str, &str)] = &[
-    ("gate subcommands", "--list"),
+    ("every gate this binary carries; the registered ones are the lines of your gates.list", "--list"),
     ("knobs, each with its default", "--emit knob-roster"),
     ("every shipped feature, with its state in this tree", "--emit feature-roster"),
 ];

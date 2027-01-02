@@ -19,7 +19,7 @@ The companion package puts Checkwright's gates over a repository whose specs ano
 
 A recipe is a directory in installer/SPEC.md §Payload recipes' format, and that section owns how `init` applies one. Each file opens with a `#` comment citing this file.
 
-**Each line answers a red, answers a red of a house rule the adopter registers, or arms a gate that registers disarmed.** Install any tier on a fresh tree of the toolkit at its pin. It reds a gate on one of the toolkit's own idioms until the line is there. For a house rule, it would red once the adopter registers that rule with `--with-gate`. Or a gate asserts nothing on that tree until the line points it there. The companion arm of the consumer smoke holds that both ways: a line it shows unnecessary is deleted, and one it shows missing is added, each with its idiom recorded below.
+**Each line answers a red, answers a red of a house rule the adopter registers, or arms a gate that registers inert.** Install any tier on a fresh tree of the toolkit at its pin. It reds a gate on one of the toolkit's own idioms until the line is there. For a house rule, it would red once the adopter registers that rule with `--with-gate`. Or a gate asserts nothing on that tree until the line points it there. The companion arm of the consumer smoke holds that both ways: a line it shows unnecessary is deleted, and one it shows missing is added, each with its idiom recorded below.
 
 ### Applying a recipe
 

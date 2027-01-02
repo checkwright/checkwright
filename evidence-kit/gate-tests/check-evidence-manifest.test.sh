@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Behavioral test of check-evidence-manifest — the lifecycle-coupled
 # assertions the one good/bad pair (grammar) cannot hold: (C) a validate stamp
-# demands ≥1 evidence line, disarmed while the cursor is still at validate and
+# demands ≥1 evidence line, inert while the cursor is still at validate and
 # re-armed past it; (A) a close-entry cursor demands the full green block over
 # every configured suite, imported lines included; both no-cursor disarms; and
 # (B) per major: each v2 field and line kind, a line under the other major's
@@ -57,7 +57,7 @@ case_run "C-recorded-nothing" \
     'h\n---\nit scope s1 2026-07-01\nit validate s2 2026-07-05\nit close s3 2026-07-06\n' '' \
     1 "recorded nothing"
 
-# B — same validate stamp, but the cursor still AT validate: C is disarmed (the
+# B — same validate stamp, but the cursor still AT validate: C is inert (the
 #     entry stamp legitimately precedes the suites), so a bare manifest is CLEAN.
 case_run "C-disarmed-at-validate" \
     '' '## Iteration: it' \
@@ -95,7 +95,7 @@ case_run "A-imported-line" \
     0 "clean"
 
 # B — the grammar of each major. A v2 header reds an unknown third field and each
-# malformed appended field; the stage cursor is disarmed so only (B) speaks.
+# malformed appended field; the stage cursor is inert so only (B) speaks.
 V1LINE="it unit sha256=$HASH pass=1 fail=0 ignore=0 verdict=clean 2026-07-06"
 case_run "B-unknown-kind" "it unit mutant=x pass=1 fail=0 ignore=0 verdict=clean 2026-07-06$TAIL\n" \
     '## Iteration: it' 'h\n---\n' '' 1 "unknown line kind"
@@ -157,7 +157,7 @@ MAJOR=v2
 case_run "no-cursor-window" \
     '' '## Iteration: it' \
     'h\n---\n' 'unit extra' \
-    0 "close-entry/stamp-coupling disarmed"
+    0 "close-entry/stamp-coupling inert"
 
 # G — no lifecycle state file at all: the second no-cursor shape, same early-out.
 _no_state() {
@@ -166,7 +166,7 @@ _no_state() {
     printf '## Iteration: it\n' >"$d/queue.md"
     gate_run check-evidence-manifest "$CHECKS" "$d/man.txt" "$d/queue.md" "$d/absent-state.txt" 2>&1
 }
-if ! out="$(_no_state)" || ! grep -qF "close-entry/stamp-coupling disarmed" <<<"$out"; then
+if ! out="$(_no_state)" || ! grep -qF "close-entry/stamp-coupling inert" <<<"$out"; then
     echo "  FAIL: no-lifecycle disarm not reported clean: $out"; fails=$((fails + 1))
 fi
 

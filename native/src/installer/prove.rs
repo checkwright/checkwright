@@ -622,7 +622,7 @@ fn report(root: &Path, clone: &Path, manifest: &lock::Manifest, door: &str, pers
 
     out.push_str("inactive\n");
     if let Some(t) = &list_text {
-        doctor::tree_disarmed_block(&mut out, clone, t);
+        doctor::tree_inert_block(&mut out, clone, t);
     }
     if !opted {
         let _ = writeln!(out, "  {:<12} not opted in — no hook runs the battery at commit until {} --install-hooks", "hooks", door);
