@@ -75,18 +75,6 @@ Two reports count checks that assert nothing, under two words and with two figur
 
 **Cost while deferred:** a user cannot tell how many of the installed checks do anything. A quarter of a build session, inferred. Filed 2027-01-01 at scope, widened by `--list` at scope 2027-01-02 (lead decision). Owner lookup: `disarmed`, `inert`, `--list` in this file, none other; owners gate-sdk/SPEC.md §Output contract and installer/SPEC.md §doctor.
 
-### brace-after-keyword-read
-
-The shell reader refuses valid bash where a closing brace follows a reserved word with no separator. `f() { if true; then echo a; fi }` gives `[LINT-PARSE] unparseable span` and exit 3, and so do `done }`, `]] }` and `)) }`. `esac }`, `{ { …; } }` and `( … ) }` pass. Every profile registers `check-pipe-membership`, so a starter install over a project carrying the widely copied wait-for-it script is red before any edit, 1 of 16 public repositories sampled at scope.
-
-**Deliverable:** debt: in native/src/shell_lines.rs, the word that closes a compound command leaves the reader where a reserved word may follow, as the closing brace already does. No SPEC change: gate-sdk/SPEC.md §The shell reader calls such a refusal a reader defect.
-
-**Red first:** each form above, in the good fixture. `f() { echo fi }`, which bash refuses, stays refused, and so does a brace never closed.
-
-**Done when:** those hold, every gate over the reader keeps its verdicts on this tree, and a starter install over a project with that script passes its first battery.
-
-**Cost while deferred:** a first battery that is red over correct code, with no way out but excluding the file. A quarter of a build session, inferred. Filed 2027-01-02 from its inbox bullet, taken in this iteration (lead decision, 2027-01-02). Owner lookup: `LINT-PARSE`, `shell reader`, `shell_lines` in this file, none for these forms; owner gate-sdk/SPEC.md §The shell reader.
-
 ### links-github-resolves
 
 `check-md-refs` reds four kinds of `#anchor` GitHub resolves: one to an underlined heading, one to a heading whose text is a link, one to the second of two equal headings (`#usage-1`), and one to an HTML `name=` or `id=` anchor. The prose and full profiles register it. It was red on 6 of 16 untouched public repositories at scope, in at least 5 of them for one of these forms.
@@ -1278,3 +1266,4 @@ A project directory with no repository of its own, inside an enclosing repositor
 - starter-judges-your-project
 - vendored-files-not-judged
 - guard-rare-work-to-lose
+- brace-after-keyword-read

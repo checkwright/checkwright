@@ -265,6 +265,10 @@ enum Case {
 // in command position
 const KEEP: &[&str] = &["if", "then", "else", "elif", "do", "while", "until", "!", "time"];
 
+// spec: gate-sdk/SPEC.md §The shell reader — the words that close a compound command, after which a
+// reserved word may follow with no separator, as after `]]`, an arithmetic command and a brace
+const CLOSE: &[&str] = &["fi", "done", "esac"];
+
 struct WordB {
     start: usize,
     line: usize,
@@ -522,11 +526,13 @@ impl Reader<'_> {
                 first: 0,
             });
             word.redir = true;
+            f.cmd_pos = false;
             self.out.commands[c].words.push(word);
             return;
         }
         if f.redir_next {
             f.redir_next = false;
+            f.cmd_pos = false;
             word.redir = true;
             self.out.commands[c].words.push(word);
             return;
@@ -534,6 +540,7 @@ impl Reader<'_> {
         if f.test {
             if plain && word.value == "]]" {
                 f.test = false;
+                f.cmd_pos = true;
             }
             self.out.commands[c].words.push(word);
             return;
@@ -550,7 +557,8 @@ impl Reader<'_> {
             }
         }
         let is_in = plain && word.value == "in" && f.cases.last() == Some(&Case::Head);
-        let keep = at_cmd && KEEP.contains(&word.value.as_str());
+        let value = word.value.as_str();
+        let keep = at_cmd && (KEEP.contains(&value) || CLOSE.contains(&value) || word.raw.starts_with("(("));
         let words = &mut self.out.commands[c].words;
         words.push(word);
         let function_name = words.len() == 2 && words[0].value == "function" && !words[0].quoted;
@@ -1676,8 +1684,31 @@ mod tests {
             ("a )\n", 1),
             ("x=$(b\n", 1),
             ("{ a; ) \n", 1),
+            ("f() { echo fi }\n", 1),
+            ("f() { if a; then b; fi >c }\n", 1),
+            ("f() { if a; then b; fi\n", 1),
+            ("f() { [[ a ]] b }\n", 1),
         ] {
             assert_eq!(read(text, &opts).err(), Some(ParseError { line }), "{:?}", text);
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §The shell reader — a reserved word may follow the word that closes a
+    // compound command, and what comes after is read in the frame the brace returns to
+    #[test]
+    fn a_closing_word_leaves_the_reader_where_a_reserved_word_may_follow() {
+        for body in [
+            "if a; then b | head; fi",
+            "while a; do b | head; done",
+            "case a in a) b | head; esac",
+            "case a in a) b | head ;; esac",
+            "b | head; [[ a ]]",
+            "b | head; ((1))",
+            "if [[ a ]] then while ((1)) do b | head; done fi",
+        ] {
+            let s = script(&format!("f() {{ {body} }}\nc | head\n"));
+            let at: Vec<usize> = s.pipelines.iter().map(|p| p.line).collect();
+            assert_eq!(at, [1, 2], "{body}");
         }
     }
 
