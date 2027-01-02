@@ -11,7 +11,7 @@ cat >> scripts/gates.list <<'EOF'
 check-evidence-baseline
 check-evidence-manifest
 check-test-control
-# spec: gate-sdk/SPEC.md §check-gate-substrate-parity — assertion I's own declaration grammar,
+# spec: gate-sdk/SPEC.md §check-gate-substrate-parity — assertion J's declaration grammar,
 # a sibling of the `# smoke-unregistered:` line below on a second roster (§The install disposition)
 # unregistered: check-battery-roster — its subject is the configured runner doc's battery-roster block vs EVIDENCE_KIT_SUITES; the scratch consumer vendors no root README carrying that block
 # unregistered: check-producer-liveness — this consumer's own gates suite is the battery --run-validate itself invokes, so a registered liveness gate would red every validate run against its own lock

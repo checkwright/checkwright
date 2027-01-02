@@ -3,3 +3,6 @@ check-held
 check-psgood
 check-stage-entry
 check-withheld
+# An older registry's declarations are comments: one of a registered member, one with no reason.
+# unregistered: check-alpha — registered above
+# unregistered: check-noreason

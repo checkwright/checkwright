@@ -138,7 +138,6 @@ pub mod scratch_run;
 pub mod session_id;
 pub mod trajectory;
 pub mod typed_turns;
-pub mod unregistered_report;
 pub mod update_notice;
 pub mod upgrade_smoke;
 pub mod usage_trend;
@@ -1263,13 +1262,6 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--run-config-variant",
         Arm::Run(run_config_variant::run),
         run_config_variant::KNOBS,
-    ),
-    // spec: gate-sdk/SPEC.md §unregistered-report — an `Arm::Run` because its 1, a measured reason
-    // that moved, is a verdict; on the battery's roster because each member it runs is a battery run
-    (
-        "--unregistered-report",
-        Arm::Run(unregistered_report::run),
-        crate::runner::KNOBS,
     ),
     // spec: queue-kit/SPEC.md §The lesson-sink arm — an `Arm::Run` and not an `--emit-` member:
     // its contract is the sink's exit status, which an emitting arm cannot carry. Its caller is a

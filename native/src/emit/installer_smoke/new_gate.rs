@@ -1,24 +1,18 @@
 // spec: installer/SPEC.md §The consumer smoke — the new-gate arm: a member a re-run vendors onto an
-// absent path is measured, declared where the kept registry registers a reader of the declaration
-// and reported either way
+// absent path is measured and reported, and the kept registry is left as it was and still passes
 use super::consumer::{commits, consumer, failed, is_file, out, GATES_DIR};
 use super::profiles::commit_all;
 use super::{fail, say, Outcome, Run, Step};
-use crate::emit::unregistered_report::{is_record, stated_result};
-use crate::registry::{unregistered_declarations, UNREGISTERED_READERS};
+use crate::installer::payload_recipe::is_record;
 use crate::walk;
 use std::path::Path;
 
-// spec: installer/SPEC.md §The consumer smoke — both cases, the reader registered and not
-pub(super) fn new_gate(state: &mut Run) -> Step {
-    case(state, true)?;
-    case(state, false)
-}
+// spec: gate-sdk/SPEC.md §check-gate-substrate-parity — the gate that joins the registry to the binary's roster
+const PARITY: &str = "check-gate-substrate-parity";
 
-fn case(state: &mut Run, reader: bool) -> Step {
-    let label = if reader { "new-gate-declared" } else { "new-gate-reported" };
+pub(super) fn new_gate(state: &mut Run) -> Step {
     let min = state.profile_min.clone();
-    let c = consumer(state, label)?;
+    let c = consumer(state, "new-gate")?;
     let m = state.verb(&c, &["init", "--profile", &min])?;
     if !m.succeeded() {
         return Err(failed(&m, format!("new-gate arm: init --profile {} failed", min)));
@@ -27,17 +21,11 @@ fn case(state: &mut Run, reader: bool) -> Step {
     let registry = std::fs::read_to_string(&list).map_err(|e| fail(format!("new-gate arm: cannot read {}: {}", list, e)))?;
     let registered: Vec<String> = crate::registry::members(&registry).iter().map(|l| l.trim().to_string()).collect();
     let mut members = vendored_members(&c, state)?;
-    members.retain(|(_, g)| !registered.contains(g) && !UNREGISTERED_READERS.contains(&g.as_str()));
+    members.retain(|(_, g)| !registered.contains(g) && g != PARITY);
     let Some((path, gate)) = members.first().cloned() else {
         return Err(fail(format!("new-gate arm: the {} install vendors no member its registry leaves out", min)));
     };
-    let mut edited = registry.clone();
-    if reader {
-        edited.push_str(&format!("{}\n", UNREGISTERED_READERS[0]));
-    }
-    for (_, g) in members.iter().skip(1) {
-        edited.push_str(&format!("# unregistered: {} — left out by the arm\n", g));
-    }
+    let edited = format!("{}{}\n# unregistered: {}\n", registry, PARITY, PARITY);
     std::fs::write(&list, &edited).map_err(|e| fail(format!("new-gate arm: cannot edit {}: {}", list, e)))?;
     std::fs::remove_file(&path).map_err(|e| fail(format!("new-gate arm: cannot delete {}: {}", path, e)))?;
     commit_all(&c, "chore: keep an edited registry", "new-gate arm: committing the edited registry failed")?;
@@ -46,11 +34,7 @@ fn case(state: &mut Run, reader: bool) -> Step {
     let m = state.verb(&c, &["update"])?;
     let said = out(&m);
     let after = std::fs::read_to_string(&list).unwrap_or_default();
-    let heading = if reader {
-        format!("new gate(s) declared unregistered in {}/gates.list, measured on this tree:", GATES_DIR)
-    } else {
-        format!("new gate(s) {}/gates.list does not register, measured on this tree:", GATES_DIR)
-    };
+    let heading = format!("new gate(s) {}/gates.list does not register, measured on this tree:", GATES_DIR);
     let row = format!("  {} — ", gate);
     let listed = said
         .lines()
@@ -67,31 +51,14 @@ fn case(state: &mut Run, reader: bool) -> Step {
     if !is_record(&result) {
         return Err(failed(&m, format!("new-gate arm: update listed {} as '{}', which is no measured result", gate, result)));
     }
-    let reason = unregistered_declarations(&after).into_iter().find(|(g, _)| *g == gate).map(|(_, r)| r);
-    match reason.as_deref().and_then(stated_result) {
-        None if reader => {
-            return Err(failed(&m, format!("new-gate arm: the registry registering its reader carries no measured line for {}", gate)));
-        }
-        Some(r) if reader && !is_record(r) => {
-            return Err(failed(&m, format!("new-gate arm: the registry declares {} with '{}', which is no measured result", gate, r)));
-        }
-        _ => {}
+    if after != edited {
+        return Err(failed(&m, format!("new-gate arm: update wrote into the kept registry, adding {}", gate)));
     }
-    if !reader && after != edited {
-        return Err(failed(&m, format!("new-gate arm: update wrote into a registry registering no reader, adding {}", gate)));
+    let m = state.front_end(&c, &["--run", "--only", PARITY])?;
+    if !m.succeeded() {
+        return Err(failed(&m, format!("new-gate arm: {} refuses a registry that leaves {} out", PARITY, gate)));
     }
-    if reader {
-        let m = state.front_end(&c, &["--unregistered-report"])?;
-        let held = format!("holds {} — ", gate);
-        if !m.succeeded() || !out(&m).lines().any(|l| l.starts_with(&held)) {
-            return Err(failed(&m, format!("new-gate arm: --unregistered-report does not read the reason just written for {} as holding", gate)));
-        }
-    }
-    say(&format!(
-        "new gate: {} re-added and measured, {}",
-        gate,
-        if reader { "declared in the registry registering its reader, and read back as holding" } else { "reported and the registry left unchanged" }
-    ));
+    say(&format!("new gate: {} re-added, measured and reported, the registry unchanged and {} clean over it", gate, PARITY));
     Ok(())
 }
 

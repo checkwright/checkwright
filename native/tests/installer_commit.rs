@@ -1202,21 +1202,22 @@ fn a_directory_at_a_path_init_writes_refuses_before_the_first_write() {
     }
 }
 
-// spec: installer/SPEC.md §init — a registry of yours that an update declares new members in, the same
+// spec: installer/SPEC.md §Payload recipes — a new member is named, and a registry of yours is left as it was
 #[test]
-fn an_ignored_registry_of_yours_stays_out_of_the_index() {
+fn a_new_check_is_named_and_a_registry_of_yours_is_left_as_it_was() {
     const LIST: &str = "scripts/gates.list";
+    const MINE: &str = "# mine alone\ncheck-gate-substrate-parity\n# unregistered: check-gate-substrate-parity\n";
     let s = scratch("private-registry");
     kit_file(&s, "checks/check-fresh.gate", "# gate: check-fresh\n");
     ignoring(&s, &format!("{}\n", LIST));
     std::fs::create_dir_all(s.repo.join("scripts")).expect("the gates directory");
-    std::fs::write(s.repo.join(LIST), "# mine alone\ncheck-gate-substrate-parity\n").expect("your registry");
+    std::fs::write(s.repo.join(LIST), MINE).expect("your registry");
     let (code, out, err) = verb(&s, &s.bin, &["--init"]);
     assert_eq!(code, Some(0), "{}{}", out, err);
-    let text = std::fs::read_to_string(s.repo.join(LIST)).expect("your registry");
-    assert!(text.starts_with("# mine alone\n") && text.contains("# unregistered: check-fresh"), "{}", text);
+    assert_eq!(std::fs::read_to_string(s.repo.join(LIST)).expect("your registry"), MINE);
+    assert!(out.contains("new gate(s) scripts/gates.list does not register, measured on this tree:\n"), "{}", out);
+    assert!(out.contains("\n  check-fresh — "), "{}", out);
     assert_eq!(git(&s, &["ls-files", LIST]), "", "the registry was staged");
-    assert_eq!(out.matches("note: scripts/gates.list is ignored by your project").count(), 1, "{}", out);
 }
 
 // spec: installer/SPEC.md §doctor — the other directory's files mention ours in a form that holds no

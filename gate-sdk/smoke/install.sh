@@ -6,9 +6,8 @@ set -euo pipefail
 : "${SMOKE_KIT_ROOT:?run via --run-consumer-smoke on the gate binary}"
 SDK="$SMOKE_KIT_ROOT"   # gate-sdk installs itself; its tools live here
 
-# spec: gate-sdk/SPEC.md §check-gate-substrate-parity — assertion I's kit-vendored scope is a raw
-# directory scan, and this harness copies every kit's tree into SCRATCH before any install.sh
-# registers a gate; exporting narrows every command below to the process's one installed kit.
+# spec: gate-sdk/SPEC.md §Consumer smoke — the harness copies every kit's tree into SCRATCH before
+# any install.sh registers a gate, so each command below is scoped to the one kit this leg installs.
 export GATE_SDK_KIT_DIRS="$SDK"
 
 mkdir -p scripts .workflow
@@ -63,7 +62,7 @@ check-action-gh-repo
 check-action-permissions
 check-action-job-ref
 check-gate-sdk-clauses
-# spec: gate-sdk/SPEC.md §check-gate-substrate-parity — assertion I's own declaration
+# spec: gate-sdk/SPEC.md §check-gate-substrate-parity — assertion J's declaration
 # grammar (a sibling of §The install disposition's `# smoke-unregistered:`, on a second
 # roster): gate-sdk-owned subcommands this leg's minimal registry deliberately omits,
 # each read by name and reason so the residue is on the surface the assertion reads.

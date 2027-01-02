@@ -206,26 +206,20 @@ run_case tree-no-repo "$G" 0 '0 file(s) read for header-declaration shape and 0 
 # Neither fixture case publishes, so the pair cannot reach J, for the reason E names for G's tree
 # half. The kit root is named for a real kit so the binary's owner column answers for it, its
 # descriptors are copied in, and the consumer's too where the sandbox publishes (a non-publishing
-# tree holding one is assertion B's red), so assertion B has nothing to say, and every
-# in-scope subcommand is declared unregistered so assertion I is quiet and nothing dispatches.
+# tree holding one is assertion B's red), so assertion B has nothing to say. The consumer registry
+# names none of the gates the sandbox vendors, and holds one old declaration no assertion reads.
 REGISTRY_HEREDOC="cat >> scripts/gates.list <<'EOF'
 # site-kit
 $(for g in "$REPO"/site-kit/checks/*.gate; do n="${g##*/}"; printf '%s\n' "${n%.gate}"; done)
 EOF
 "
 smoke_sandbox() {  # smoke_sandbox <label> <smoke-body> [publishing: 1|0]
-    local d g n
+    local d
     d="$(make_sandbox "$1")"
     mkdir -p "$d/site-kit/checks" "$d/site-kit/smoke" "$d/crate"
     cp "$REPO"/site-kit/checks/*.gate "$d/site-kit/checks/"
     if [[ "${3:-1}" == 1 ]]; then cp "$REPO"/scripts/*.gate "$d/scripts/"; fi
-    {
-        printf 'check-alpha\n'
-        for g in "$d"/site-kit/checks/*.gate "$d"/scripts/*.gate; do
-            n="${g##*/}"
-            printf '# unregistered: %s — sandbox\n' "${n%.gate}"
-        done
-    } > "$d/scripts/gates.list"
+    printf 'check-alpha\n# unregistered: check-alpha\n' > "$d/scripts/gates.list"
     printf '#!/usr/bin/env bash\nset -euo pipefail\n%s' "$2" > "$d/site-kit/smoke/install.sh"
     printf 'fn main() {}\n' > "$d/crate/main.src"
     git -C "$d" init -q

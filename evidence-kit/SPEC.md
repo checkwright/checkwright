@@ -208,7 +208,7 @@ So an observed set carrying no baseline rows and no observed `fail` produces **n
 
 - A suite carrying a single scenario has a baseline that asserts about the suite as a whole and nothing finer: **adequate** where the suite's arms are not independently meaningful, and **empty** where they are.
 - Finer coverage is bought by **configuring a parser**, never by hand-authoring rows. The rows follow the parser's output, so they are recorded from a run rather than maintained against one, and under-coverage is a parser question, not a row-count one.
-- A gate `gates.list` declares `# unregistered:` (gate-sdk/SPEC.md §Layout and configuration) is not a scenario of the gates suite. Its row leaves in the deregistering commit, since a row left behind is an absent `pass` scenario and reads as a new failure (§bin/diff-baseline.sh).
+- A gate `gates.list` leaves out is not a scenario of the gates suite. Its row leaves in the deregistering commit, since a row left behind is an absent `pass` scenario and reads as a new failure (§bin/diff-baseline.sh).
 - Prose quoting a row copies that claim, bound through §The baseline-claims arm.
 
 **An `exit-code` suite baselined at `fail` asserts nothing at all.** The suite has one scenario, its whole verdict. Any non-zero matches the baselined `fail`, and a zero is an unpromoted recovery, which is not a red either, so every outcome reads clean. That is no coverage wearing a verdict. The remedy is the rule above: give the suite a parser, so its arms become scenarios a `pass` row can hold.

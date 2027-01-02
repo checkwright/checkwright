@@ -61,7 +61,4 @@ CANON_KIT_PAGE_LENGTH_MAX_WORDS = <number>
 
 The link check reads only `README.md`, `SPEC.md` and `CLAUDE.md` files. To cover others, list every pattern, those included, as `CANON_KIT_MANIFEST_FILES[] = <pattern>` lines.
 
-These checks read the kits' own files alone, so over an unedited, pinned package their result never changes: `check-assertion-strength`, `check-front-end-fail-open`, `check-install-disposition`, `check-knob-default-coupling`, `check-readme-roster`, `check-template-registry-parity` and `check-test-hermetic`. Keep them if your repository commits the kits, you edit one, or `GATE_SDK_KIT_DIRS` names a kit of your own. Otherwise drop each in one of two ways:
-
-- delete its line from `scripts/gates.list`;
-- where that list registers `check-gate-substrate-parity`, which refuses an unexplained absence, replace the line with `# unregistered: <check> — <reason>`.
+These checks read the kits' own files alone, so over an unedited, pinned package their result never changes: `check-assertion-strength`, `check-front-end-fail-open`, `check-install-disposition`, `check-knob-default-coupling`, `check-readme-roster`, `check-template-registry-parity` and `check-test-hermetic`. Keep them if your repository commits the kits, you edit one, or `GATE_SDK_KIT_DIRS` names a kit of your own. Otherwise drop each by deleting its line from `scripts/gates.list`.

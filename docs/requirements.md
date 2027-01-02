@@ -76,7 +76,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 
 | Profile | Kits | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- | --- |
-| `starter` | 1 | 1,000 | 930 | 950 kB |
+| `starter` | 1 | 1,000 | 930 | 940 kB |
 | `workflow` | 3 | 1,300 | 1,200 | 1.6 MB |
 | `delegation` | 8 | 1,700 | 1,500 | 2.3 MB |
 | `prose` | 2 | 1,600 | 1,400 | 1.3 MB |
@@ -90,7 +90,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | doctrine-kit | 24 | 20 | 120 kB |
 | drift-kit | 17 | 8 | 48 kB |
 | evidence-kit | 72 | 65 | 140 kB |
-| gate-sdk | 1,000 | 930 | 950 kB |
+| gate-sdk | 1,000 | 930 | 940 kB |
 | guard-kit | 43 | 35 | 200 kB |
 | lifecycle-kit | 240 | 200 | 540 kB |
 | queue-kit | 86 | 72 | 110 kB |

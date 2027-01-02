@@ -26,7 +26,7 @@ curl -fsSL https://checkwright.dev/install.sh | CHECKWRIGHT_VERSION=<version> sh
 
 Then run the commands it prints. The checks that turn red are your worklist, and the release note says why each one moved.
 
-If you keep your own `gates.list`, `update` lists each check the release adds with its result on your tree, so you can register the ones you want. If that list registers `check-gate-substrate-parity`, `update` also writes each new one there as `# unregistered:`.
+If you keep your own `gates.list`, `update` lists each check the release adds with its result on your tree, so you can register the ones you want.
 
 If a kit now ships a `.knobs` file in place of a `*-config.sh`, move your settings into it and delete the old file.
 

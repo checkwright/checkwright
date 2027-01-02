@@ -14,31 +14,13 @@
 
   **Push need (2027-01-02, scope):** one, the closing push, against the close binding's one to two.
 
-  **Supersession (2027-01-02, scope):** [init-derived-parity-declare](#init-derived-parity-declare) is mooted by `no-reason-for-unregistered`. [tree-terms-prune-retire](#tree-terms-prune-retire) is reshaped by `vendored-files-not-judged`. The two added units supersede nothing.
+  **Supersession (2027-01-02, scope):** `init-derived-parity-declare` is mooted by `no-reason-for-unregistered`. [tree-terms-prune-retire](#tree-terms-prune-retire) is reshaped by `vendored-files-not-judged`. The two added units supersede nothing.
 
 ---
 
 ## New Features
 
 ## Technical Debt
-
-### no-reason-for-unregistered
-
-A tree that registers `check-gate-substrate-parity` owes one written reason for every shipped check it leaves out, and each new check in an upgrade adds another. A check left out is a choice, and a choice needs no sentence.
-
-**Deliverable:** debt, one unit, a removal:
-
-- Assertion I's three findings over the consumer's registry go: registered nowhere, a declaration missing a field, a stale declaration. Its reverse arm stays, a registered name no subcommand answers. Assertion J stays whole. Both read `registration_parity`, native/src/gates/gate_substrate_parity.rs, so the function narrows and is not deleted. J still reads `unregistered_declarations` over the kits' smoke scripts.
-- `--unregistered-report` goes, with its module, dispatch row, test and help lines.
-- `init` and an upgrade print the checks that are new and write no declaration for them. `UNREGISTERED_READERS`, native/src/registry.rs, goes with its last reader.
-- The declarations in scripts/gates.list go. `# omitted:` keeps its meaning.
-- Every page and template that names the arm or asks for a reason changes in the same commit, lifecycle-kit/templates/upgrade.md and the retirement audit template among them. The survey record holds the reader list.
-
-**Red first:** the bad fixture's undeclared member moves to good; an upgrade that adds a check leaves gates.list as it was and prints the name; an old `# unregistered:` line still passes.
-
-**Done when:** those pass, `grep -c '^# unregistered:' scripts/gates.list` is 0, `--help` names no `--unregistered-report`, and J's own cases are unchanged.
-
-**Cost while deferred:** a sentence per unused check, and one more per upgrade. Half a build session, inferred. Filed 2027-01-02 at scope (lead decision). Lands with the removal of [init-derived-parity-declare](#init-derived-parity-declare), which it moots. Owner lookup: `unregistered` in this file, that entry and [unregistered-gate-fixture-coverage](#unregistered-gate-fixture-coverage), which is independent; owner gate-sdk/SPEC.md §check-gate-substrate-parity.
 
 ### inert-and-disarmed-counts
 
@@ -1156,10 +1138,6 @@ The validate runner bounds the mutation spawn but no suite spawn, so a hung suit
 
 The declared bash floor stays at 4.3 with no shipped construct forcing it; re-derive it under a bash 4.0 run and lower it across installer/SPEC.md §Requirements and its mirrors if the battery passes.
 
-### init-derived-parity-declare
-
-A registry init derives with check-gate-substrate-parity through --with-gate reds assertion I on the in-scope members it leaves out, since init writes no # unregistered: line for them.
-
 ### degraded-cell-cause-gate
 
 No gate holds a bare n/a cell, one naming no cause, in a native arm's output, which DOCTRINE.md's A tool obtains what it can requires; the fix migrates the pinned cells and adds a source scan.
@@ -1236,3 +1214,5 @@ A project directory with no repository of its own, inside an enclosing repositor
 - brace-after-keyword-read
 - links-github-resolves
 - first-commit-not-blocked
+- no-reason-for-unregistered
+- init-derived-parity-declare

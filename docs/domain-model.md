@@ -64,7 +64,7 @@ A state here is what a file on disk says, since the kits keep no database: each 
 
 |Aggregate|States|Events|gate-sdk|
 |---|---|---|---|
-|Gate: its module or script, descriptor and fixture pair|registered, or declared unregistered with a reason|written, ported, registered, deregistered|[§The gate model](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-gate-model), [§Porting a gate to the binary substrate](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#porting-a-gate-to-the-binary-substrate), gate-sdk §Layout and configuration|
+|Gate: its module or script, descriptor and fixture pair|registered, or left out|written, ported, registered, deregistered|[§The gate model](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-gate-model), [§Porting a gate to the binary substrate](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#porting-a-gate-to-the-binary-substrate), gate-sdk §Layout and configuration|
 |Gate run|each exit the output contract names|finding printed, verdict given|gate-sdk §Output contract|
 |Knob file, with its overlay|default, tracked, overlaid|knob bound|[§The knob file](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-knob-file)|
 |Workflow file|projection or capture|captured, drained|[§The workflow directory](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-workflow-directory)|

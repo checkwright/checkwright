@@ -39,7 +39,7 @@ check-finding-classes
 check-scratch-citation
 check-stamp-subject
 check-dispatch-entry
-# spec: gate-sdk/SPEC.md §check-gate-substrate-parity — assertion I's own declaration grammar
+# spec: gate-sdk/SPEC.md §check-gate-substrate-parity — assertion J's declaration grammar
 # (§The install disposition's `# smoke-unregistered:` sibling on a second roster). These four
 # read LIFECYCLE_KIT_SKILLS_DIR (default .claude/commands); this script vendors no skill files
 # there, so each finds nothing rather than exercising real coverage.

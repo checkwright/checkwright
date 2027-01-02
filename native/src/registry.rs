@@ -53,13 +53,8 @@ pub fn omissions(text: &str) -> Vec<(usize, &str, &str)> {
         .collect()
 }
 
-// spec: gate-sdk/SPEC.md §Layout and configuration — the members that read the declaration form
-// below in a consumer's registry, held beside its parser so no gate name enters the installer
-pub const UNREGISTERED_READERS: &[&str] = &["check-gate-substrate-parity"];
-
-// spec: gate-sdk/SPEC.md §Layout and configuration — the registration file's one declaration form,
-// `# unregistered: <name> — <reason>`: §Consumer smoke's grammar on a second roster, both fields
-// read, and invisible to `members` above because every reader of that one drops comment lines.
+// spec: gate-sdk/SPEC.md §check-gate-substrate-parity — assertion J's declaration form,
+// `# unregistered: <name> — <reason>`, both fields read, and a comment to every other reader
 pub fn unregistered_declarations(text: &str) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
     for (_, l) in rows(text) {

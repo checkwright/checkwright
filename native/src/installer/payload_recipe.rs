@@ -2,7 +2,7 @@
 // named recipe's seam lines and the gates it drops, read as data, so no gate or toolkit name enters
 // the crate.
 use super::{profile, recipe, refuse, Refusal};
-use crate::exit;
+use crate::{exit, proc, programs, sarif};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -318,26 +318,45 @@ pub fn stale_kit_dirs(kept: &str, file: &str, packaged: &[String], kits: &[Strin
         .collect()
 }
 
-// spec: installer/SPEC.md §Payload recipes — the new members' report: a heading keyed on whether the
-// kept registry carries their declarations, a line per member with its result, and the remedy
-pub fn new_members_report(file: &str, declared: bool, measured: &[(String, String)]) -> String {
+// spec: installer/SPEC.md §Payload recipes — the new members' report: a heading, a line per member
+// with its result, and the remedy
+pub fn new_members_report(file: &str, measured: &[(String, String)]) -> String {
     if measured.is_empty() {
         return String::new();
     }
-    let (head, help) = if declared {
-        (
-            format!("new gate(s) declared unregistered in {}", file),
-            "register a gate by naming it on its own line in place of its declaration, or keep it out with your own reason in place of the measured one",
-        )
-    } else {
-        (format!("new gate(s) {} does not register", file), "register a gate by naming it on its own line, or leave it out")
-    };
-    let mut out = format!("\n{} {}, measured on this tree:\n", measured.len(), head);
+    let mut out = format!("\n{} new gate(s) {} does not register, measured on this tree:\n", measured.len(), file);
     for (g, result) in measured {
         out.push_str(&format!("  {} — {}\n", g, result));
     }
-    out.push_str(&format!("  help: {}.\n", help));
+    out.push_str("  help: register a gate by naming it on its own line, or leave it out.\n");
     out
+}
+
+// spec: installer/SPEC.md §Payload recipes — one member run alone through the sole-name door by the
+// binary named, with no terminal: its record, else why it has none; the SARIF locator is blanked, so
+// a measurement never overwrites a battery's log
+pub fn measure(root: &Path, binary: &Path, gate: &str) -> String {
+    let bin = programs::CHECKWRIGHT_GATES.at(binary.to_string_lossy().into_owned());
+    let env = [(sarif::KNOB.to_string(), String::new())];
+    match proc::run_with_env_in(&bin, &["--run", "--json", "--only", gate], &env, Some(root)) {
+        Err(_) => "not measured: the gate binary did not start".to_string(),
+        Ok(out) => {
+            member_result(out.streams().0, gate).unwrap_or_else(|| format!("not measured: exit {}", out.reported_code()))
+        }
+    }
+}
+
+// spec: installer/SPEC.md §Payload recipes — the member's record in the run's JSON document
+fn member_result(json: &[u8], gate: &str) -> Option<String> {
+    let doc: serde_json::Value = serde_json::from_slice(json).ok()?;
+    let member = doc.get("members")?.as_array()?.iter().find(|m| m.get("name").and_then(|n| n.as_str()) == Some(gate))?;
+    Some(format!("{}, exit {}", member.get("kind")?.as_str()?, member.get("exit")?.as_i64()?))
+}
+
+// spec: installer/SPEC.md §Payload recipes — a member's record is `<kind>, exit <n>`
+pub fn is_record(result: &str) -> bool {
+    let Some((kind, code)) = result.split_once(", exit ") else { return false };
+    !kind.is_empty() && kind.bytes().all(|b| b.is_ascii_alphabetic()) && !code.is_empty() && code.bytes().all(|b| b.is_ascii_digit())
 }
 
 fn kept_report(file: &str, lines: &[String], gates: &[String], retired: &[(String, String)], unlisted: &[Unlisted]) -> String {
@@ -410,6 +429,24 @@ mod tests {
         let p = dir.join(rel);
         std::fs::create_dir_all(p.parent().expect("no parent")).expect("cannot make the dir");
         std::fs::write(p, body).expect("cannot write the scratch file");
+    }
+
+    #[test]
+    fn a_member_record_is_read_from_the_run_document() {
+        let doc = br#"{"members":[{"exit":1,"kind":"fail","name":"check-added"}]}"#;
+        assert_eq!(member_result(doc, "check-added").as_deref(), Some("fail, exit 1"));
+        assert_eq!(member_result(doc, "check-other"), None);
+        assert_eq!(member_result(br#"{"error":"refused"}"#, "check-added"), None);
+    }
+
+    #[test]
+    fn only_a_member_record_is_a_measured_result() {
+        assert!(is_record("pass, exit 0"));
+        assert!(is_record("notApplicable, exit 0"));
+        assert!(is_record("fail, exit 1"));
+        for other in ["not measured: exit 3", "", "measured fine", "fail, exit", ", exit 1", "fail, exit 1 and more"] {
+            assert!(!is_record(other), "{}", other);
+        }
     }
 
     // spec: installer/SPEC.md §Payload recipes — composition is template then recipe lines in
