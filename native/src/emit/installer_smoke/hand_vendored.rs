@@ -120,7 +120,10 @@ pub(super) fn hand_vendored(state: &mut Run) -> Step {
     write(&format!("{}/{}", c, gate_seam), &format!("{}GATE_SDK_NATIVE_BIN = {}\n", COMMENT, stale))?;
     commit_all(&c, "vendored by hand", "hand-vendored arm: committing the hand-vendored tree failed")?;
     let listed = read(&c, &patterns);
-    let list_left = |o: &str| read(&c, &patterns) == listed && !o.contains(patterns.as_str());
+    let list_left = |o: &str| {
+        let named = o.lines().filter(|l| !l.starts_with("to check your own work: ")).any(|l| l.contains(patterns.as_str()));
+        read(&c, &patterns) == listed && !named
+    };
     let held: Vec<(String, Vec<u8>)> = held.iter().map(|(rel, _)| (rel.clone(), read(&c, rel))).collect();
     let merged = format!("{} was not written by init, so init merges its own knobs into it and keeps every other line:", gate_seam);
 
