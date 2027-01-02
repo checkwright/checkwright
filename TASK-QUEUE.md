@@ -4,15 +4,17 @@
 
   **Set record**
 
-  **The set (lead decision, 2027-01-02):** five units, one aim: a new project's first hour is spent on its own faults, not the kit's. `no-reason-for-unregistered`, `vendored-files-not-judged`, `starter-judges-your-project`, `inert-and-disarmed-counts` and `guard-rare-work-to-lose`. Each claim was run again at scope on the current binary.
+  **The set (lead decision, 2027-01-02):** seven units, one aim: a new project's first hour is spent on its own faults, not the kit's. `no-reason-for-unregistered`, `vendored-files-not-judged`, `first-commit-not-blocked`, `inert-and-disarmed-counts`, `brace-after-keyword-read`, `links-github-resolves` and `guard-rare-work-to-lose`. Each claim was run again at scope on the current binary.
+
+  **Ruled after the probe (lead decision, 2027-01-02):** no content check joins the starter profile; the unit that was to add them now stops the kit blocking a first commit and names the flags that add them. One word, `inert`, for a check that asserts nothing, with two figures, each saying what it counts. The two false reds the probe found join as units of their own.
 
   **Hold (lead decision, 2027-01-02):** no code lands before the lead releases it, since a release may be cut first and must not carry half of this set. Scope, spec and align go ahead.
 
-  **Order (2027-01-02, scope):** `vendored-files-not-judged`, then `starter-judges-your-project`, which depends on it. `no-reason-for-unregistered` is not built beside the second, since both edit the installer's init module. `inert-and-disarmed-counts` goes last, since its figures move with the first two. `guard-rare-work-to-lose` shares no file and runs beside any of them. gate-sdk/SPEC.md is shared by the first four, so those edits are serial.
+  **Order (2027-01-02, scope):** one serial line, `vendored-files-not-judged`, `first-commit-not-blocked`, `no-reason-for-unregistered`, `inert-and-disarmed-counts`. The second depends on the first. The second and third both edit the installer's init module, the third and fourth the runner's help, and all four gate-sdk/SPEC.md. The last goes last because its figures move with the others. `brace-after-keyword-read`, `links-github-resolves` and `guard-rare-work-to-lose` each keep to one module and its cases, so they run beside that line and beside each other.
 
   **Push need (2027-01-02, scope):** one, the closing push, against the close binding's one to two.
 
-  **Supersession (2027-01-02, scope):** [init-derived-parity-declare](#init-derived-parity-declare) is mooted by `no-reason-for-unregistered`. [tree-terms-prune-retire](#tree-terms-prune-retire) is reshaped by `vendored-files-not-judged`.
+  **Supersession (2027-01-02, scope):** [init-derived-parity-declare](#init-derived-parity-declare) is mooted by `no-reason-for-unregistered`. [tree-terms-prune-retire](#tree-terms-prune-retire) is reshaped by `vendored-files-not-judged`. The two added units supersede nothing.
 
 ---
 
@@ -45,6 +47,44 @@ A tree that registers `check-gate-substrate-parity` owes one written reason for 
 **Done when:** those pass, `grep -c '^# unregistered:' scripts/gates.list` is 0, `--help` names no `--unregistered-report`, and J's own cases are unchanged.
 
 **Cost while deferred:** a sentence per unused check, and one more per upgrade. Half a build session, inferred. Filed 2027-01-02 at scope (lead decision). Lands with the removal of [init-derived-parity-declare](#init-derived-parity-declare), which it moots. Owner lookup: `unregistered` in this file, that entry and [unregistered-gate-fixture-coverage](#unregistered-gate-fixture-coverage), which is independent; owner gate-sdk/SPEC.md §check-gate-substrate-parity.
+
+### inert-and-disarmed-counts
+
+Two reports count checks that assert nothing, under two words and with two figures: on one starter install `--run` says `inert: 6` and `doctor` says `disarmed 3 of 12`, on a full one 31 and 21. `doctor` counts an unset setting and never an empty set of files, and a reader of both is told neither. `--list` prints every check the binary carries, 198 lines, where a reader expects the registered ones.
+
+**Deliverable:** debt, one unit (shape ruled, lead decision, 2027-01-02):
+
+- One word, `inert`, in both reports, the settings templates and the docs.
+- `doctor` keeps naming the setting each such check waits for. Its count line says what it counts, the checks waiting for a setting, and that `--run` also counts those with no file to read. The figures stay two: an equal one needs `doctor` to run the battery, which installer/SPEC.md §doctor refuses.
+- `--list` keeps its output. Its two columns are the roster the release job and the census tests read, and it answers outside any project. Its help line says it lists what the binary carries and names where the registered ones are.
+
+**Done when:** no user-facing output says `disarmed`, and on a starter install `doctor`'s line accounts for the gap to `--run`'s figure.
+
+**Cost while deferred:** a user cannot tell how many of the installed checks do anything. A quarter of a build session, inferred. Filed 2027-01-01 at scope, widened by `--list` at scope 2027-01-02 (lead decision). Owner lookup: `disarmed`, `inert`, `--list` in this file, none other; owners gate-sdk/SPEC.md §Output contract and installer/SPEC.md §doctor.
+
+### brace-after-keyword-read
+
+The shell reader refuses valid bash where a closing brace follows a reserved word with no separator. `f() { if true; then echo a; fi }` gives `[LINT-PARSE] unparseable span` and exit 3, and so do `done }`, `]] }` and `)) }`. `esac }`, `{ { …; } }` and `( … ) }` pass. Every profile registers `check-pipe-membership`, so a starter install over a project carrying the widely copied wait-for-it script is red before any edit, 1 of 16 public repositories sampled at scope.
+
+**Deliverable:** debt: in native/src/shell_lines.rs, the word that closes a compound command leaves the reader where a reserved word may follow, as the closing brace already does. No SPEC change: gate-sdk/SPEC.md §The shell reader calls such a refusal a reader defect.
+
+**Red first:** each form above, in the good fixture. `f() { echo fi }`, which bash refuses, stays refused, and so does a brace never closed.
+
+**Done when:** those hold, every gate over the reader keeps its verdicts on this tree, and a starter install over a project with that script passes its first battery.
+
+**Cost while deferred:** a first battery that is red over correct code, with no way out but excluding the file. A quarter of a build session, inferred. Filed 2027-01-02 from its inbox bullet, taken in this iteration (lead decision, 2027-01-02). Owner lookup: `LINT-PARSE`, `shell reader`, `shell_lines` in this file, none for these forms; owner gate-sdk/SPEC.md §The shell reader.
+
+### links-github-resolves
+
+`check-md-refs` reds four kinds of `#anchor` GitHub resolves: one to an underlined heading, one to a heading whose text is a link, one to the second of two equal headings (`#usage-1`), and one to an HTML `name=` or `id=` anchor. The prose and full profiles register it. It was red on 6 of 16 untouched public repositories at scope, in at least 5 of them for one of these forms.
+
+**Deliverable:** debt: `heading_slugs`, native/src/gates/md_refs.rs, its one reader in that file, returns those anchors too. canon-kit/SPEC.md §check-md-refs names the four forms where it now states the plain heading slug alone. A `#` line inside a fence is no heading, so it does not move the numbering of equal headings.
+
+**Red first:** one good case per form. An anchor that names nothing stays red in the bad fixture, `#usage-2` over two equal headings among them.
+
+**Done when:** those pass, and this tree's own links keep their verdict.
+
+**Cost while deferred:** a prose install red at its first battery over links that work. A third of a build session, inferred. Filed 2027-01-02 from its inbox bullet, taken in this iteration (lead decision, 2027-01-02). Owner lookup: `md-refs`, `setext`, `heading slug` in this file, none for these forms; owner canon-kit/SPEC.md §check-md-refs.
 
 ## Deferred
 
@@ -348,40 +388,33 @@ Content checks read the files the kit installed as if the project had written th
 
 **Cost while deferred:** seconds on each commit for whoever registers these checks, and findings nobody in that project can fix. One build session, inferred. Filed 2027-01-02 at scope (lead decision). Reshapes [tree-terms-prune-retire](#tree-terms-prune-retire), whose knob loses its main use. Owner lookup: `vendored`, `tree-terms` in this file, that entry alone; owner gate-sdk/SPEC.md §Gate self-lint contract.
 
-### starter-judges-your-project
+### first-commit-not-blocked
 
 [cost: event/low] [surface: installer]
 
-A starter install registers twelve checks, and one of them, `check-pipe-membership`, reads the project's own files. At scope, 2027-01-02, one commit carrying four faults passed on it: a home path, a script without its executable bit, a shell fault and a session link in the message. Deleting one line of gates.list is refused instead, since `init` seeds the coupling-graph page and `check-graph` holds it current.
+The first refusal a new user meets on a starter install is about the kit's own page: deleting one line of gates.list is refused, since `init` seeds the coupling-graph page and `check-graph` holds it current. Their own faults pass, and nothing says which checks would catch them. Adding those checks then blocks the next commit, since the seeded pattern list reds ordinary text. At scope, 2027-01-02, over 16 public repositories nobody had prepared, its home-path pattern is in 10 trees as documentation and fixtures, its account pattern hits prose, and its session-id pattern is in one.
 
-**Measured before choosing:** the candidate checks ran over 16 public repositories nobody had prepared. The seeded home-path pattern is in 10 trees, as documentation and fixtures. ShellCheck reds 7 of the 11 that hold shell. Scripts without the executable bit stand in 7 of 11, and in 3 of those none has a shebang line, so they are meant to be sourced. The harness's session link is in none, nor in 6,000 commit messages.
+**Ruled (lead decision, 2027-01-02):** none of the four content checks joins starter, and gate-sdk/SPEC.md §The install disposition stands. ShellCheck reds 7 of the 11 trees holding shell and the executable bit 7 of 11, mostly over files that are not wrong.
 
-**Deliverable:** feature, design-pending on the lead's ruling of which checks join. Settled either way:
+**Deliverable:** feature, design owed at spec:
 
-- `check-graph` becomes `on-surface`, and `init` seeds the page only where the selection registers it.
-- An untouched project's first battery and first commit pass, held over a sample project that carries an example home path and a script meant to be sourced.
+- `check-graph` leaves starter, and no graph page is seeded unless the selection registers it. Profiles list kits only, so the move to `on-surface` takes it out of every profile.
+- `init` prints one line holding the exact flags that add `check-commit-msg`, `check-tree-terms`, `check-exec-bit` and `check-shellcheck`.
+- The seeded pattern list keeps the two session-link patterns live, which hit no tree and none of 6,000 commit messages. The home path, the account and the session id are seeded as comments to switch on.
+- An existing install keeps what it has.
 
-**Recommended:** `check-commit-msg` and `check-tree-terms` join with a seeded list whose one live pattern is the session link, the rest seeded as comments to turn on. ShellCheck and the executable bit stay out. The first needs a program, and starter's floor is git alone; both red files that are not wrong. `init` names the two in its closing lines with the flag that adds them. gate-sdk/SPEC.md §The install disposition holds commit-message checks `on-surface`, so this amends that rule.
+**Open for spec, each probed at scope:**
+
+- Today an upgrade of an unedited install would not keep it. With both changes in the package, a re-run took the registry from 12 checks to 11 and the live patterns from 5 to 4, left the page with no check over it, and said nothing.
+- `check-exec-bit` reads `bin/`, `checks/` and `kpis/` scripts and the gates directory's `check-*` files, so a user's scripts/deploy.sh without the bit passes. The line says so, or the selection widens the globs.
+- `check-install-disposition` bars a literal check name in the installer's recipe module, so the line is derived or lives elsewhere.
+- `check-shellcheck` exits 3 where the program is absent, so the line names that need.
+
+**Done when:** after following the printed line, a planted fault each added check covers is red. An untouched project's first battery and first commit pass, with starter alone and with the two pattern checks over the seeded list; the sample carries an example home path and a script meant to be sourced. A re-run over an unedited earlier install leaves its checks, live patterns and page as they were.
 
 **Depends on** vendored-files-not-judged, without which `check-tree-terms` costs seconds on every commit.
 
-**Cost while deferred:** a new user's first fault passes, and the first refusal they meet is about the kit's own page. One build session, inferred. Filed 2027-01-02 at scope (lead decision). Owner lookup: `starter`, `CHECK-GRAPH` in this file, none; owners gate-sdk/SPEC.md §The install disposition and installer/SPEC.md §Profiles.
-
-### inert-and-disarmed-counts
-
-[cost: event/low] [surface: gate-sdk]
-
-Two reports count checks that assert nothing, under two words and with two figures: on one starter install `--run` says `inert: 6` and `doctor` says `disarmed 3 of 12`, on a full one 31 and 21. `doctor` counts an unset setting and never an empty set of files, and a reader of both is told neither. `--list` prints every check the binary carries, 198 lines, where a reader expects the registered ones.
-
-**Deliverable:** debt, one unit, its shape recommended at scope and open to the lead's ruling:
-
-- One word, `inert`, in both reports, the settings templates and the docs.
-- `doctor` keeps naming the setting each such check waits for. Its count line says what it counts, the checks waiting for a setting, and that `--run` also counts those with no file to read. The figures stay two: an equal one needs `doctor` to run the battery, which installer/SPEC.md §doctor refuses.
-- `--list` stays as it is. Its two columns are the roster the release job and the census tests read, and it answers outside any project. Its help line says it lists what the binary carries and names where the registered ones are.
-
-**Done when:** no user-facing output says `disarmed`, and on a starter install `doctor`'s line accounts for the gap to `--run`'s figure.
-
-**Cost while deferred:** a user cannot tell how many of the installed checks do anything. A quarter of a build session, inferred. Filed 2027-01-01 at scope, widened by `--list` at scope 2027-01-02 (lead decision). Owner lookup: `disarmed`, `inert`, `--list` in this file, none other; owners gate-sdk/SPEC.md §Output contract and installer/SPEC.md §doctor.
+**Cost while deferred:** a new user's first refusal is about the kit, and the checks that would help stay unnamed. One build session, inferred. Filed 2027-01-02 at scope as starter-judges-your-project, renamed with its ruling. Owner lookup: `starter`, `CHECK-GRAPH`, `msg-patterns` in this file, none; owners installer/SPEC.md §Profiles and gate-sdk/SPEC.md §check-commit-msg.
 
 ### capture-arm-first-write
 
@@ -1275,3 +1308,4 @@ A project directory with no repository of its own, inside an enclosing repositor
 
 ## Done
 
+- starter-judges-your-project
