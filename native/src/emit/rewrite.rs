@@ -849,6 +849,7 @@ pub(crate) mod tests {
             ("gates/action_run_shell.rs", 1, "a scratch file"),
             ("gates/crate_arms.rs", 1, "an untracked verdict cache"),
             ("gates/fence_run.rs", 2, "a scratch tree"),
+            ("guard/git.rs", 2, "a private copy of an index"),
             ("hook/usage.rs", 1, "an untracked usage snapshot"),
             ("install.rs", 6, "the whole-file replace itself"),
             ("marker.rs", 4, "the unasked writers the installer's verbs take"),

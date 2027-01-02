@@ -25,6 +25,7 @@ const SHAPES: &[&str] = &[
     "check-kit-roots-dialect-{pid}",
     "fence-run.{pid}.{n}",
     "fence-run.{pid}.{n}.seed",
+    "checkwright-index.{pid}.{n}",
     "migration-base-index.{pid}",
     "projection-witness-{n}.{pid}.{n}",
 ];
@@ -291,6 +292,7 @@ mod tests {
             ("gates/fence_run.rs", 1),
             ("gates/kit_roots_dialect.rs", 1),
             ("gates/migration_guard.rs", 1),
+            ("guard/git.rs", 1),
             ("installer/mod.rs", 1),
             ("proc.rs", 5),
         ];

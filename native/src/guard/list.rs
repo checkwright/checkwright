@@ -390,8 +390,14 @@ fn lost(seg: &Segment, g: &Git) -> Lost {
             let mut from = o.value(&["-s", "--source"]).map(str::to_string);
             if verb == "checkout" {
                 let first = paths.first().filter(|w| w.shut() && o.dashes != Some(0));
-                let named = |v: &str| !v.starts_with('-') && ask(dir, &["rev-parse", "--verify", "--quiet", &format!("{v}^{{tree}}")]).is_some();
-                let is_ref = first.is_some_and(|w| o.dashes == Some(1) || !here.path(w).is_some_and(|p| Path::new(&p).exists()) && named(&w.value));
+                let tree = |v: &str| !v.starts_with('-') && ask(dir, &["rev-parse", "--verify", "--quiet", &format!("{v}^{{tree}}")]).is_some();
+                // spec: guard-kit/SPEC.md §The generic ruleset — git reads `a...b` as their merge base, `HEAD` on a side left empty
+                let named = |v: &str| match v.split_once("...") {
+                    Some((a, b)) => [a, b].iter().all(|side| side.is_empty() || tree(side)),
+                    None => tree(v),
+                };
+                let is_path = |w: &Word| here.path(w).is_some_and(|p| Path::new(&p).exists());
+                let is_ref = first.is_some_and(|w| o.dashes == Some(1) || w.value == "-" || !is_path(w) && named(&w.value));
                 if is_ref {
                     from = Some(paths.remove(0).value.clone());
                 }

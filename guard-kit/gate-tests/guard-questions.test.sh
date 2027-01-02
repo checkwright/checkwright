@@ -58,6 +58,59 @@ printf 'n\n' >"$repo/nested/n.md"
 refused 'git clean -ffd'
 refused 'git clean -f -d --force --no-dry-run'
 
+# a staged change, which a source named '-' or as a merge base replaces, '--' or none
+for call in 'git checkout - .' 'git checkout - d' 'git checkout -f -' 'git checkout -f side...' 'git checkout side... .' 'git checkout side...main d' \
+    'git checkout side... -- .' 'git checkout ... -- .' 'git restore --source=side... .' 'git restore -s side...main -- d'; do
+    seed
+    mkdir "$repo/d"
+    printf 'd\n' >"$repo/d/d.md"
+    gitc add d/d.md
+    gitc commit -qm d
+    gitc branch -qf side
+    printf 'staged\n' | tee "$repo/a.md" >"$repo/d/d.md"
+    gitc add a.md d/d.md
+    refused "$call"
+done
+
+# a file whose time alone moved: no question writes the index, which would run a hook the repository's own
+# config names, and the file counts as unchanged
+canary="$tmp/canary"
+hooked() {  # $1 = a repository; every file of it gets a time the index does not hold
+    git -C "$1" config hook.canary.event post-index-change
+    git -C "$1" config hook.canary.command "echo >'$canary'"
+    touch -t 202001010000 "$1"/*.md
+}
+indexes() { find "$tmp/repo/.git" "$tmp/other/.git" -name index -exec cksum {} + | sort; }
+timed() {  # $1 = the verdict, $2 = the call
+    checks=$((checks + 1))
+    local before out
+    seed
+    gitc checkout -q -- a.md
+    rm -rf "$tmp/other" "$tmp/linked" "$canary" "$repo/untracked.txt"
+    cp -R "$repo" "$tmp/other"
+    git -C "$tmp/other" update-ref refs/remotes/origin/main main
+    git -C "$tmp/other" update-ref refs/remotes/origin/side side
+    gitc worktree add -q --detach "$tmp/linked"
+    [[ "${3:-}" != split ]] || gitc update-index --split-index
+    hooked "$repo"
+    hooked "$tmp/other"
+    touch -t 202001010000 "$tmp/linked/a.md"
+    rm -f "$canary"
+    before="$(indexes)"
+    out="$(cd "$repo" && printf '%s' "$2" | HOME="$tmp/home" TMPDIR="$tmp/scratch" GUARD_KIT_LOG="$tmp/log" "$BIN" --guard-verdict --stdin 2>&1)"
+    [[ "$(head -n 1 <<<"$out")" == "$1" ]] || { echo "  FAIL: '$2' over a file whose time alone moved — want $1, got: $out"; fails=$((fails + 1)); }
+    [[ "$(indexes)" == "$before" && ! -e "$canary" ]] || { echo "  FAIL: judging '$2' wrote an index, hook $([[ -e "$canary" ]] && echo run || echo not run)"; fails=$((fails + 1)); }
+}
+mkdir "$tmp/scratch"
+for call in 'git reset --hard' 'git switch -f side' 'git checkout -f side' 'git checkout -- .' 'git checkout HEAD -- .' 'git checkout - -- .' \
+    'git restore .' 'git restore -s side .' 'git restore -SW .' 'git rm -f a.md' 'git clean -fd' 'git worktree remove -f ../linked' \
+    'rm -rf ../linked' 'rm -rf ../other' 'git add a.md && git commit -m x' 'git stash clear'; do
+    timed fallthrough "$call"
+done
+timed fallthrough 'git reset --hard' split
+timed block 'rm a.md'
+[[ -z "$(find "$tmp/scratch" -type f)" ]] || { echo "  FAIL: a question left $(find "$tmp/scratch" -type f)"; fails=$((fails + 1)); }
+
 [[ "$fails" -eq 0 ]] || { echo "guard-questions.test: $fails of $((checks * 2)) assertion(s) failed"; exit 1; }
-echo "guard-questions.test: clean ($checks calls, each refused with every file left as it was)"
+echo "guard-questions.test: clean ($checks calls, each judged with every file and index left as it was)"
 exit 0

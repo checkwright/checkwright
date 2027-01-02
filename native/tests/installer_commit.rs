@@ -1382,21 +1382,46 @@ fn a_rooted_gates_directory_or_a_project_elsewhere_never_reads_as_no_install() {
     git(&work, &["config", "user.name", "Scratch"]);
     git(&work, &["config", "user.email", "scratch@example.com"]);
     std::fs::write(work.repo.join("scripts").join("gates.list"), "check-ours\n").expect("its own registry");
-    let (code, out, err) = verb(&work, &bin, &["--install-hooks", "--project", &s.repo.display().to_string()]);
-    assert_eq!(code, Some(0), "{}{}", out, err);
-    let (landed, said) = commit(&work);
-    assert!(landed && !said.contains("no install"), "the project's own battery: {}", said);
+    let left = installed("left-over-edits");
+    std::fs::write(left.repo.join("scripts").join("gates.list"), "# ours now\n").expect("an edit of yours");
+    git(&left, &["commit", "-qam", "edited", "--no-verify"]);
+    ran(&left, &["--uninstall"]);
+    let residue = std::fs::read_to_string(left.repo.join("checkwright.lock")).expect("the manifest over the kept file");
+    assert!(residue.contains("scripts/gates.list"), "{}", residue);
+    let works = [("its own registry", &work), ("an uninstall's residue", &left)];
+    for (kind, work) in works {
+        let (code, out, err) = verb(work, &bin, &["--install-hooks", "--project", &s.repo.display().to_string()]);
+        assert_eq!(code, Some(0), "{}{}", out, err);
+        let (landed, said) = commit(work);
+        assert!(landed && !said.contains("no install"), "{}, the project's own battery: {}", kind, said);
+    }
 
+    // spec: gate-sdk/SPEC.md §git-hook — the refusal names the project, its marker and what it lost
     let mut passed = Vec::new();
+    let named = |passed: &mut Vec<String>, state: &str, remedy: &str| {
+        for (kind, work) in works {
+            let case = format!("{}, over {}", state, kind);
+            unrefused(passed, work, &case, &[]);
+            let (_, said) = commit(work);
+            let project = s.repo.display().to_string();
+            if ![remedy, &project, "the marker "].iter().all(|w| said.contains(w)) || said.contains("this tree") {
+                passed.push(format!("{}, the remedy: {}", case, said));
+            }
+        }
+    };
+    let held = s.repo.join("scripts").display().to_string();
     std::fs::remove_file(s.repo.join(SEAM)).expect("the knob file deleted");
-    unrefused(&mut passed, &work, "the knob file deleted", &[]);
+    named(&mut passed, "the knob file deleted", &format!("restore {}", s.repo.join(SEAM).display()));
     git(&s, &["checkout", "-q", "--", SEAM]);
     std::fs::rename(s.repo.join("scripts"), s.repo.join("moved")).expect("the gates directory moved");
-    unrefused(&mut passed, &work, "the gates directory moved", &[]);
+    named(&mut passed, "the gates directory moved", &format!("restore {}:", held));
     std::fs::rename(s.repo.join("moved"), s.repo.join("scripts")).expect("and back");
+    std::fs::rename(&bin, s.repo.join("away")).expect("the binary moved");
+    named(&mut passed, "the binary moved", "restore it: git checkout the path GATE_SDK_NATIVE_BIN names");
+    std::fs::rename(s.repo.join("away"), &bin).expect("and back");
     git(&s, &["checkout", "-q", "--orphan", "before"]);
     git(&s, &["rm", "-rfq", "."]);
-    unrefused(&mut passed, &work, "a branch from before the install", &[]);
+    named(&mut passed, "a branch from before the install", "holds neither checkwright.lock nor ");
 
     let s = scratch("rooted-gates");
     std::fs::create_dir_all(s.repo.join("scripts")).expect("the gates directory");

@@ -469,7 +469,7 @@ pub enum ProjectSource {
 }
 
 impl ProjectSource {
-    fn named(&self) -> String {
+    pub fn named(&self) -> String {
         match self {
             ProjectSource::Token => PROJECT_FLAG.to_string(),
             ProjectSource::Env => PROJECT_VAR.to_string(),

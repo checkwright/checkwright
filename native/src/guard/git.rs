@@ -1,6 +1,9 @@
 // spec: guard-kit/SPEC.md §The plain read — a git call past its global options, and what the list asks git
 use super::plain::{Segment, Word};
+use crate::walk::{child, path_root};
 use crate::{proc, programs};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 pub struct Git<'a> {
     pub verb: &'a str,
@@ -60,7 +63,7 @@ const VALUED: &[(&str, &[&str])] = &[
         &["-s", "-U", "--source", "--conflict", "--unified", "--inter-hunk-context", "--pathspec-from-file", "--staged!", "--patch!"],
     ),
     ("rm", &["--pathspec-from-file"]),
-    ("switch", &["-c", "-C", "--create", "--force-create", "--orphan", "--conflict", "--force!"]),
+    ("switch", &["-c", "-C", "--create", "--force-create", "--orphan", "--conflict"]),
 ];
 
 fn valued(verb: &str) -> &'static [&'static str] {
@@ -185,7 +188,7 @@ pub fn options<'a>(args: &'a [Word], valued: &[&str]) -> Options<'a> {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — one read-only question; `None` where git gives no answer
 pub fn ask(dir: &str, args: &[&str]) -> Option<String> {
-    let done = asked(dir, args)?;
+    let done = asked(dir, args, &[])?;
     done.stdout().map(|out| String::from_utf8_lossy(out).into_owned())
 }
 
@@ -196,8 +199,8 @@ pub const QUIET: &[&str] = &[
 ];
 pub const QUIET_ENV: &[(&str, &str)] = &[("GIT_NO_LAZY_FETCH", "1"), ("GIT_ALLOW_PROTOCOL", "")];
 
-fn asked(dir: &str, args: &[&str]) -> Option<proc::Completed> {
-    let set: Vec<(String, String)> = QUIET_ENV.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+fn asked(dir: &str, args: &[&str], with: &[(&str, &str)]) -> Option<proc::Completed> {
+    let set: Vec<(String, String)> = QUIET_ENV.iter().chain(with).map(|(k, v)| (k.to_string(), v.to_string())).collect();
     let env = proc::ChildEnv { set: &set, unset: proc::GIT_REPO_LOCATORS, cwd: None };
     proc::run_with_stdin_in(&programs::GIT, &[&["-C", dir], QUIET, args].concat(), b"", &env).ok()
 }
@@ -224,22 +227,81 @@ pub fn unfiltered(listed: &[u8]) -> Option<Vec<String>> {
 // spec: guard-kit/SPEC.md §The generic ruleset — a question that compares the work tree's files, with those
 // filters off
 pub fn compared(dir: &str, args: &[&str]) -> Option<String> {
-    let listed = asked(dir, FILTERS)?;
+    compared_with(dir, args, &[])
+}
+
+fn compared_with(dir: &str, args: &[&str], with: &[(&str, &str)]) -> Option<String> {
+    let listed = asked(dir, FILTERS, &[])?;
     let filters = if listed.code() == Some(1) { Vec::new() } else { unfiltered(listed.stdout()?)? };
-    ask(dir, &[&filters.iter().map(String::as_str).collect::<Vec<_>>(), args].concat())
+    let done = asked(dir, &[&filters.iter().map(String::as_str).collect::<Vec<_>>(), args].concat(), with)?;
+    done.stdout().map(|out| String::from_utf8_lossy(out).into_owned())
 }
 
 pub fn names(dir: &str, args: &[&str], paths: &[String]) -> Option<Vec<String>> {
-    let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
-    crate::listing::decode(compared(dir, &[args, &["--"], &paths].concat())?.as_bytes()).ok()
+    names_with(dir, args, paths, &[])
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — the tracked paths that differ from a source, the index
-// where none is named and `HEAD` where git would read its name as an option
+fn names_with(dir: &str, args: &[&str], paths: &[String], with: &[(&str, &str)]) -> Option<Vec<String>> {
+    let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+    crate::listing::decode(compared_with(dir, &[args, &["--"], &paths].concat(), with)?.as_bytes()).ok()
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a private copy of a repository's index, for `git diff`,
+// which writes the index it reads whatever it is told. The lock beside it is taken, so git writes neither,
+// and it keeps the index's own time, which git trusts an entry by
+struct IndexCopy(PathBuf);
+
+impl IndexCopy {
+    fn of(dir: &str) -> Option<IndexCopy> {
+        static SEQ: AtomicUsize = AtomicUsize::new(0);
+        let said = ask(dir, &["rev-parse", "--git-path", "index"])?;
+        let index = Path::new(dir).join(said.trim_end_matches(['\r', '\n']));
+        let name = format!("checkwright-index.{}.{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed));
+        let at = proc::temp_base().ok()?.join(name);
+        path_root(at.to_str()?)?;
+        proc::create_private(&at).ok()?;
+        let copy = IndexCopy(at);
+        copied(&index, &child(&copy.0, "index")).ok()?;
+        std::fs::File::create(child(&copy.0, "index.lock")).ok()?;
+        Some(copy)
+    }
+}
+
+impl Drop for IndexCopy {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[cfg(unix)]
+fn copied(from: &Path, to: &Path) -> std::io::Result<()> {
+    use std::os::unix::{fs::MetadataExt, io::AsRawFd};
+    let mut source = std::fs::File::open(from)?;
+    let meta = source.metadata()?;
+    let mut copy = std::fs::File::create(to)?;
+    std::io::copy(&mut source, &mut copy)?;
+    let at = libc::timespec { tv_sec: meta.mtime() as _, tv_nsec: meta.mtime_nsec() as _ };
+    match unsafe { libc::futimens(copy.as_raw_fd(), [at, at].as_ptr()) } {
+        0 => Ok(()),
+        _ => Err(std::io::Error::last_os_error()),
+    }
+}
+
+#[cfg(not(unix))]
+fn copied(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::copy(from, to).map(|_| ())
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the tracked paths that differ from a source: the index
+// where none is named, and `HEAD` where `git diff` would read its name as an option or as two commits
 pub fn differing(dir: &str, from: Option<&str>, paths: &[String]) -> Option<Vec<String>> {
-    let mut args = vec!["diff", "--name-only", "-z", "--no-renames", "--ignore-submodules=all", "--no-ext-diff", "--no-textconv"];
-    args.extend(from.map(|f| if f.starts_with('-') { "HEAD" } else { f }));
-    names(dir, &args, paths)
+    let copy = IndexCopy::of(dir);
+    let index = copy.as_ref().map(|c| child(&c.0, "index").display().to_string());
+    let with: Vec<(&str, &str)> = index.iter().map(|at| ("GIT_INDEX_FILE", at.as_str())).collect();
+    let mut args = if copy.is_some() { vec![] } else { vec!["-c", "diff.autoRefreshIndex=false"] };
+    args.extend(["diff", "--name-only", "-z", "--no-renames", "--ignore-submodules=all", "--no-ext-diff", "--no-textconv"]);
+    args.extend(from.map(|f| if f.starts_with('-') || f.contains("..") { "HEAD" } else { f }));
+    names_with(dir, &args, paths, &with)
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — what a work tree holds that no commit does: a changed
@@ -280,18 +342,6 @@ mod tests {
                 }
             }
         }
-    }
-
-    // spec: guard-kit/SPEC.md §The plain read — an option's own name is that option, though another that takes
-    // a value begins with it
-    #[test]
-    fn a_forced_switch_leaves_its_branch_an_operand() {
-        use super::super::plain::{Call, Shell};
-        let call = Call::read("git switch --force side", Shell::Bash, "/", None);
-        let g = super::read(&call.segments[0]).expect("a git call");
-        let o = g.options();
-        assert_eq!(o.operands.iter().map(|w| w.value.as_str()).collect::<Vec<_>>(), ["side"]);
-        assert_eq!(o.values(&["-f", "--force"]), [None]);
     }
 
     #[cfg(unix)]

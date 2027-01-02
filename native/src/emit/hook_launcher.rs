@@ -256,7 +256,25 @@ fn bin_knob() -> Result<String, String> {
 // judge, so the remedy falls to the default
 fn absent_remedy() -> String {
     let crate_dir = knob_read("GATE_SDK_NATIVE_CRATE").ok().flatten().unwrap_or_else(|| "native".to_string());
-    crate::installer::lock::absent_bin_remedy(Path::new("."), &crate_dir)
+    match walk::designation() {
+        Ok(Some((project, source))) if !same_dir(Path::new(&project), Path::new(".")) => elsewhere_remedy(&project, &source.named(), &crate_dir),
+        _ => crate::installer::lock::absent_bin_remedy(Path::new("."), &crate_dir),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — the remedy where another directory is the project: the directory,
+// what names it, and what it lost
+fn elsewhere_remedy(project: &str, source: &str, crate_dir: &str) -> String {
+    use crate::installer::lock;
+    let (root, gates_dir) = (Path::new(project), knobs::gates_dir());
+    let knob_file = format!("{}/{}-config.knobs", gates_dir, gate_sdk::KIT.stem());
+    let lost = [&gates_dir, &knob_file].into_iter().find(|p| !Path::new(p).exists());
+    let whose = format!("the project {}, which {} names,", project, source);
+    match lost.filter(|_| !matches!(knob_read(BIN_KNOB), Ok(Some(_)))) {
+        Some(at) if lock::path(root).exists() => format!("restore {}: {} holds the gates this commit runs", at, whose),
+        Some(at) => format!("check out or install the gates there: {} holds neither {} nor {}", whose, lock::FILE, at),
+        None => format!("in {} {}", whose, lock::absent_bin_remedy(root, crate_dir)),
+    }
 }
 
 fn knob_from(
@@ -732,12 +750,11 @@ fn holds_no_install(root: &Path, list: &str) -> bool {
 }
 
 // spec: gate-sdk/SPEC.md §git-hook — a registry with no sign of an install beside it, in the work tree
-// or at `HEAD`, and no knob layer naming a binary: a branch whose own registry predates the install. A
-// rooted gates directory, a project elsewhere among them, takes no verdict
+// or at `HEAD`, and no knob layer naming a binary: a branch whose own registry predates the install
 fn stands_alone(root: &Path, gates_dir: &str) -> bool {
     let knob_file = format!("{}/{}-config.knobs", gates_dir, gate_sdk::KIT.stem());
     let signs = [crate::installer::lock::FILE, &knob_file, "gate-sdk"];
-    walk::path_root(gates_dir).is_none() && matches!(knob_read(BIN_KNOB), Ok(None)) && !signs.iter().any(|s| root.join(s).exists() || tracked(root, s))
+    matches!(knob_read(BIN_KNOB), Ok(None)) && !signs.iter().any(|s| root.join(s).exists() || tracked(root, s))
 }
 
 // spec: gate-sdk/SPEC.md §git-hook — a worktree whose uninstall kept the hooks for another install: the
@@ -792,12 +809,17 @@ pub fn launch(hook: &str, started_as: &str, args: &[String]) -> i32 {
             return e.status();
         }
     }
-    let list = crate::registry::list_path(&knobs::gates_dir());
+    let gates_dir = knobs::gates_dir();
+    let list = crate::registry::list_path(&gates_dir);
     let here = Path::new(".");
-    let lacks = if holds_no_install(here, &list) {
+    // spec: gate-sdk/SPEC.md §git-hook — a rooted gates directory, a project elsewhere among them, takes
+    // no verdict, for what this worktree holds says nothing of it
+    let lacks = if walk::path_root(&gates_dir).is_some() {
+        None
+    } else if holds_no_install(here, &list) {
         Some(format!("no registry at {}", list))
     } else {
-        let alone = || !here.join(&bin).exists() && stands_alone(here, &knobs::gates_dir());
+        let alone = || !here.join(&bin).exists() && stands_alone(here, &gates_dir);
         (uninstalled(here, &bin) || alone()).then(|| "no install".to_string())
     };
     if let Some(lacks) = lacks {
