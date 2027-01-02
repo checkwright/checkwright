@@ -35,6 +35,12 @@ refused() {  # $1 = the call; judged over the repository as it stands
     [[ "$(head -n 1 <<<"$out")" == block ]] || { echo "  FAIL: '$1' — want block, got: $out"; fails=$((fails + 1)); }
     [[ "$(held)" == "$before" ]] || { echo "  FAIL: judging '$1' changed the files: $(diff <(echo "$before") <(held))"; fails=$((fails + 1)); }
 }
+passed() {  # $1 = the call; judged over the repository as it stands
+    checks=$((checks + 1))
+    local out
+    out="$(cd "$repo" && printf '%s' "$1" | HOME="$tmp/home" GUARD_KIT_LOG="$tmp/log" "$BIN" --guard-verdict --stdin 2>&1)"
+    [[ "$(head -n 1 <<<"$out")" == fallthrough ]] || { echo "  FAIL: '$1' — want fallthrough, got: $out"; fails=$((fails + 1)); }
+}
 
 for call in 'git clean -f --no-dry-run' 'git clean --forc --no-dry-run' 'git clean -f --no-dry' 'git clean -fd --no-dry-run --no-interactive' \
     'git clean -n --no-dry-run -fd' 'git clean -fd -e x --no-dry-run' 'git clean -f --end-of-options --no-dry-run -- .' \
@@ -72,6 +78,50 @@ for call in 'git checkout - .' 'git checkout - d' 'git checkout -f -' 'git check
     refused "$call"
 done
 
+# a branch with no commit yet: what is staged is in no commit, whatever the repository hashes by. The temp
+# dir is set apart, or the guard takes the other checkout for scratch
+mkdir "$tmp/scratch"
+for format in sha1 sha256; do
+    for call in 'git reset --hard' 'git -C d reset --hard' 'git rm -f a.md' 'git -C d rm -f d.md' 'git rm -rf .' 'rm -rf ../other'; do
+        rm -rf "$repo" "$tmp/other"
+        git init -q -b main --object-format="$format" "$repo"
+        mkdir "$repo/d"
+        printf 'a\n' | tee "$repo/a.md" >"$repo/d/d.md"
+        gitc add a.md d/d.md
+        cp -R "$repo" "$tmp/other"
+        TMPDIR="$tmp/scratch" refused "$call"
+    done
+    gitc rm -q -r --cached .
+    passed 'git reset --hard'
+    passed 'git rm -rf .'
+done
+rm -rf "$tmp/other"
+
+# the same beside a branch that has commits, which the call takes the files from
+for call in 'git switch -f main' 'git checkout -f main' 'git checkout main -- .' 'git restore -s main .' 'git reset --hard main'; do
+    seed
+    gitc checkout -q --orphan fresh
+    gitc add a.md
+    refused "$call"
+done
+
+# a repository whose comparisons cover the current directory alone: a change outside it is lost too
+for call in 'git -C sub reset --hard' 'cd sub && git reset --hard' 'git -C sub switch -f side' 'cd sub && git checkout -f side' \
+    'git -C sub rm -f ../a.md' 'git -C sub restore ..' 'cd sub && git add n.md && git commit -m x'; do
+    seed
+    mkdir "$repo/sub"
+    printf 's\n' >"$repo/sub/s.md"
+    gitc add sub/s.md
+    gitc commit -qm sub -- sub/s.md
+    printf 'n\n' >"$repo/sub/n.md"
+    gitc config diff.relative true
+    [[ "$call" != *commit* ]] || gitc add a.md
+    refused "$call"
+    gitc reset -q
+    gitc checkout -q -- a.md
+    passed "$call"
+done
+
 # a file whose time alone moved: no question writes the index, which would run a hook the repository's own
 # config names, and the file counts as unchanged
 canary="$tmp/canary"
@@ -101,7 +151,6 @@ timed() {  # $1 = the verdict, $2 = the call
     [[ "$(head -n 1 <<<"$out")" == "$1" ]] || { echo "  FAIL: '$2' over a file whose time alone moved — want $1, got: $out"; fails=$((fails + 1)); }
     [[ "$(indexes)" == "$before" && ! -e "$canary" ]] || { echo "  FAIL: judging '$2' wrote an index, hook $([[ -e "$canary" ]] && echo run || echo not run)"; fails=$((fails + 1)); }
 }
-mkdir "$tmp/scratch"
 for call in 'git reset --hard' 'git switch -f side' 'git checkout -f side' 'git checkout -- .' 'git checkout HEAD -- .' 'git checkout - -- .' \
     'git restore .' 'git restore -s side .' 'git restore -SW .' 'git rm -f a.md' 'git clean -fd' 'git worktree remove -f ../linked' \
     'rm -rf ../linked' 'rm -rf ../other' 'git add a.md && git commit -m x' 'git stash clear'; do

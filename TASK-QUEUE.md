@@ -43,14 +43,6 @@ The first refusal a new user meets on a starter install is about the kit's own p
 
 ## Technical Debt
 
-### guard-rare-work-to-lose
-
-The guard passes a command that discards uncommitted work in two rare states. On a branch with no commit yet, `git reset --hard` and `git rm -f` pass over a staged file and delete it, since `git diff HEAD` has no commit to compare with. With `diff.relative=true`, `git -C sub reset --hard`, `cd sub && git reset --hard` and a forced switch spelled the same way pass over a change outside `sub`, since git then reports only what lies under it.
-
-**Deliverable:** debt: in `differing`, native/src/guard/git.rs, compare with the empty tree where `HEAD` names no commit, and add `--no-relative` to the question. One case each in guard-questions.test.sh, red first. No SPEC change, since the rule already promises both.
-
-**Cost while deferred:** staged or edited work lost in a state few trees are in. A quarter of a build session, inferred. Filed 2027-01-02 at faults-second-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict from pass to refuse. Both were run again in throwaway repositories: a forced switch on a branch with no commit keeps the files, so it needs no case. Taken in the next iteration (lead decision, 2027-01-02). Owner lookup: `unborn`, `no commit yet`, `diff.relative`, `empty tree` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### no-reason-for-unregistered
 
 A tree that registers `check-gate-substrate-parity` owes one written reason for every shipped check it leaves out, and each new check in an upgrade adds another. A check left out is a choice, and a choice needs no sentence.
@@ -1285,3 +1277,4 @@ A project directory with no repository of its own, inside an enclosing repositor
 
 - starter-judges-your-project
 - vendored-files-not-judged
+- guard-rare-work-to-lose

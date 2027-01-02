@@ -193,9 +193,10 @@ pub fn ask(dir: &str, args: &[&str]) -> Option<String> {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — with the programs a repository's own config names turned
-// off, since the call judged may name any repository
+// off, since the call judged may name any repository, and a comparison covering the whole work tree
 pub const QUIET: &[&str] = &[
     "--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "log.showSignature=false",
+    "-c", "diff.relative=false",
 ];
 pub const QUIET_ENV: &[(&str, &str)] = &[("GIT_NO_LAZY_FETCH", "1"), ("GIT_ALLOW_PROTOCOL", "")];
 
@@ -293,15 +294,23 @@ fn copied(from: &Path, to: &Path) -> std::io::Result<()> {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the tracked paths that differ from a source: the index
-// where none is named, and `HEAD` where `git diff` would read its name as an option or as two commits
+// where none is named, `HEAD` where `git diff` would read its name as an option or as two commits, and the
+// empty tree where `HEAD` names no commit yet
 pub fn differing(dir: &str, from: Option<&str>, paths: &[String]) -> Option<Vec<String>> {
+    let from = from.map(|f| if f.starts_with('-') || f.contains("..") { "HEAD" } else { f });
     let copy = IndexCopy::of(dir);
     let index = copy.as_ref().map(|c| child(&c.0, "index").display().to_string());
     let with: Vec<(&str, &str)> = index.iter().map(|at| ("GIT_INDEX_FILE", at.as_str())).collect();
     let mut args = if copy.is_some() { vec![] } else { vec!["-c", "diff.autoRefreshIndex=false"] };
     args.extend(["diff", "--name-only", "-z", "--no-renames", "--ignore-submodules=all", "--no-ext-diff", "--no-textconv"]);
-    args.extend(from.map(|f| if f.starts_with('-') || f.contains("..") { "HEAD" } else { f }));
-    names_with(dir, &args, paths, &with)
+    args.extend(from);
+    names_with(dir, &args, paths, &with).or_else(|| {
+        if from != Some("HEAD") || ask(dir, &["rev-parse", "--verify", "--quiet", "HEAD"]).is_some() {
+            return None;
+        }
+        let empty = ask(dir, &["hash-object", "-t", "tree", "--stdin"])?;
+        differing(dir, Some(empty.trim()), paths)
+    })
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — what a work tree holds that no commit does: a changed
